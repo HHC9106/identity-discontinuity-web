@@ -53,6 +53,31 @@ export interface ExhibitionSupplementEdge {
 
 export type DisplayNetworkEdge = (NormalizedSourceEdge & { provenance: '2024 script' }) | ExhibitionSupplementEdge;
 
+export interface SourceIslandAnchor {
+	id: string;
+	label: string;
+	x: number;
+	y: number;
+	categoryIds: string[];
+	color: string;
+	verificationStatus: VerificationStatus;
+	sourceReference: string;
+	sourceLocation: string;
+}
+
+export interface SourceIslandCategoryLink {
+	id: string;
+	islandLabel: string;
+	categoryId: string;
+	anchor: { x: number; y: number };
+	yearIds: string[];
+	categoryYearEdgeIds: string[];
+	rawDrawRecordIds: string[];
+	verificationStatus: VerificationStatus;
+	sourceReference: string;
+	sourceLocation: string;
+}
+
 export const sourceReference = '2024 ref/pacific-islands-4k.js';
 export const verificationStatus: VerificationStatus = 'source-derived / historically unverified';
 
@@ -429,6 +454,50 @@ for (const record of rawDrawRecords) {
 }
 
 export const edges = [...normalizedByPair.values()];
+
+function averageHexColor(colors: string[]): string {
+	const channels = [0, 2, 4].map((offset) => Math.round(colors.reduce((total, value) => total + Number.parseInt(value.slice(offset + 1, offset + 3), 16), 0) / colors.length));
+	return `#${channels.map((channel) => channel.toString(16).padStart(2, '0')).join('')}`;
+}
+
+const islandCategoryEntries = sourceMapsForLoops.islandGroups.flatMap((island) => island.groups.map((label) => {
+	const category = categoryId(label);
+	const mappedYears = sourceMapsForLoops.fourthGroups[label] ?? [];
+	const yearIds = mappedYears.map((year) => yearIdByValue.get(year)).filter((id): id is string => Boolean(id));
+	const rawRecords = rawDrawRecords.filter((record) => record.phase === 4 && record.route === island.label && record.categoryId === category);
+	return {
+		id: `island-link-${island.label.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${category}`,
+		islandLabel: island.label,
+		categoryId: category,
+		anchor: { x: island.x, y: island.y },
+		yearIds,
+		categoryYearEdgeIds: edges.filter((edge) => edge.categoryId === category && yearIds.includes(edge.yearId)).map(({ id }) => id),
+		rawDrawRecordIds: rawRecords.map(({ id }) => id),
+		verificationStatus,
+		sourceReference,
+		sourceLocation: sourceLocations.chapter3Loop,
+	};
+})).filter(({ yearIds, rawDrawRecordIds }) => yearIds.length > 0 && rawDrawRecordIds.length > 0);
+
+export const sourceIslandCategoryLinks: SourceIslandCategoryLink[] = islandCategoryEntries;
+export const sourceIslandAnchors: SourceIslandAnchor[] = sourceMapsForLoops.islandGroups.flatMap((island) => {
+	const links = sourceIslandCategoryLinks.filter(({ islandLabel }) => islandLabel === island.label);
+	if (links.length === 0) return [];
+	const categoryIds = [...new Set(links.map(({ categoryId }) => categoryId))];
+	const colors = categoryIds.map((id) => categories.find((category) => category.id === id)?.color).filter((color): color is string => Boolean(color));
+	return [{
+		id: `island-anchor-${island.label.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
+		label: island.label,
+		x: island.x,
+		y: island.y,
+		categoryIds,
+		color: averageHexColor(colors),
+		verificationStatus,
+		sourceReference,
+		sourceLocation: sourceLocations.islandGroups,
+	}];
+});
+
 const exhibitionCategoryIds = ['white', 'black'] as const;
 export const exhibitionSupplementEdges: ExhibitionSupplementEdge[] = exhibitionCategoryIds.flatMap((categoryId) =>
 	years.filter(({ role }) => role === 'historical-label').map((year) => ({

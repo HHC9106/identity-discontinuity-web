@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { tick, type Snippet } from 'svelte';
 	import NetworkStage from './NetworkStage.svelte';
-	import { chapterCopy, chapterTiming, endingCopy, narrativeMotion, nextChapter, processCopy, type Chapter, type ChapterEditorial } from '../config/narrative';
+	import { chapterCopy, chapterTiming, endingCopy, narrativeMotion, narrativeVisual, nextChapter, processCopy, type Chapter, type ChapterEditorial } from '../config/narrative';
 	import type { LayoutPresetId } from '../layout';
 
 	export let layoutPreset: LayoutPresetId;
@@ -79,7 +79,7 @@
 </script>
 
 <div class="narrative-stage" data-chapter={chapter} data-narrative-phase={phase}
-	style={`--chapter-enter:${activeTiming?.enter ?? narrativeMotion.enter}ms;--chapter-memory:${narrativeMotion.memory}ms;--red-start:${narrativeMotion.redStart}ms;--blue-start:${narrativeMotion.blueStart}ms;--line-growth:${narrativeMotion.lineGrowth}ms;--territorial-draw:${narrativeMotion.territorialDraw}ms;--speculative-draw:${narrativeMotion.speculativeDraw}ms;--evidence-duration:${narrativeMotion.evidenceDuration}ms`}>
+	style={`--chapter-enter:${activeTiming?.enter ?? narrativeMotion.enter}ms;--chapter-memory:${narrativeMotion.memory}ms;--red-start:${narrativeMotion.redStart}ms;--blue-start:${narrativeMotion.blueStart}ms;--line-growth:${narrativeMotion.lineGrowth}ms;--territorial-draw:${narrativeMotion.territorialDraw}ms;--territorial-category-line-delay:${narrativeMotion.territorialCategoryLineDelay}ms;--territorial-category-line-reveal:${narrativeMotion.territorialCategoryLineReveal}ms;--chapter-previous-opacity:${narrativeVisual.previous};--chapter-current-opacity:${narrativeVisual.current};--speculative-draw:${narrativeMotion.speculativeDraw}ms;--evidence-duration:${narrativeMotion.evidenceDuration}ms`}>
 	<div class="narrative-network" inert={phase !== 'explore' && phase !== 'ending'}>
 		<NetworkStage {layoutPreset} artworkView={true} {selectedEdgeId} onSelect={(id) => (selectedEdgeId = id)}
 			chapter={phase === 'overview' || phase === 'ending' || (phase === 'continue' ? nextChapter(chapter) : chapter) === 'opening' ? undefined : phase === 'continue' ? nextChapter(chapter) : chapter}

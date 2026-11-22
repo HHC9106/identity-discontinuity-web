@@ -5,6 +5,8 @@
 		edges as sourceScriptEdges,
 		displayEdges,
 		rawDrawRecords,
+		sourceIslandAnchors,
+		sourceIslandCategoryLinks,
 		years,
 	} from '../data/sourceDerived2024';
 	import { createNetworkLayout, type LayoutPresetId } from '../layout';
@@ -60,7 +62,6 @@
 		key,
 		new Set(edges.filter(({ id }) => ids.has(id)).map(({ yearId }) => yearId)),
 	])) as Record<Chapter, Set<string>>;
-	const territorialCategoryIds = ['alaska-native', 'eskimo', 'aleut', 'samoan', 'guamanian', 'guamanian-or-chamorro', 'hawaiian', 'part-hawaiian', 'other-pacific-islander'];
 	const speculativeCategoryIds = ['other', 'mixed-black', 'other-spanish-hispanic-or-latino', 'other-api'];
 	const edgeById = new Map(edges.map((edge) => [edge.id, edge]));
 	let pointerPreview: Target | undefined;
@@ -220,6 +221,7 @@
 	class:narrative-reveal={Boolean(chapter)}
 	class:chapter-color-shuffle={chapter === 'chapter2'}
 	class:chapter-territorial={chapter === 'chapter3'}
+	class:chapter3-sequence={chapter === 'chapter3' && narrativePhase === 'enter' && !reducedMotion}
 	class:chapter-speculative={chapter === 'chapter4'}
 	viewBox={`0 0 ${networkLayout.stage.width} ${networkLayout.stage.height}`}
 	role="group"
@@ -294,6 +296,7 @@
 				class:category-focus-edge={categoryFocusEdge}
 				class:exhibition-edge={exhibitSupplement}
 				class:shuffle-edge={shuffled}
+				class:chapter3-category-year-line={chapter === 'chapter3' && narrativePhase === 'enter' && chapterEdges.chapter3.has(edge.id)}
 				x1={start.x}
 				y1={start.y}
 				x2={end.x}
@@ -326,15 +329,21 @@
 	</g>
 
 	{#if chapter === 'chapter3' || ending}
-		<g class="territorial-layer" class:ending-trace={ending} aria-label="Editorial territorial frame relationships, not migration routes">
-			{#each territorialCategoryIds as categoryId, index (categoryId)}
-				{@const point = networkLayout.categoryPoints[categoryId]}
-				{@const fromLeft = index % 2 === 0}
-				{@const anchorX = fromLeft ? 0 : networkLayout.stage.width}
-				{@const anchorY = 360 + (index % 4) * 112}
-				<path class="territorial-arc" class:territorial-entering={activeChapterEntering} style={`--arc-delay:${index * 110}ms`} d={`M${anchorX} ${anchorY} C${fromLeft ? 260 : networkLayout.stage.width - 260} ${anchorY - 180}, ${point.x + (fromLeft ? -120 : 120)} ${point.y + 120}, ${point.x} ${point.y}`} />
+		<g class="territorial-layer" class:ending-trace={ending} aria-label="2024 source-derived Island-to-Category visual relationships; Census verification not asserted">
+			{#each sourceIslandCategoryLinks as link, index (link.id)}
+				{@const category = categoryById[link.categoryId]}
+				{@const point = networkLayout.categoryPoints[link.categoryId]}
+				{@const control1X = link.anchor.x + (point.x - link.anchor.x) * 0.3}
+				{@const control1Y = link.anchor.y + (point.y - link.anchor.y) * 0.3 - 60}
+				{@const control2X = link.anchor.x + (point.x - link.anchor.x) * 0.7}
+				{@const control2Y = link.anchor.y + (point.y - link.anchor.y) * 0.7 - 60}
+				<path class="territorial-arc" class:territorial-entering={activeChapterEntering && chapter === 'chapter3'} data-island-label={link.islandLabel} data-linked-category-id={link.categoryId} data-category-year-edge-ids={link.categoryYearEdgeIds.join(' ')} data-source-record-count={link.rawDrawRecordIds.length} style={`--arc-delay:${index * narrativeMotion.territorialArcStagger}ms;--island-link-color:${category.color}`} d={`M${link.anchor.x} ${link.anchor.y} C${control1X} ${control1Y}, ${control2X} ${control2Y}, ${point.x} ${point.y}`} aria-label={`${link.islandLabel} to ${category.label}; 2024 source visual mapping, Census relationship not independently verified`} />
 			{/each}
-			<text class="editorial-layer-label" x={networkLayout.stage.width - 24} y="72" text-anchor="end">TERRITORIAL FRAME · EDITORIAL RELATIONSHIPS</text>
+			{#each sourceIslandAnchors as anchor (anchor.id)}
+				<circle class="territorial-anchor" data-island-anchor-label={anchor.label} cx={anchor.x} cy={anchor.y} r="6" fill={anchor.color} />
+				<text class="territorial-anchor-label" x={anchor.x} y={anchor.y - 10} text-anchor="middle">{anchor.label}</text>
+			{/each}
+			<text class="editorial-layer-label" x={networkLayout.stage.width - 24} y="72" text-anchor="end">2024 ISLAND → CATEGORY · CENSUS STATUS UNVERIFIED</text>
 		</g>
 	{/if}
 
