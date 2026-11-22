@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { onDestroy } from 'svelte';
 	import {
 		categories,
 		edges as sourceScriptEdges,
@@ -8,7 +9,7 @@
 	} from '../data/sourceDerived2024';
 	import { createNetworkLayout, type LayoutPresetId } from '../layout';
 	import { visual } from '../config/phase1';
-	import { chapterOneEmphasis, narrativeVisual, revealRole, type Chapter } from '../config/narrative';
+	import { chapterOneEmphasis, narrativeMotion, narrativeVisual, revealRole, type Chapter } from '../config/narrative';
 
 	type EffectMode = 'network' | 'chapter1';
 	type Target = { kind: 'category' | 'edge'; id: string };
@@ -22,6 +23,9 @@
 	export let chapter: Chapter | undefined = undefined;
 	export let chapterEntering = false;
 	export let interactionEnabled = true;
+	export let reducedMotion = false;
+	export let ending = false;
+	export let narrativePhase: 'overview' | 'enter' | 'explore' | 'continue' | 'ending' | undefined = undefined;
 
 	const categoryById = Object.fromEntries(categories.map((category) => [category.id, category]));
 	const yearById = Object.fromEntries(years.map((year) => [year.id, year]));
@@ -32,17 +36,41 @@
 	const phase2CategoryIds = new Set(sourceScriptEdges
 		.filter((edge) => phase2EdgeIds.has(edge.id) && edge.categoryId !== 'mixed-black')
 		.map(({ categoryId }) => categoryId));
+	const phase3CategoryIds = [...new Set(sourceScriptEdges
+		.filter((edge) => edge.rawDrawRecordIds.some((id) => rawDrawById[id]?.phase === 3))
+		.map(({ categoryId }) => categoryId))];
+	let shuffledColors = Object.fromEntries(categories.map(({ id, color }) => [id, color]));
+	let shuffleDelayTimer: ReturnType<typeof setTimeout> | undefined;
+	let shuffleIntervalTimer: ReturnType<typeof setInterval> | undefined;
 	const edges = displayEdges;
 	const chapterOneEdges = new Set(edges.filter((edge) => phase2EdgeIds.has(edge.id) ||
 		(edge.categoryId === chapterOneEmphasis.exhibitionCategory && edge.provenance === 'prior physical exhibition mapping')).map(({ id }) => id));
-	const chapterOneCategories = new Set(edges.filter(({ id }) => chapterOneEdges.has(id)).map(({ categoryId }) => categoryId));
-	const chapterOneYears = new Set(edges.filter(({ id }) => chapterOneEdges.has(id)).map(({ yearId }) => yearId));
+	const chapterEdges: Record<Chapter, Set<string>> = {
+		opening: new Set(sourceScriptEdges.filter((edge) => edge.rawDrawRecordIds.some((id) => rawDrawById[id]?.phase === 1)).map(({ id }) => id)),
+		chapter1: chapterOneEdges,
+		chapter2: new Set(sourceScriptEdges.filter((edge) => edge.rawDrawRecordIds.some((id) => rawDrawById[id]?.phase === 3)).map(({ id }) => id)),
+		chapter3: new Set(sourceScriptEdges.filter((edge) => edge.rawDrawRecordIds.some((id) => rawDrawById[id]?.phase === 4)).map(({ id }) => id)),
+		chapter4: new Set(sourceScriptEdges.filter((edge) => edge.rawDrawRecordIds.some((id) => rawDrawById[id]?.phase === 5)).map(({ id }) => id)),
+	};
+	const chapterCategories = Object.fromEntries(Object.entries(chapterEdges).map(([key, ids]) => [
+		key,
+		new Set(edges.filter(({ id }) => ids.has(id)).map(({ categoryId }) => categoryId)),
+	])) as Record<Chapter, Set<string>>;
+	const chapterYears = Object.fromEntries(Object.entries(chapterEdges).map(([key, ids]) => [
+		key,
+		new Set(edges.filter(({ id }) => ids.has(id)).map(({ yearId }) => yearId)),
+	])) as Record<Chapter, Set<string>>;
+	const territorialCategoryIds = ['alaska-native', 'eskimo', 'aleut', 'samoan', 'guamanian', 'guamanian-or-chamorro', 'hawaiian', 'part-hawaiian', 'other-pacific-islander'];
+	const speculativeCategoryIds = ['other', 'mixed-black', 'other-spanish-hispanic-or-latino', 'other-api'];
 	const edgeById = new Map(edges.map((edge) => [edge.id, edge]));
 	let pointerPreview: Target | undefined;
 	let keyboardPreview: Target | undefined;
 	let svg: SVGSVGElement;
 	let selectedCategoryId = '';
 	let networkLayout = createNetworkLayout(categories.map(({ id }) => id), years, layoutPreset);
+	$: chapterVisualKey = `${chapter ?? 'network'}:${narrativePhase ?? 'review'}`;
+	$: activeInteractionEnabled = narrativePhase ? narrativePhase === 'explore' || narrativePhase === 'ending' : interactionEnabled;
+	$: activeChapterEntering = narrativePhase ? narrativePhase === 'enter' : chapterEntering;
 	$: networkLayout = createNetworkLayout(categories.map(({ id }) => id), years, layoutPreset);
 	$: activeEdges = edges;
 	$: activeCategories = categories;
@@ -59,14 +87,51 @@
 	$: inspectedConnectedYears = inspectedCategoryEdges.slice().sort((left, right) => Number(yearById[left.yearId].year) - Number(yearById[right.yearId].year));
 	$: inspectedYearIds = new Set(inspectedEdge ? [inspectedEdge.yearId] : inspectedCategoryEdges.map(({ yearId }) => yearId));
 	$: panelCategory = inspectedEdge ? categoryById[inspectedEdge.categoryId] : inspectedCategory;
-	$: if (!interactionEnabled) clear();
+	$: if (!activeInteractionEnabled) clear();
+	$: if (chapter === 'chapter2' && !reducedMotion && !shuffleDelayTimer && !shuffleIntervalTimer) startColorShuffle();
+	$: if ((chapter !== 'chapter2' || reducedMotion) && (shuffleDelayTimer || shuffleIntervalTimer)) stopColorShuffle();
+	onDestroy(stopColorShuffle);
 
-	function chapterRole(inChapterOne: boolean, current: Chapter) {
-		return revealRole(inChapterOne ? ['chapter1'] : [], current);
+	function shuffleChapterColors() {
+		const colors = phase3CategoryIds.map((id) => shuffledColors[id] ?? categoryById[id].color);
+		for (let index = colors.length - 1; index > 0; index -= 1) {
+			const swapIndex = Math.floor(Math.random() * (index + 1));
+			[colors[index], colors[swapIndex]] = [colors[swapIndex], colors[index]];
+		}
+		shuffledColors = {
+			...shuffledColors,
+			...Object.fromEntries(phase3CategoryIds.map((id, index) => [id, colors[index]])),
+		};
+	}
+
+	function startColorShuffle() {
+		shuffleDelayTimer = setTimeout(() => {
+			shuffleDelayTimer = undefined;
+			if (chapter !== 'chapter2' || reducedMotion) return;
+			shuffleChapterColors();
+			shuffleIntervalTimer = setInterval(shuffleChapterColors, narrativeMotion.chapter2ShuffleInterval);
+		}, narrativeMotion.chapter2ShuffleDelay);
+	}
+
+	function stopColorShuffle() {
+		if (shuffleDelayTimer) clearTimeout(shuffleDelayTimer);
+		if (shuffleIntervalTimer) clearInterval(shuffleIntervalTimer);
+		shuffleDelayTimer = undefined;
+		shuffleIntervalTimer = undefined;
+	}
+
+	function chapterRole(emphasis: readonly Chapter[], current: Chapter) {
+		const role = revealRole(emphasis, current);
+		const handingOff = narrativePhase ? narrativePhase === 'continue' : !interactionEnabled && !chapterEntering;
+		return handingOff && role === 'current' ? 'unrevealed' : role;
+	}
+
+	function rolesForEdge(edgeId: string): Chapter[] {
+		return (Object.keys(chapterEdges) as Chapter[]).filter((key) => chapterEdges[key].has(edgeId));
 	}
 
 	function targetAt(event: MouseEvent): Target | undefined {
-		if (!interactionEnabled) return;
+		if (!activeInteractionEnabled) return;
 		if (!(event.target instanceof Element)) return;
 		const category = event.target.closest<SVGGElement>('[data-category-id]');
 		if (category?.dataset.categoryId) return { kind: 'category', id: category.dataset.categoryId };
@@ -80,7 +145,7 @@
 		let nearestDistance = Infinity;
 		let previousDistance = Infinity;
 		for (const edge of edges) {
-			if (chapter && chapterRole(chapterOneEdges.has(edge.id), chapter) !== 'current') continue;
+			if (chapter && chapter !== 'opening' && chapterRole(rolesForEdge(edge.id), chapter) !== 'current') continue;
 			const start = networkLayout.categoryPoints[edge.categoryId];
 			const end = networkLayout.yearPoints[edge.yearId];
 			const dx = end.x - start.x;
@@ -151,8 +216,11 @@
 	class="network-svg"
 	class:reference-preset={layoutPreset === 'A'}
 	class:web-preset={layoutPreset === 'B'}
-	class:chapter-entering={chapterEntering}
+	class:chapter-entering={activeChapterEntering}
 	class:narrative-reveal={Boolean(chapter)}
+	class:chapter-color-shuffle={chapter === 'chapter2'}
+	class:chapter-territorial={chapter === 'chapter3'}
+	class:chapter-speculative={chapter === 'chapter4'}
 	viewBox={`0 0 ${networkLayout.stage.width} ${networkLayout.stage.height}`}
 	role="group"
 	onpointermove={previewPointer}
@@ -184,6 +252,7 @@
 		<text class="axis-caption" x={networkLayout.preset.networkBounds.left * networkLayout.stage.width} y={networkLayout.preset.networkBounds.bottom * networkLayout.stage.height + 23}>CENSUS YEAR LABELS · 2050* IS SPECULATIVE</text>
 	{/if}
 
+	{#key chapterVisualKey}
 	<g class="edge-layer">
 		{#each activeEdges as edge (edge.id)}
 			{@const category = categoryById[edge.categoryId]}
@@ -193,18 +262,21 @@
 			{@const categoryFocusEdge = inspectedCategoryId === edge.categoryId}
 			{@const lineFocusEdge = inspectedEdge?.id === edge.id}
 			{@const exhibitSupplement = edge.provenance === 'prior physical exhibition mapping'}
-			{@const role = chapter ? chapterRole(chapterOneEdges.has(edge.id), chapter) : undefined}
-			{@const edgeEnabled = interactionEnabled && (!role || role === 'current')}
-			{@const chapter1SourceEdge = (effectMode === 'chapter1' || chapter && role !== 'unrevealed') && phase2EdgeIds.has(edge.id)}
-			{@const chapter1ExhibitionBlack = (effectMode === 'chapter1' || chapter && role !== 'unrevealed') && exhibitSupplement && edge.categoryId === 'black'}
+			{@const emphasis = rolesForEdge(edge.id)}
+			{@const role = chapter && chapter !== 'opening' ? chapterRole(emphasis, chapter) : undefined}
+			{@const edgeEnabled = activeInteractionEnabled && (!role || role === 'current')}
+			{@const chapterOneIsVisible = effectMode === 'chapter1' || chapter && chapter !== 'opening' && emphasis.includes('chapter1') && role !== 'unrevealed'}
+			{@const chapter1SourceEdge = chapterOneIsVisible && phase2EdgeIds.has(edge.id)}
+			{@const chapter1ExhibitionBlack = chapterOneIsVisible && exhibitSupplement && edge.categoryId === 'black'}
 			{@const chapter1FocusEdge = chapter1SourceEdge || chapter1ExhibitionBlack}
 			{@const diffuse = Boolean(chapter1SourceEdge && edge.categoryId === 'mixed-black' || chapter1ExhibitionBlack)}
 			{@const crisp = chapter1SourceEdge && edge.categoryId !== 'mixed-black'}
-			{@const color = diffuse ? (diffuseGradient ? `url(#diffuse-gradient-${edge.id})` : visual.diffuse) : crisp ? visual.crisp : category.color}
+			{@const shuffled = chapter === 'chapter2' && role === 'current'}
+			{@const color = diffuse ? (diffuseGradient ? `url(#diffuse-gradient-${edge.id})` : visual.diffuse) : crisp ? visual.crisp : chapter === 'chapter2' && phase3CategoryIds.includes(edge.categoryId) ? shuffledColors[edge.categoryId] : category.color}
 			{@const baseOpacity = role ? narrativeVisual[role] : effectMode === 'chapter1' ? (chapter1FocusEdge ? (diffuse ? visual.diffuseOpacity : visual.crispOpacity) : visual.chapter1ContextOpacity) : visual.neutralOpacity}
 			{@const edgeOpacity = edgeEnabled && (categoryFocusEdge || lineFocusEdge) ? 1 : inspectedEdge ? baseOpacity * 0.72 : inspectedCategoryId ? Math.min(baseOpacity, visual.categoryFocusContextOpacity) : baseOpacity}
-			{@const haloOpacity = (role ? narrativeVisual.currentHalo * baseOpacity / narrativeVisual.current : 0.62) * (inspected && !categoryFocusEdge && !lineFocusEdge ? 0.48 : 1)}
-			{@const growing = chapterEntering && role === 'current'}
+			{@const haloOpacity = (role ? narrativeVisual.currentHalo * visual.diffuseHaloOpacity * baseOpacity / narrativeVisual.current : visual.diffuseHaloOpacity) * (inspected && !categoryFocusEdge && !lineFocusEdge ? 0.48 : 1)}
+			{@const growing = activeChapterEntering && chapter === 'chapter1' && role === 'current'}
 			{#if growing}
 				<clipPath id={`chapter-growth-${edge.id}`} transform={`translate(${start.x} ${start.y}) rotate(${Math.atan2(end.y - start.y, end.x - start.x) * 180 / Math.PI})`}>
 					<rect class="chapter-growth" class:blue-growth={Boolean(crisp)} x="-28" y="-28" width={Math.hypot(end.x - start.x, end.y - start.y) + 56} height="56" />
@@ -221,6 +293,7 @@
 				class:crisp-edge={crisp}
 				class:category-focus-edge={categoryFocusEdge}
 				class:exhibition-edge={exhibitSupplement}
+				class:shuffle-edge={shuffled}
 				x1={start.x}
 				y1={start.y}
 				x2={end.x}
@@ -252,20 +325,46 @@
 		{/each}
 	</g>
 
+	{#if chapter === 'chapter3' || ending}
+		<g class="territorial-layer" class:ending-trace={ending} aria-label="Editorial territorial frame relationships, not migration routes">
+			{#each territorialCategoryIds as categoryId, index (categoryId)}
+				{@const point = networkLayout.categoryPoints[categoryId]}
+				{@const fromLeft = index % 2 === 0}
+				{@const anchorX = fromLeft ? 0 : networkLayout.stage.width}
+				{@const anchorY = 360 + (index % 4) * 112}
+				<path class="territorial-arc" class:territorial-entering={activeChapterEntering} style={`--arc-delay:${index * 110}ms`} d={`M${anchorX} ${anchorY} C${fromLeft ? 260 : networkLayout.stage.width - 260} ${anchorY - 180}, ${point.x + (fromLeft ? -120 : 120)} ${point.y + 120}, ${point.x} ${point.y}`} />
+			{/each}
+			<text class="editorial-layer-label" x={networkLayout.stage.width - 24} y="72" text-anchor="end">TERRITORIAL FRAME · EDITORIAL RELATIONSHIPS</text>
+		</g>
+	{/if}
+
+	{#if chapter === 'chapter4' || ending}
+		{@const future = networkLayout.yearPoints['year-2050']}
+		<g class="speculative-layer" class:ending-layer={ending} aria-label="Imagined future relationships, not Census history">
+			{#each speculativeCategoryIds as categoryId, index (categoryId)}
+				{@const point = networkLayout.categoryPoints[categoryId]}
+				<line class="speculative-branch" style={`--branch-delay:${index * 180}ms`} x1={point.x} y1={point.y} x2={future.x} y2={future.y} />
+			{/each}
+			<circle class="speculative-pulse" cx={future.x} cy={future.y} r="12" />
+			<text class="editorial-layer-label speculative-label" x={future.x} y={future.y - 36} text-anchor="end">IMAGINED · NOT A CENSUS YEAR</text>
+		</g>
+	{/if}
+
 	<g class="category-layer">
 		{#each activeCategories as category (category.id)}
 			{@const point = networkLayout.categoryPoints[category.id]}
 			{@const labelLines = layoutPreset === 'A' ? category.labelLines : [networkLayout.preset.categoryLabel.displayLabels?.[category.id] ?? category.label]}
 			{@const labelY = point.y + networkLayout.preset.categoryLabel.offsetY - (labelLines.length - 1) * networkLayout.preset.categoryLabel.lineStep}
-			{@const role = chapter ? chapterRole(chapterOneCategories.has(category.id), chapter) : undefined}
-			{@const categoryEnabled = interactionEnabled && (!role || role === 'current')}
+			{@const emphasis = (Object.keys(chapterCategories) as Chapter[]).filter((key) => chapterCategories[key].has(category.id))}
+			{@const role = chapter && chapter !== 'opening' ? chapterRole(emphasis, chapter) : undefined}
+			{@const categoryEnabled = activeInteractionEnabled && (!role || role === 'current')}
 			<g data-category-id={category.id} data-reveal-role={role} opacity={role ? narrativeVisual[role] : undefined} class:inactive-hit={!categoryEnabled} role="button" tabindex={categoryEnabled ? 0 : -1} aria-hidden={categoryEnabled ? undefined : true} aria-label={`Focus category ${category.label}`} aria-pressed={selectedCategoryId === category.id}
 				onfocus={(event) => previewKeyboard(event, { kind: 'category', id: category.id })}
 				onblur={() => (keyboardPreview = undefined)}
 				onclick={() => lock({ kind: 'category', id: category.id })}
 				onkeydown={(event) => activate(event, { kind: 'category', id: category.id })}>
 			<circle class="category-hit" cx={point.x} cy={point.y} r="11" aria-hidden="true" />
-			<circle class="category-node" class:diffuse-node={(effectMode === 'chapter1' || role === 'current' || role === 'previous' || role === 'older') && (category.id === 'mixed-black' || category.id === 'black')} class:crisp-node={(effectMode === 'chapter1' || role === 'current' || role === 'previous' || role === 'older') && phase2CategoryIds.has(category.id)} class:inspected-node={inspectedCategoryId === category.id || selectedCategoryId === category.id} class:line-endpoint={inspectedEdge?.categoryId === category.id} cx={point.x} cy={point.y} r={layoutPreset === 'A' ? 2.2 : 4} aria-hidden="true" style={`--source-category-color:${category.color}`} />
+			<circle class="category-node" class:diffuse-node={(effectMode === 'chapter1' || role === 'current' || role === 'previous' || role === 'older') && (category.id === 'mixed-black' || category.id === 'black')} class:crisp-node={(effectMode === 'chapter1' || role === 'current' || role === 'previous' || role === 'older') && phase2CategoryIds.has(category.id)} class:shuffle-node={chapter === 'chapter2' && role === 'current'} class:inspected-node={inspectedCategoryId === category.id || selectedCategoryId === category.id} class:line-endpoint={inspectedEdge?.categoryId === category.id} cx={point.x} cy={point.y} r={layoutPreset === 'A' ? 2.2 : 4} aria-hidden="true" style={`--source-category-color:${chapter === 'chapter2' ? shuffledColors[category.id] : category.color}`} />
 			<text class="category-label" class:inspected={inspectedCategoryId === category.id} x={point.x} y={labelY} text-anchor="middle" style={`font-size:${networkLayout.preset.categoryLabel.fontSize}px`}>
 				{#each labelLines as line, index (index)}
 					<tspan x={point.x} dy={index === 0 ? 0 : networkLayout.preset.categoryLabel.lineStep}>{line}</tspan>
@@ -278,7 +377,8 @@
 	<g class="year-layer">
 		{#each activeYears as year (year.id)}
 			{@const point = networkLayout.yearPoints[year.id]}
-			{@const role = chapter ? chapterRole(chapterOneYears.has(year.id), chapter) : undefined}
+			{@const emphasis = (Object.keys(chapterYears) as Chapter[]).filter((key) => chapterYears[key].has(year.id))}
+			{@const role = chapter && chapter !== 'opening' ? chapterRole(emphasis, chapter) : undefined}
 			<g data-reveal-role={role} opacity={role && role !== 'current' ? narrativeVisual.yearSkeleton : undefined}>
 			<path class="year-tick" class:connected-year={inspectedYearIds.has(year.id)} class:context-year={Boolean(inspectedCategoryId) && !inspectedYearIds.has(year.id)} d={`M${point.x} ${point.y - 7} v14`} />
 			<circle class:speculative-node={year.role === 'speculative-marker'} class:connected-year={inspectedYearIds.has(year.id)} class:context-year={Boolean(inspectedCategoryId) && !inspectedYearIds.has(year.id)} class="year-node" cx={point.x} cy={point.y} r={layoutPreset === 'A' ? 1.6 : 3.5} />
@@ -286,6 +386,7 @@
 			</g>
 		{/each}
 	</g>
+	{/key}
 </svg>
 
 {#snippet focusPanel()}

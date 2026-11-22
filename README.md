@@ -1,6 +1,8 @@
 # Identity Discontinuity 2026
 
-This is the development workspace for an original, research-led interactive artwork. The local Phase 1 app reconstructs 161 unique Category–Year edges from the 2024 script and adds 48 separately marked White/Black mappings confirmed as lines in the prior physical exhibition. Those additions are not part of the 2024 code extraction; their year-level historical equivalence is unverified. `2024 ref/` is read-only source material and has not been independently fact-checked. The combined 209-connection network is shown in two provisional desktop layouts.
+This is the development workspace for an original, research-led interactive artwork. The Artwork View follows Opening → Chapters 1–4 → Ending, with bounded Category–Year exploration and source-linked chapter text. It reuses 161 unique connections extracted from the 2024 script and keeps 48 prior-exhibition White/Black mappings separate; neither the extracted relationships nor their year-level historical equivalence have been independently verified. `2024 ref/` is read-only source material.
+
+No archival images are included in the MVP because item-level reuse clearance is incomplete. Chapter evidence uses identified U.S. Census Bureau questionnaire histories and clearly labeled editorial text treatments. The Ending includes a concise process and source note, including AI-assisted implementation and the limits of the historical verification performed.
 
 ## Runtime
 
@@ -37,6 +39,6 @@ Dependencies are project-local in `node_modules/`; this project does not use a P
 
 `public/archives/` is the only intended location for reviewed, publication-safe web assets; it is currently empty. Verify each item's source, rights, credit and relationship context before publishing. Do not imply that an archival subject belonged to a Census category without evidence. Do not publish `2024 ref/`, research, private material, credentials or uncleared assets.
 
-The current working branch is `develop-framework`. Local commits now track the selected documentation and initial Svelte/Vite scaffold. `AGENTS.md` is a local ignored working agreement and is not in the index; `.vscode/settings.json` remains an untracked personal terminal-approval setting. Ignored files may still exist in Git history, and ignore rules do not make a publication safe. No deployment workflow is present in the current worktree.
+The current working branch is `develop-framework`. The MVP changes remain local for Creative Director review. `AGENTS.md` is a local ignored working agreement and is not in the index; `.vscode/settings.json` remains an untracked personal terminal-approval setting. Ignored files may still exist in Git history, and ignore rules do not make a publication safe. No GitHub Pages workflow is present in the current worktree.
 
-Staging, committing, pushing and deployment each require explicit authorization. A local build or Pages rehearsal is not proof of a tested live URL.
+Local commits are permitted within the approved Autopilot scope. Only the user may push or authorize deployment. A local build is not proof of a tested live URL.

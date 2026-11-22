@@ -40,9 +40,9 @@
 		const updateLayout = () => {
 			isNarrowLayout = narrowLayout.matches;
 			if (!layoutManuallySelected) layoutPreset = 'B';
-			if (isNarrowLayout && viewMode === 'artwork') viewMode = 'review';
 		};
 
+		viewMode = import.meta.env.DEV && new URLSearchParams(window.location.search).get('view') === 'review' ? 'review' : 'artwork';
 		updatePreference();
 		updateLayout();
 		preference.addEventListener?.('change', updatePreference);
@@ -94,8 +94,8 @@
 </script>
 
 <svelte:head>
-	<title>Identity Discontinuity · Visual Foundation Study</title>
-		<meta name="description" content="Source-derived reconstruction of the 2024 Identity Discontinuity network; historical relationships are not independently verified." />
+	<title>Identity Discontinuity · 2026</title>
+	<meta name="description" content="An interactive artwork about the changing frames of U.S. Census racial and ethnic classification. Its source-derived network is not historically verified." />
 </svelte:head>
 
 {#snippet openingMontage(done: () => void)}
@@ -105,11 +105,11 @@
 			<path class="trace trace-blue" style={`--trace-delay:${Math.round(motion.fragmentStaggerMs * 1.65)}ms`} d="M0 112 C260 220 315 518 650 356 S930 104 1200 472" />
 			<path class="trace trace-white" style={`--trace-delay:${Math.round(motion.fragmentStaggerMs * 2.6)}ms`} d="M120 600 C410 435 500 55 810 168 S1040 360 1200 270" />
 		</svg>
-		<div class="montage-note note-one" style={`--fragment-delay:${motion.fragmentStaggerMs}ms`}><span>FORM / 01</span><i></i><i></i><i></i><small>PLACEHOLDER</small></div>
-		<div class="montage-note note-two" style={`--fragment-delay:${motion.fragmentStaggerMs * 2}ms`}><span>FIELD NOTE / 02</span><b>NAME<br />THE FRAME</b><small>TEXT-ONLY STUDY</small></div>
-		<div class="montage-note note-three" style={`--fragment-delay:${motion.fragmentStaggerMs * 3}ms`}><span>MAP / 03</span><div class="map-lines"><i></i><i></i><i></i><i></i></div><small>ABSTRACT SHAPE</small></div>
-		<div class="montage-center" style={`--center-delay:${motion.centerDelayMs}ms`}><span>OPENING FEASIBILITY</span><b>Many traces.<br />One frame.</b></div>
-		<span class="opening-disclaimer">SOURCE-DERIVED NETWORK · ABSTRACT ARCHIVE PLACEHOLDERS ONLY</span>
+		<div class="montage-note note-one" style={`--fragment-delay:${motion.fragmentStaggerMs}ms`}><span>1930 · CENSUS QUESTION</span><b>COLOR OR RACE</b><small>EDITORIAL TEXT · NOT A DOCUMENT REPRODUCTION</small></div>
+		<div class="montage-note note-two" style={`--fragment-delay:${motion.fragmentStaggerMs * 2}ms`}><span>1970 · ORIGIN OR DESCENT</span><b>5% SAMPLE</b><small>U.S. CENSUS BUREAU QUESTIONNAIRE HISTORY</small></div>
+		<div class="montage-note note-three" style={`--fragment-delay:${motion.fragmentStaggerMs * 3}ms`}><span>2020 → 2050*</span><b>HISTORICAL / IMAGINED</b><small>2050* IS SPECULATIVE</small></div>
+		<div class="montage-center" style={`--center-delay:${motion.centerDelayMs}ms`}><span>IDENTITY DISCONTINUITY · 2026</span><b>Who is counted?</b></div>
+		<span class="opening-disclaimer">SOURCE-DERIVED NETWORK · EDITORIAL TEXT FRAGMENTS · NO ARCHIVAL REPRODUCTIONS</span>
 	</div>
 {/snippet}
 
@@ -264,7 +264,6 @@
 			<div class="artwork-network-frame">
 				<NarrativeStage {layoutPreset} {reducedMotion} opening={openingMontage} />
 			</div>
-			<button class="artwork-review-button" onclick={() => (viewMode = 'review')}>Review / Debug</button>
 		</main>
 	{/if}
 </div>

@@ -12,13 +12,14 @@ export const visual = {
   dataLineWidth: 0.9,
   selectedLineWidth: 2.4,
   neutralOpacity: 0.48,
-  diffuseOpacity: 0.82,
+  diffuseOpacity: 0.56,
   crispOpacity: 0.9,
   chapter1ContextOpacity: 0.16,
   selectedOpacity: 1,
   categoryFocusContextOpacity: 0.32,
-  diffuseHaloWidth: 13,
-  diffuseBlur: 7,
+  diffuseHaloWidth: 6,
+  diffuseBlur: 3,
+  diffuseHaloOpacity: 0.36,
 };
 
 export const motion = {

@@ -27,7 +27,97 @@ export const narrativeMotion = {
 	blueStart: 1450,
 	lineGrowth: 3100,
 	memory: 900,
-	placeholder: 720,
+	opening: 3400,
+	chapterTitle: 2600,
+	evidenceDuration: 2600,
+	chapter2ShuffleDelay: 1280,
+	chapter2ShuffleInterval: 1800,
+	territorialDraw: 2200,
+	speculativeDraw: 1800,
+};
+
+export const chapterTiming: Record<Exclude<Chapter, 'opening'>, { enter: number; evidenceDelay: number }> = {
+	chapter1: { enter: 8800, evidenceDelay: 6100 },
+	chapter2: { enter: 5600, evidenceDelay: 2900 },
+	chapter3: { enter: 7400, evidenceDelay: 4600 },
+	chapter4: { enter: 4700, evidenceDelay: 1900 },
+};
+
+export interface NarrativeSource {
+	label: string;
+	url: string;
+}
+
+export interface ChapterEditorial {
+	number: string;
+	title: string;
+	line: string;
+	evidence: string;
+	question: string;
+	archiveLabel: string;
+	archiveFragment: string[];
+	sources: NarrativeSource[];
+}
+
+export const chapterCopy: Record<Exclude<Chapter, 'opening'>, ChapterEditorial> = {
+	chapter1: {
+		number: '01',
+		title: 'Nationality vs Color',
+		line: 'Why did different ideas of identity share one racial question?',
+		evidence: 'In 1930, enumerators were told to stop using “Mulatto.” A person of mixed Black and White lineage was to be recorded as Black, while “Mexican” appeared as a race for the first and only time.',
+		question: 'The art places diffuse color relationships beside crisp national-origin lines. This is a situated comparison, not one rule applied uniformly across every era.',
+		archiveLabel: 'TEXT TRANSCRIPTION · 1930 CENSUS',
+		archiveFragment: ['COLOR OR RACE', '“Mexican” listed as a race'],
+		sources: [{ label: 'U.S. Census Bureau · 1930 questionnaires', url: 'https://www.census.gov/programs-surveys/decennial-census/technical-documentation/questionnaires.1930_Census.html' }],
+	},
+	chapter2: {
+		number: '02',
+		title: 'Origin vs Descent',
+		line: 'When does origin become race, ethnicity, or something else?',
+		evidence: 'In 1970, a separate Spanish-origin/descent question went to a five-percent sample. In 1980, the question was asked of all respondents. These administrative changes do not describe how people themselves understood identity.',
+		question: 'The color shuffle follows the 2024 animation; category–year endpoints remain fixed. Race and Hispanic origin are not treated here as a single question.',
+		archiveLabel: 'QUESTION WORDING · 1970 / 1980',
+		archiveFragment: ['1970 · ORIGIN OR DESCENT', '5% SAMPLE → 1980 · ALL RESPONDENTS'],
+		sources: [
+			{ label: 'U.S. Census Bureau · 1970 questionnaires', url: 'https://www.census.gov/programs-surveys/decennial-census/technical-documentation/questionnaires.1970_Census.html' },
+			{ label: 'U.S. Census Bureau · 1980 questionnaires', url: 'https://www.census.gov/programs-surveys/decennial-census/technical-documentation/questionnaires.1980_Census.html' },
+		],
+	},
+	chapter3: {
+		number: '03',
+		title: 'Beyond the Border',
+		line: 'Where does the boundary of a national classification system end?',
+		evidence: 'The Census Bureau first conducted decennial censuses of American Samoa and Guam in 1920, and of CNMI in 1970. For the U.S. Virgin Islands, a 1917 census preceded a territory-government census in 1930 and Census Bureau enumeration in 1940.',
+		question: 'These curved links are editorial relationships, not migration routes or category–year facts. Different census histories must not be mistaken for one shared political status.',
+		archiveLabel: 'CENSUS TIMELINES · ISLAND AREAS',
+		archiveFragment: ['1920 · AMERICAN SAMOA / GUAM', '1970 · CNMI', '1917 / 1930 / 1940 · U.S. VIRGIN ISLANDS'],
+		sources: [{ label: 'U.S. Census Bureau · Counting the Island Areas', url: 'https://www.census.gov/programs-surveys/decennial-census/decade/2020/planning-management/count/island-areas.html' }],
+	},
+	chapter4: {
+		number: '04',
+		title: 'Undefined',
+		line: 'What happens when identity exceeds the available categories?',
+		evidence: 'In 2000, Hispanic/Spanish/Latino origin and race remained separate questionnaire items. For the first time, respondents could select more than one race.',
+		question: 'The form changed; no questionnaire can exhaust lived identity. Historical “Other” and mixed labels remain distinct from the imagined branching beyond 2020. 2050* is speculative, never a verified Census year.',
+		archiveLabel: 'QUESTIONNAIRE STRUCTURE · 2000',
+		archiveFragment: ['05 · SPANISH / HISPANIC / LATINO ORIGIN', '06 · RACE · SELECT ONE OR MORE'],
+		sources: [{ label: 'U.S. Census Bureau · 2000 questionnaires', url: 'https://www.census.gov/programs-surveys/decennial-census/technical-documentation/questionnaires.2000_Census.html' }],
+	},
+};
+
+export const processCopy = {
+	title: 'From projection to network',
+	paragraphs: [
+		'This 2026 web adaptation reuses the 2024 artwork’s Category–Year draw logic as a spatial, explorable composition. Source code inspection recovered 475 draw records and 161 unique script relationships; it did not verify those relationships against every Census schedule.',
+		'The prior exhibition’s 48 White/Black lines remain a separate layer. Chapter colors, editorial membership, territorial arcs, and imagined future branches communicate an interpretation; they do not change historical endpoints. 2050* is speculative.',
+		'Chapter text is grounded in the linked U.S. Census Bureau questionnaire histories. Text fragments are editorial treatments, not reproduced documents. No archival images are included because reuse clearance is incomplete.',
+		'Implementation was AI-assisted under the Creative Director’s artistic direction. Source-derived labels and mappings remain historically unverified; the visual treatment is pending human artistic review.',
+	],
+};
+
+export const endingCopy = {
+	title: 'The frame is not the whole.',
+	line: 'The network remains open. Its categories remain partial.',
 };
 
 export const chapterOneEmphasis = {
