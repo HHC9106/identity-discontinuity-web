@@ -23,9 +23,10 @@ export const visual = {
 };
 
 export const motion = {
-  openingDurationMs: 3400,
-  fragmentStaggerMs: 120,
-  traceDurationMs: 1250,
-  centerDelayMs: 160,
+  openingDurationMs: 6800,
+  fragmentStaggerMs: 180,
+  archiveStartMs: 2200,
+  openingEdgeDurationMs: 2500,
+  openingEdgeStaggerMs: 8,
   reducedMotionDurationMs: 1,
 };

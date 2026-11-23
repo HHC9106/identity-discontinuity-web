@@ -10,8 +10,11 @@
 		years,
 	} from '../data/sourceDerived2024';
 	import { createNetworkLayout, type LayoutPresetId } from '../layout';
-	import { visual } from '../config/phase1';
+	import { motion, visual } from '../config/phase1';
 	import { chapterOneEmphasis, narrativeMotion, narrativeVisual, revealRole, type Chapter } from '../config/narrative';
+	import type { EvidenceAssociation } from '../data/evidenceAssociations';
+	import type { EvidenceFrame } from '../data/evidenceFrames';
+	import { evidenceCameraBox, type CameraBox } from '../networkCamera';
 
 	type EffectMode = 'network' | 'chapter1';
 	type Target = { kind: 'category' | 'edge'; id: string };
@@ -27,6 +30,43 @@
 	export let interactionEnabled = true;
 	export let reducedMotion = false;
 	export let ending = false;
+	export let openingActive = false;
+	export let evidenceAssociation: EvidenceAssociation | undefined = undefined;
+	export let evidenceLocated = false;
+	export let evidenceExamining = false;
+	export let evidenceTrace = false;
+	export let onEvidenceOpen: (referenceId?: string) => void = () => {};
+	export let cameraFrame: EvidenceFrame | undefined = undefined;
+	export let onCameraSettled: () => void = () => {};
+	let cameraBox: CameraBox = [0, 0, 1920, 1080];
+	let cameraRequest = 0;
+	let cameraTargetKey = '';
+	$: moveCamera(networkLayout, cameraFrame, reducedMotion);
+	onDestroy(() => cancelAnimationFrame(cameraRequest));
+
+	function moveCamera(layout: typeof networkLayout, frame: EvidenceFrame | undefined, reduced: boolean) {
+		const target = evidenceCameraBox(layout, frame);
+		const key = `${frame?.frameId ?? 'wide'}:${target.join(' ')}:${reduced}`;
+		if (key === cameraTargetKey) return;
+		cameraTargetKey = key;
+		cancelAnimationFrame(cameraRequest);
+		if (reduced) {
+			cameraBox = target;
+			queueMicrotask(onCameraSettled);
+			return;
+		}
+		const start = [...cameraBox];
+		const started = performance.now();
+		const duration = frame?.cameraComposition === 'island-boundary' ? 1300 : frame?.cameraComposition === 'year-comparison' ? 800 : 1100;
+		function step(now: number) {
+			const progress = Math.min(1, (now - started) / duration);
+			const eased = progress * progress * (3 - 2 * progress);
+			cameraBox = target.map((value, index) => start[index] + (value - start[index]) * eased) as CameraBox;
+			if (progress < 1) cameraRequest = requestAnimationFrame(step);
+			else onCameraSettled();
+		}
+		cameraRequest = requestAnimationFrame(step);
+	}
 	export let narrativePhase: 'overview' | 'enter' | 'explore' | 'continue' | 'ending' | undefined = undefined;
 
 	const categoryById = Object.fromEntries(categories.map((category) => [category.id, category]));
@@ -69,7 +109,7 @@
 	let svg: SVGSVGElement;
 	let selectedCategoryId = '';
 	let networkLayout = createNetworkLayout(categories.map(({ id }) => id), years, layoutPreset);
-	$: chapterVisualKey = `${chapter ?? 'network'}:${narrativePhase ?? 'review'}`;
+	$: chapterVisualKey = `${chapter ?? 'network'}:${narrativePhase ?? 'review'}:${openingActive}`;
 	$: activeInteractionEnabled = narrativePhase ? narrativePhase === 'explore' || narrativePhase === 'ending' : interactionEnabled;
 	$: activeChapterEntering = narrativePhase ? narrativePhase === 'enter' : chapterEntering;
 	$: networkLayout = createNetworkLayout(categories.map(({ id }) => id), years, layoutPreset);
@@ -88,6 +128,7 @@
 	$: inspectedConnectedYears = inspectedCategoryEdges.slice().sort((left, right) => Number(yearById[left.yearId].year) - Number(yearById[right.yearId].year));
 	$: inspectedYearIds = new Set(inspectedEdge ? [inspectedEdge.yearId] : inspectedCategoryEdges.map(({ yearId }) => yearId));
 	$: panelCategory = inspectedEdge ? categoryById[inspectedEdge.categoryId] : inspectedCategory;
+	$: focusHasEvidence = Boolean(evidenceAssociation && (inspectedEdge ? evidenceAssociation.relatedYearIds.includes(inspectedEdge.yearId) || evidenceAssociation.relatedCategoryIds.includes(inspectedEdge.categoryId) : inspectedCategoryId && evidenceAssociation.relatedCategoryIds.includes(inspectedCategoryId)));
 	$: if (!activeInteractionEnabled) clear();
 	$: if (chapter === 'chapter2' && !reducedMotion && !shuffleDelayTimer && !shuffleIntervalTimer) startColorShuffle();
 	$: if ((chapter !== 'chapter2' || reducedMotion) && (shuffleDelayTimer || shuffleIntervalTimer)) stopColorShuffle();
@@ -223,7 +264,9 @@
 	class:chapter-territorial={chapter === 'chapter3'}
 	class:chapter3-sequence={chapter === 'chapter3' && narrativePhase === 'enter' && !reducedMotion}
 	class:chapter-speculative={chapter === 'chapter4'}
-	viewBox={`0 0 ${networkLayout.stage.width} ${networkLayout.stage.height}`}
+	data-opening-network={openingActive ? 'source-edges' : undefined}
+	viewBox={cameraBox.join(' ')}
+	data-camera-frame={cameraFrame?.frameId ?? 'wide'}
 	role="group"
 	onpointermove={previewPointer}
 	onpointerleave={() => (pointerPreview = undefined)}
@@ -256,7 +299,7 @@
 
 	{#key chapterVisualKey}
 	<g class="edge-layer">
-		{#each activeEdges as edge (edge.id)}
+		{#each activeEdges as edge, edgeIndex (edge.id)}
 			{@const category = categoryById[edge.categoryId]}
 			{@const year = yearById[edge.yearId]}
 			{@const start = networkLayout.categoryPoints[edge.categoryId]}
@@ -267,7 +310,7 @@
 			{@const emphasis = rolesForEdge(edge.id)}
 			{@const role = chapter && chapter !== 'opening' ? chapterRole(emphasis, chapter) : undefined}
 			{@const edgeEnabled = activeInteractionEnabled && (!role || role === 'current')}
-			{@const chapterOneIsVisible = effectMode === 'chapter1' || chapter && chapter !== 'opening' && emphasis.includes('chapter1') && role !== 'unrevealed'}
+			{@const chapterOneIsVisible = openingActive || effectMode === 'chapter1' || chapter && chapter !== 'opening' && emphasis.includes('chapter1') && role !== 'unrevealed'}
 			{@const chapter1SourceEdge = chapterOneIsVisible && phase2EdgeIds.has(edge.id)}
 			{@const chapter1ExhibitionBlack = chapterOneIsVisible && exhibitSupplement && edge.categoryId === 'black'}
 			{@const chapter1FocusEdge = chapter1SourceEdge || chapter1ExhibitionBlack}
@@ -277,11 +320,12 @@
 			{@const color = diffuse ? (diffuseGradient ? `url(#diffuse-gradient-${edge.id})` : visual.diffuse) : crisp ? visual.crisp : chapter === 'chapter2' && phase3CategoryIds.includes(edge.categoryId) ? shuffledColors[edge.categoryId] : category.color}
 			{@const baseOpacity = role ? narrativeVisual[role] : effectMode === 'chapter1' ? (chapter1FocusEdge ? (diffuse ? visual.diffuseOpacity : visual.crispOpacity) : visual.chapter1ContextOpacity) : visual.neutralOpacity}
 			{@const edgeOpacity = edgeEnabled && (categoryFocusEdge || lineFocusEdge) ? 1 : inspectedEdge ? baseOpacity * 0.72 : inspectedCategoryId ? Math.min(baseOpacity, visual.categoryFocusContextOpacity) : baseOpacity}
+			{@const evidenceRelevant = Boolean(evidenceAssociation?.relatedYearIds.includes(edge.yearId) || evidenceAssociation?.relatedCategoryIds.includes(edge.categoryId))}
 			{@const haloOpacity = (role ? narrativeVisual.currentHalo * visual.diffuseHaloOpacity * baseOpacity / narrativeVisual.current : visual.diffuseHaloOpacity) * (inspected && !categoryFocusEdge && !lineFocusEdge ? 0.48 : 1)}
-			{@const growing = activeChapterEntering && chapter === 'chapter1' && role === 'current'}
+			{@const growing = !reducedMotion && (openingActive || activeChapterEntering && chapter === 'chapter1' && role === 'current')}
 			{#if growing}
 				<clipPath id={`chapter-growth-${edge.id}`} transform={`translate(${start.x} ${start.y}) rotate(${Math.atan2(end.y - start.y, end.x - start.x) * 180 / Math.PI})`}>
-					<rect class="chapter-growth" class:blue-growth={Boolean(crisp)} x="-28" y="-28" width={Math.hypot(end.x - start.x, end.y - start.y) + 56} height="56" />
+					<rect class={openingActive ? 'opening-edge-growth' : 'chapter-growth'} class:blue-growth={!openingActive && Boolean(crisp)} data-opening-edge-id={openingActive ? edge.id : undefined} style={openingActive ? `--opening-edge-delay:${edgeIndex * motion.openingEdgeStaggerMs}ms;--opening-edge-duration:${motion.openingEdgeDurationMs}ms` : undefined} x="-28" y="-28" width={Math.hypot(end.x - start.x, end.y - start.y) + 56} height="56" />
 				</clipPath>
 			{/if}
 			{#if diffuse}
@@ -289,6 +333,8 @@
 			{/if}
 			<line
 				class="data-edge"
+				data-source-edge-id={edge.id}
+				data-evidence-location={evidenceLocated && evidenceRelevant ? 'existing-adjacency-not-verification' : undefined}
 				data-reveal-role={role}
 				class:line-focus-edge={lineFocusEdge}
 				class:diffuse-edge={diffuse}
@@ -303,7 +349,7 @@
 				y2={end.y}
 				stroke={color}
 				stroke-width={lineFocusEdge || categoryFocusEdge ? visual.selectedLineWidth : visual.dataLineWidth}
-				opacity={edgeOpacity}
+				opacity={evidenceExamining && evidenceRelevant ? Math.max(edgeOpacity, baseOpacity) : evidenceExamining && !chapter1FocusEdge ? edgeOpacity * 0.35 : edgeOpacity}
 				clip-path={growing ? `url(#chapter-growth-${edge.id})` : undefined}
 				aria-hidden="true"
 			/>
@@ -337,7 +383,7 @@
 				{@const control1Y = link.anchor.y + (point.y - link.anchor.y) * 0.3 - 60}
 				{@const control2X = link.anchor.x + (point.x - link.anchor.x) * 0.7}
 				{@const control2Y = link.anchor.y + (point.y - link.anchor.y) * 0.7 - 60}
-				<path class="territorial-arc" class:territorial-entering={activeChapterEntering && chapter === 'chapter3'} data-island-label={link.islandLabel} data-linked-category-id={link.categoryId} data-category-year-edge-ids={link.categoryYearEdgeIds.join(' ')} data-source-record-count={link.rawDrawRecordIds.length} style={`--arc-delay:${index * narrativeMotion.territorialArcStagger}ms;--island-link-color:${category.color}`} d={`M${link.anchor.x} ${link.anchor.y} C${control1X} ${control1Y}, ${control2X} ${control2Y}, ${point.x} ${point.y}`} aria-label={`${link.islandLabel} to ${category.label}; 2024 source visual mapping, Census relationship not independently verified`} />
+				<path class="territorial-arc" class:territorial-entering={activeChapterEntering && chapter === 'chapter3'} class:evidence-island-context={evidenceExamining && Boolean(evidenceAssociation?.relatedCategoryIds.includes(link.categoryId))} data-island-label={link.islandLabel} data-linked-category-id={link.categoryId} data-category-year-edge-ids={link.categoryYearEdgeIds.join(' ')} data-source-record-count={link.rawDrawRecordIds.length} style={`--arc-delay:${index * narrativeMotion.territorialArcStagger}ms;--island-link-color:${category.color}`} d={`M${link.anchor.x} ${link.anchor.y} C${control1X} ${control1Y}, ${control2X} ${control2Y}, ${point.x} ${point.y}`} aria-label={`${link.islandLabel} to ${category.label}; 2024 source visual mapping, Census relationship not independently verified`} />
 			{/each}
 			{#each sourceIslandAnchors as anchor (anchor.id)}
 				<circle class="territorial-anchor" data-island-anchor-label={anchor.label} cx={anchor.x} cy={anchor.y} r="6" fill={anchor.color} />
@@ -374,7 +420,7 @@
 				onkeydown={(event) => activate(event, { kind: 'category', id: category.id })}>
 			<circle class="category-hit" cx={point.x} cy={point.y} r="11" aria-hidden="true" />
 			<circle class="category-node" class:diffuse-node={(effectMode === 'chapter1' || role === 'current' || role === 'previous' || role === 'older') && (category.id === 'mixed-black' || category.id === 'black')} class:crisp-node={(effectMode === 'chapter1' || role === 'current' || role === 'previous' || role === 'older') && phase2CategoryIds.has(category.id)} class:shuffle-node={chapter === 'chapter2' && role === 'current'} class:inspected-node={inspectedCategoryId === category.id || selectedCategoryId === category.id} class:line-endpoint={inspectedEdge?.categoryId === category.id} cx={point.x} cy={point.y} r={layoutPreset === 'A' ? 2.2 : 4} aria-hidden="true" style={`--source-category-color:${chapter === 'chapter2' ? shuffledColors[category.id] : category.color}`} />
-			<text class="category-label" class:inspected={inspectedCategoryId === category.id} x={point.x} y={labelY} text-anchor="middle" style={`font-size:${networkLayout.preset.categoryLabel.fontSize}px`}>
+			<text class="category-label" class:evidence-label={evidenceLocated && Boolean(evidenceAssociation?.relatedCategoryIds.includes(category.id))} class:inspected={inspectedCategoryId === category.id} x={point.x} y={labelY} text-anchor="middle" style={`font-size:${networkLayout.preset.categoryLabel.fontSize}px`}>
 				{#each labelLines as line, index (index)}
 					<tspan x={point.x} dy={index === 0 ? 0 : networkLayout.preset.categoryLabel.lineStep}>{line}</tspan>
 				{/each}
@@ -388,13 +434,26 @@
 			{@const point = networkLayout.yearPoints[year.id]}
 			{@const emphasis = (Object.keys(chapterYears) as Chapter[]).filter((key) => chapterYears[key].has(year.id))}
 			{@const role = chapter && chapter !== 'opening' ? chapterRole(emphasis, chapter) : undefined}
-			<g data-reveal-role={role} opacity={role && role !== 'current' ? narrativeVisual.yearSkeleton : undefined}>
+			{@const yearEvidence = Boolean(evidenceAssociation?.relatedYearIds.includes(year.id))}
+			<g data-year-id={year.id} data-reveal-role={role} class:evidence-year={yearEvidence && evidenceTrace} opacity={evidenceLocated && yearEvidence ? 1 : role && role !== 'current' ? narrativeVisual.yearSkeleton : undefined}>
 			<path class="year-tick" class:connected-year={inspectedYearIds.has(year.id)} class:context-year={Boolean(inspectedCategoryId) && !inspectedYearIds.has(year.id)} d={`M${point.x} ${point.y - 7} v14`} />
 			<circle class:speculative-node={year.role === 'speculative-marker'} class:connected-year={inspectedYearIds.has(year.id)} class:context-year={Boolean(inspectedCategoryId) && !inspectedYearIds.has(year.id)} class="year-node" cx={point.x} cy={point.y} r={layoutPreset === 'A' ? 1.6 : 3.5} />
-			<text class="year-label" class:connected-year={inspectedYearIds.has(year.id)} class:context-year={Boolean(inspectedCategoryId) && !inspectedYearIds.has(year.id)} x={point.x} y={point.y + networkLayout.preset.yearLabel.offsetY} text-anchor="middle" style={`font-size:${networkLayout.preset.yearLabel.fontSize}px`}>{year.year}{year.role === 'speculative-marker' ? '*' : ''}</text>
+			<text class="year-label" class:evidence-label={evidenceLocated && Boolean(evidenceAssociation?.relatedYearIds.includes(year.id))} class:connected-year={inspectedYearIds.has(year.id)} class:context-year={Boolean(inspectedCategoryId) && !inspectedYearIds.has(year.id)} x={point.x} y={point.y + networkLayout.preset.yearLabel.offsetY} text-anchor="middle" style={`font-size:${networkLayout.preset.yearLabel.fontSize}px`}>{year.year}{year.role === 'speculative-marker' ? '*' : ''}</text>
+			{#if yearEvidence && evidenceTrace}<rect class="evidence-year-hit" x={point.x - 18} y={point.y - 12} width="36" height="42" fill="transparent" role="button" tabindex="0" aria-label={`Open evidence for Census ${year.year}: ${evidenceAssociation?.label}`} onclick={() => onEvidenceOpen(year.id)} onkeydown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onEvidenceOpen(year.id); } }} />{/if}
 			</g>
 		{/each}
 	</g>
+	{#if evidenceAssociation && evidenceLocated}
+		<g class="evidence-reference-layer" aria-label="Document references; not verified graph edges">
+			{#each [...evidenceAssociation.relatedYearIds, ...evidenceAssociation.relatedCategoryIds] as referenceId (referenceId)}
+				{@const point = networkLayout.yearPoints[referenceId] ?? networkLayout.categoryPoints[referenceId]}
+				<g class="evidence-reference" data-evidence-reference={referenceId} role="button" tabindex={evidenceTrace ? 0 : -1} aria-label={`Reopen evidence: ${evidenceAssociation.label}; ${evidenceAssociation.associationType}`} onclick={() => { if (evidenceTrace) onEvidenceOpen(referenceId); }} onkeydown={(event) => { if (evidenceTrace && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); onEvidenceOpen(referenceId); } }}>
+					<rect x={point.x - 35} y={point.y + 33} width="70" height="28" fill="#111315" />
+					<text x={point.x} y={point.y + 51} text-anchor="middle" fill="#e0cf9a" font-size="11">{evidenceAssociation.associationType === 'contextual' ? 'CONTEXT' : 'DOCUMENT'}</text>
+				</g>
+			{/each}
+		</g>
+	{/if}
 	{/key}
 </svg>
 
@@ -423,6 +482,7 @@
 		</ol>
 		{/if}
 		</div>
+		{#if focusHasEvidence}<button class="focus-evidence-command" onclick={() => onEvidenceOpen(inspectedEdge?.yearId ?? inspectedCategoryId)}>Document context: {evidenceAssociation?.label}</button>{/if}
 	</section>
 {/if}
 {/snippet}

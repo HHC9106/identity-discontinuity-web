@@ -2,6 +2,7 @@
 	import { onMount } from 'svelte';
 	import NetworkStage from './components/NetworkStage.svelte';
 	import NarrativeStage from './components/NarrativeStage.svelte';
+	import { openingArchiveAssets } from './data/archiveAssets';
 	import { categories, displayEdges as edges, edges as sourceScriptEdges, exhibitionSupplementEdges, extractionSummary, knownAnomalies, rawDrawRecords, years } from './data/sourceDerived2024';
 	import { motion, visual } from './config/phase1';
 	import { layoutPresets, type LayoutPresetId } from './layout';
@@ -99,17 +100,15 @@
 </svelte:head>
 
 {#snippet openingMontage(done: () => void)}
-	<div class="opening-overlay" style={`--opening-duration:${motion.openingDurationMs}ms; --trace-duration:${motion.traceDurationMs}ms; --fragment-stagger:${motion.fragmentStaggerMs}ms`} onanimationend={(event) => { if (event.target === event.currentTarget) done(); }} aria-label="Opening montage feasibility prototype">
-		<svg class="opening-traces" viewBox={`0 0 ${activeLayout.stage.width} ${activeLayout.stage.height}`} preserveAspectRatio="none" aria-hidden="true">
-			<path class="trace trace-red" style={`--trace-delay:${Math.round(motion.fragmentStaggerMs * 0.65)}ms`} d="M0 428 C210 410 280 90 560 186 S870 460 1200 96" />
-			<path class="trace trace-blue" style={`--trace-delay:${Math.round(motion.fragmentStaggerMs * 1.65)}ms`} d="M0 112 C260 220 315 518 650 356 S930 104 1200 472" />
-			<path class="trace trace-white" style={`--trace-delay:${Math.round(motion.fragmentStaggerMs * 2.6)}ms`} d="M120 600 C410 435 500 55 810 168 S1040 360 1200 270" />
-		</svg>
-		<div class="montage-note note-one" style={`--fragment-delay:${motion.fragmentStaggerMs}ms`}><span>1930 · CENSUS QUESTION</span><b>COLOR OR RACE</b><small>EDITORIAL TEXT · NOT A DOCUMENT REPRODUCTION</small></div>
-		<div class="montage-note note-two" style={`--fragment-delay:${motion.fragmentStaggerMs * 2}ms`}><span>1970 · ORIGIN OR DESCENT</span><b>5% SAMPLE</b><small>U.S. CENSUS BUREAU QUESTIONNAIRE HISTORY</small></div>
-		<div class="montage-note note-three" style={`--fragment-delay:${motion.fragmentStaggerMs * 3}ms`}><span>2020 → 2050*</span><b>HISTORICAL / IMAGINED</b><small>2050* IS SPECULATIVE</small></div>
-		<div class="montage-center" style={`--center-delay:${motion.centerDelayMs}ms`}><span>IDENTITY DISCONTINUITY · 2026</span><b>Who is counted?</b></div>
-		<span class="opening-disclaimer">SOURCE-DERIVED NETWORK · EDITORIAL TEXT FRAGMENTS · NO ARCHIVAL REPRODUCTIONS</span>
+	<div class="opening-overlay" style={`--opening-duration:${motion.openingDurationMs}ms`} onanimationend={(event) => { if (event.target === event.currentTarget) done(); }} aria-label="Opening: source network and archival fragments">
+		<div class="opening-images" aria-label="Archival images entering and receding">
+			{#each openingArchiveAssets as asset, index (asset.id)}
+				<figure class={`montage-artifact ${asset.openingClass}`} style={`--artifact-delay:${motion.archiveStartMs + index * motion.fragmentStaggerMs}ms;--artifact-duration:${motion.openingDurationMs - motion.archiveStartMs - index * motion.fragmentStaggerMs - 500}ms`}>
+					<img src={asset.imageUrl} alt={asset.alt} loading="eager" />
+					<figcaption>{asset.openingCaption}</figcaption>
+				</figure>
+			{/each}
+		</div>
 	</div>
 {/snippet}
 
@@ -202,7 +201,7 @@
 
 			{#if !isNarrowLayout || mobileView === 'network'}
 			<div class="network-frame" class:chapter-one={scene === 'chapter1'}>
-				<NetworkStage {selectedEdgeId} {layoutPreset} effectMode={scene === 'chapter1' ? 'chapter1' : 'network'} {diffuseGradient} onSelect={(edgeId) => (selectedEdgeId = edgeId)} />
+				<NetworkStage {selectedEdgeId} {layoutPreset} openingActive={scene === 'opening'} effectMode={scene === 'chapter1' ? 'chapter1' : 'network'} {diffuseGradient} onSelect={(edgeId) => (selectedEdgeId = edgeId)} />
 
 				{#if scene === 'opening'}{@render openingMontage(finishOpening)}{/if}
 			</div>
