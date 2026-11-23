@@ -39,8 +39,16 @@ try {
 	assert.equal(secondOrigin.archivalItemId, 'census1980');
 	assert(firstOrigin.showImage && secondOrigin.showImage);
 	assert.notDeepEqual(evidenceCameraBox(layout, firstOrigin), evidenceCameraBox(layout, secondOrigin));
-	assert.equal(evidenceFrames.chapter3[0].showImage, false);
-	assert.equal(evidenceFrames.chapter3[0].rightsStatus, 'text-only-image-uncleared');
+	for (const frames of Object.values(evidenceFrames)) {
+		assert.equal(frames[0].perspective, 'institutional');
+		assert(frames.some((frame) => frame.perspective !== 'institutional' && frame.narrativeBridge));
+	}
+	const community = evidenceFrames.chapter2.find(({ frameId }) => frameId === 'lange-community-1936');
+	assert(community.showImage && community.associationType === 'contextual');
+	assert.deepEqual(community.relatedYearIds, []);
+	const petition = evidenceFrames.chapter3.find(({ frameId }) => frameId === 'hawaiian-petition-1897');
+	assert(petition.showImage && petition.rightsStatus === 'public-domain-marked');
+	assert(evidenceFrames.chapter1.find(({ frameId }) => frameId === 'ng-shee-identity-record').visualBlocked);
 	const origins = islandOpeningCamera(layout, 'origins');
 	assert.equal(sourceIslandAnchors.length, 5);
 	assert.equal(sourceIslandCategoryLinks.length, 7);
@@ -49,7 +57,7 @@ try {
 	assert.deepEqual(islandOpeningCamera(layout, 'network'), [0, 0, 1920, 1080]);
 	assert.deepEqual(evidenceCameraBox(layout), [0, 0, 1920, 1080]);
 	assert.equal(before, JSON.stringify({ layout, displayEdges }));
-	console.log(JSON.stringify({ status: 'PASS', frames: ids.size, distinctOriginScans: true, petitionImageEmbedded: false, sourceAnchors: 5, sourceIslandCurves: 7, geometryImmutable: true, cameraReturn: '0 0 1920 1080' }, null, 2));
+	console.log(JSON.stringify({ status: 'PASS', frames: ids.size, distinctOriginScans: true, institutionalAndLivedPairs: 4, petitionVersion: 'NARA 595390 / Public Domain Mark', sourceAnchors: 5, sourceIslandCurves: 7, geometryImmutable: true, cameraReturn: '0 0 1920 1080' }, null, 2));
 } finally {
 	await server.close();
 }

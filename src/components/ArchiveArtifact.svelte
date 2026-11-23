@@ -4,6 +4,7 @@
 
 	export let asset: ArchiveAsset;
 	export let evidenceDetail: EvidenceAssociation | undefined = undefined;
+	$: croppedDetail = evidenceDetail && (evidenceDetail.detailCrop.width < 1 || evidenceDetail.detailCrop.height < 1) ? evidenceDetail : undefined;
 	let detail: HTMLDialogElement;
 	let trigger: HTMLButtonElement | null = null;
 
@@ -22,8 +23,8 @@
 </script>
 
 <figure class="archive-artifact">
-	<button class="archive-image-trigger" class:field-detail={Boolean(evidenceDetail)} style={evidenceDetail ? `aspect-ratio:${evidenceDetail.detailCrop.aspect}` : undefined} onclick={openDetails} aria-label={`Open image details: ${asset.title}`}>
-		<img src={asset.imageUrl} alt={asset.alt} loading="eager" style={evidenceDetail ? `position:absolute;width:${100 / evidenceDetail.detailCrop.width}%;height:${100 / evidenceDetail.detailCrop.height}%;max-height:none;left:${-100 * evidenceDetail.detailCrop.left / evidenceDetail.detailCrop.width}%;top:${-100 * evidenceDetail.detailCrop.top / evidenceDetail.detailCrop.height}%;object-fit:fill` : undefined} />
+	<button class="archive-image-trigger" class:field-detail={Boolean(croppedDetail)} style={croppedDetail ? `aspect-ratio:${croppedDetail.detailCrop.aspect}` : undefined} onclick={openDetails} aria-label={`Open image details: ${asset.title}`}>
+		<img src={asset.imageUrl} alt={asset.alt} loading="eager" style={croppedDetail ? `position:absolute;width:${100 / croppedDetail.detailCrop.width}%;height:${100 / croppedDetail.detailCrop.height}%;max-height:none;left:${-100 * croppedDetail.detailCrop.left / croppedDetail.detailCrop.width}%;top:${-100 * croppedDetail.detailCrop.top / croppedDetail.detailCrop.height}%;object-fit:fill` : undefined} />
 	</button>
 	<figcaption>
 		<span>{evidenceDetail?.detailLabel ?? asset.title} · {asset.date}</span>

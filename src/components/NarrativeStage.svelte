@@ -207,12 +207,15 @@
 {#snippet evidenceBlock(copy: ChapterEditorial)}
 	{@const asset = archiveAssets[frame.archivalItemId]}
 	<section class="chapter-evidence" aria-label={`${copy.title}: historical evidence, editorial context, and sources`}>
+		<p class="perspective-label">{frame.perspective === 'institutional' ? 'INSTITUTIONAL CLASSIFICATION' : frame.perspective === 'testimony' ? 'NAMED TESTIMONY / ARGUMENT' : frame.perspective === 'collective' ? 'COLLECTIVE POLITICAL EXPERIENCE' : 'LIVED PLACE / PERSON'}</p>
 		{#if association}<p class="association-label">{association.associationType === 'directEvidence' ? 'DOCUMENTARY WORDING' : 'HISTORICAL CONTEXT'} · {association.label}</p>{/if}
 		{#if frame.showImage}<ArchiveArtifact {asset} evidenceDetail={frame} />
 		{:else}<p class="documentary-summary">{frame.textHeading ?? frame.label}</p><blockquote class="text-evidence">{frame.textBody ?? frame.verifiedClaim}</blockquote><p class="summary-status">{frame.textCredit}</p><p class="summary-status">{frame.textStatus ?? 'Attributed source summary, not an image reproduction.'}</p>{/if}
 		<p class="summary-status">SOURCE STATUS · {frame.rightsStatus}</p>
+		{#if frame.visualBlocked}<p class="visual-blocked">VISUAL BLOCKED · {frame.visualBlocked}</p>{/if}
 		<div class="evidence-copy">
 			<p class="historical-evidence">{association?.verifiedClaim}</p>
+			{#if frame.narrativeBridge}<p class="narrative-bridge">{frame.narrativeBridge}</p>{/if}
 			{#if chapter === 'chapter4'}<p class="editorial-question">2050* · IMAGINED, NOT DOCUMENTED</p>{/if}
 		</div>
 		<nav class="evidence-sources" aria-label="Chapter sources">
@@ -232,7 +235,7 @@
 	.chapter-live { pointer-events: none; }
 	.ending-caption { pointer-events: none; }
 	.evidence-toggle { margin-top: 8px; border: 0; border-bottom: 1px solid #879191; padding: 5px 0; background: transparent; color: var(--paper); font-size: 10px; cursor: pointer; pointer-events: auto; }
-	.located-evidence { position: absolute; z-index: 5; right: 4%; top: 18%; width: min(460px, 30%); max-height: 72%; overflow: auto; pointer-events: auto; background: #111315f2; padding: 12px; }
+	.located-evidence { position: absolute; z-index: 5; right: 4%; top: 18%; width: min(460px, 30%); height: 72%; max-height: 72%; display: grid; grid-template-rows: minmax(0, 1fr) auto; overflow: hidden; pointer-events: auto; background: #111315f2; padding: 12px; }
 	.located-evidence.territorial-context { top: 12%; max-height: 78%; width: min(360px, 26%); }
 	.camera-caption { position: absolute; z-index: 4; top: 5%; right: 4%; color: var(--accent); font: 12px/1.4 Georgia, serif; }
 	.evidence-actions { position: sticky; bottom: 0; background: #111315; display: flex; justify-content: space-between; gap: 12px; align-items: center; margin-top: 14px; }
@@ -241,8 +244,11 @@
 	.evidence-actions span, .summary-status { color: var(--muted); font: 10px/1.4 "SFMono-Regular", Consolas, monospace; }
 	.documentary-summary { font: 400 22px/1.5 Georgia, serif; color: var(--paper); }
 	.text-evidence { margin: 12px 0; font: 18px/1.5 Georgia, serif; color: var(--paper); }
+	.perspective-label { margin: 0 0 6px; color: #b6cbc5; font: 10px/1.4 "SFMono-Regular", Consolas, monospace; }
+	.visual-blocked { border-left: 1px solid #d6b473; padding-left: 8px; color: #d6b473; font: 10px/1.4 "SFMono-Regular", Consolas, monospace; }
+	.evidence-copy .narrative-bridge { border-top: 1px solid #56635f; padding-top: 8px; color: #d6e1dc; }
 	.association-label { color: var(--accent); margin: 0 0 8px; font: 9px/1.4 "SFMono-Regular", Consolas, monospace; }
-	.chapter-evidence { color: var(--paper); }
+	.chapter-evidence { min-height: 0; overflow: auto; color: var(--paper); }
 	.evidence-sources { color: var(--accent); font: 8px/1.5 "SFMono-Regular", Consolas, monospace; }
 	.evidence-copy { background: #111315ed; padding: 8px 10px; }
 	.evidence-copy p { margin: 0 0 8px; padding: 0; font: 11px/1.45 "SFMono-Regular", Consolas, monospace; }

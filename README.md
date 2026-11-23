@@ -6,6 +6,18 @@ Seven local archival image files are now registered; six distinct images are use
 
 ## Evidence Narrative
 
+### Institutional And Lived Pairing Pass
+Current evidence has 17 reader-controlled frames and 10 registered image files (9 used in the narrative; old race-only 1970 scan retained but unused). No new Census form was added in this pass. Rights sources/actual terms, version scope, credits and blockers are recorded in [ARCHIVE_PERMISSIONS.md](ARCHIVE_PERMISSIONS.md); the table supersedes the older blocked-Lange/petition summaries below.
+
+| Chapter | Institutional evidence | Lived / collective / testimony | Actual visuals | Gaps / narrative relation |
+| --- | --- | --- | --- | --- |
+| 1 | 1930 field and rule/birthplace | Ng Shee named immigration account | Existing1930 form; Ng Shee VISUAL BLOCKED | Visa/photo/map component rights unverified and catalog4856448 unavailable. Family reunification, interrogation and the subject's village knowledge complicate administrative identification; immigration is not a Census response. |
+| 2 | 1930 Mexican classification, 1970/1980 origin | Lange's specific1936 Los Angeles housing alley | NEW full LOC photograph; existing origin scans | Caption records condemned housing/rent; no resident identity inferred. `mexican` is contextual reading location, no1936 Census node or new edge. Wichita family photo still permission-dependent. |
+| 3 | Distinct Census Island Areas scope first | Petition, Women's League page, named sovereign, protest letter | NEW two NARA petition pages + existingLOC portrait | Same-record NARA/DocsTeach alternative has specific public-domain/use evidence; UHM/Bishop scans remain uncleared. Queen letter scan blocked. Collective resistance complicates the reach of the administrative frame; original outside-in camera/7curves retained. |
+| 4 | 1990 one-circle instruction / 2000 one-or-more wording | Ryan Graham and Harold McDougall arguments | Typeset short attributed excerpt/summary, not facsimile scans | Recognition versus preservation of discrimination data are kept as distinct witness arguments. No assumed blanket public-domain status for private testimony; no2050 evidence association. |
+
+Lange metadata was retrieved from official LOC JSON after earlier403 failures; item `No known restrictions` checked against FSA/OWI collection rules. Petition source replacement was checked against NARA595390 `Use: Unrestricted` plus DocsTeach `Public Domain, Free of Known Copyright Restrictions`. No blanket clearing of NARA holdings or university reproductions.
+
 The viewer-controlled sequence is chapter network animation → SVG camera focus → persistent evidence → Next/Back → Explore → Continue chapter. Evidence has no automatic-dismiss timer. Changing a frame updates its real Year/Category association and the camera together; Explore returns to the original full `0 0 1920 1080` viewBox. Pan/zoom changes only the SVG viewBox, never node coordinates or historical edge endpoints.
 
 

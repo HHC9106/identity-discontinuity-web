@@ -9,6 +9,9 @@ export interface EvidenceFrame extends EvidenceAssociation {
 	textBody?: string;
 	textCredit?: string;
 	textStatus?: string;
+	perspective?: 'institutional' | 'lived' | 'collective' | 'testimony';
+	narrativeBridge?: string;
+	visualBlocked?: string;
 }
 
 export const evidenceFrames: Record<string, EvidenceFrame[]> = {
@@ -35,3 +38,64 @@ export const evidenceFrames: Record<string, EvidenceFrame[]> = {
 		{ ...evidenceAssociations.chapter4, frameId: '2000-multiple-races', showImage: true, cameraComposition: 'year-context' },
 	],
 };
+
+const communityFrame: EvidenceFrame = {
+	...evidenceAssociations.chapter2,
+	archivalItemId: 'langeMexicanQuarter', frameId: 'lange-community-1936',
+	showImage: true, perspective: 'lived', cameraComposition: 'category',
+	relatedYearIds: [], relatedCategoryIds: ['mexican'], relatedEdgeIds: [],
+	associationType: 'contextual', rightsStatus: 'no-known-restrictions',
+	sourceUrl: 'https://www.loc.gov/item/2017759630/',
+	label: 'Los Angeles / a place beyond the label',
+	detailLabel: 'Dorothea Lange / February 1936 / full photograph',
+	detailCrop: { left: 0, top: 0, width: 1, height: 1, aspect: 1024 / 816 },
+	verifiedClaim: 'Lange\'s caption names a Mexican quarter one quarter mile from Los Angeles City Hall, describes the area as condemned for the new Union Railroad station, and records average rent of eight dollars. These are the photographer\'s caption-card observations, not independently inferred from the image. The child is not named in this record. No resident\'s Census response or self-identification is established.',
+	narrativeBridge: 'The 1930 rule makes Mexican an administrative racial label. This 1936 photograph instead records a specific housing environment facing demolition: a classification does not contain a community\'s material life. The Mexican node is an editorial reading location, not a verified person-to-category edge; 1936 is not assigned to a Census year.',
+};
+evidenceFrames.chapter2.splice(1, 0, communityFrame);
+
+for (const frames of Object.values(evidenceFrames)) {
+	for (const frame of frames) frame.perspective ??= 'institutional';
+}
+const ngShee = evidenceFrames.chapter1.find(({ frameId }) => frameId === 'ng-shee-identity-record')!;
+ngShee.perspective = 'lived';
+ngShee.visualBlocked = 'Ng Shee visa / photograph / village-map reproductions: item-level photo and hand-drawn-map rights unresolved. No generic portrait substituted.';
+ngShee.narrativeBridge = 'The form separates racial codes and birthplace. Ng Shee\'s immigration file shows another apparatus of identity authentication: family reunification, interrogation and her own village drawing. It adds a named life and situated knowledge, without treating an immigration record as her Census response.';
+
+const scopeIndex = evidenceFrames.chapter3.findIndex(({ frameId }) => frameId === 'island-census-scope');
+const scopeFrame = evidenceFrames.chapter3.splice(scopeIndex, 1)[0];
+evidenceFrames.chapter3.unshift(scopeFrame);
+for (const frame of evidenceFrames.chapter3.slice(1)) {
+	frame.perspective = 'collective';
+	frame.narrativeBridge = 'Enumeration describes the reach of an administrative frame. The petition, named sovereign and protest letter bring political agency and resistance into that account. Their contextual association with Hawaiian is not a Census response, a causal claim, or verification of the source-art curve.';
+	if (!frame.showImage) frame.visualBlocked = 'Original petition or letter scan remains blocked pending item-level reproduction review; this attributed text is not a completed archival image.';
+}
+const ryan = evidenceFrames.chapter4.find(({ frameId }) => frameId === 'ryan-graham-1997')!;
+ryan.perspective = 'testimony';
+ryan.narrativeBridge = 'The 1990 instructions require one racial circle. Graham\'s self-description exposes the cost of choosing: the institution\'s reporting unit and the speaker\'s identity do not coincide. His perspective is testimony, not a universal account of multiracial people or an official policy conclusion.';
+evidenceFrames.chapter4.splice(2, 0, {
+	...ryan, frameId: 'mcdougall-civil-rights-1997', label: 'Harold McDougall / civil-rights data',
+	textHeading: 'What the count protects', textBody: undefined,
+	textCredit: 'Harold McDougall, NAACP Washington Bureau, oral testimony, May 22, 1997; House hearing Serial 105-57, GPO 1998. Attributed paraphrase, not a facsimile.',
+	textStatus: 'Documentary typesetting of an attributed summary; not an image reproduction or a blanket public-domain claim for privately authored testimony.',
+	verifiedClaim: 'In the same hearing, McDougall distinguishes self-definition from the Census\'s use as a record for responding to discrimination. He argues that racial data help civil-rights organizations protect people and urges caution about changes that might affect those data. This is the witness\'s argument, not an independently established prediction.',
+	narrativeBridge: 'Read alongside Graham, this testimony keeps two concerns in dialogue: recognition of a named person and preservation of evidence needed to contest discrimination. The 2000 form follows as a documented change, not proof that the debate was resolved.',
+});
+
+const petition = evidenceFrames.chapter3.find(({ frameId }) => frameId === 'hawaiian-petition-1897')!;
+petition.archivalItemId = 'petitionNara';
+petition.showImage = true;
+petition.rightsStatus = 'public-domain-marked';
+petition.sourceUrl = 'https://www.docsteach.org/documents/document/petition-against-annexation-hawaii';
+petition.detailLabel = 'Bilingual petition / selected NARA page / full image';
+petition.detailCrop = { left: 0, top: 0, width: 1, height: 1, aspect: 1506 / 2500 };
+petition.visualBlocked = undefined;
+petition.verifiedClaim = 'This NARA reproduction shows a bilingual petition opposing annexation addressed to President McKinley and the Senate, with handwritten names and ages. DocsTeach identifies it as one of two pages from the larger 1897 petition. Its public-domain mark and NARA Use Unrestricted apply to this reproduction, not to UHM/Bishop Museum copies. Names are not assigned to Census categories.';
+const petitionIndex = evidenceFrames.chapter3.indexOf(petition);
+evidenceFrames.chapter3.splice(petitionIndex + 1, 0, {
+	...petition, archivalItemId: 'petitionNaraWomen', frameId: 'hawaiian-womens-petition-1897',
+	label: 'Women\'s Hawaiian Patriotic League / collective opposition',
+	detailLabel: 'Selected NARA page 2 / bilingual petition and names',
+	detailCrop: { left: 0, top: 0, width: 1, height: 1, aspect: 1527 / 2500 },
+	verifiedClaim: 'The English text on this selected page identifies the Women\'s Hawaiian Patriotic League and states opposition to annexation. The rows preserve handwritten names and ages. The document supplies evidence of organized political action beyond administrative classification, not evidence of signatories\' Census responses.',
+});

@@ -14,7 +14,34 @@ export interface ArchiveAsset {
 
 const archivePath = `${import.meta.env.BASE_URL}archives/`;
 
+const petitionRights = 'NARA catalog NAID 595390: Use Unrestricted. DocsTeach item: Public Domain, Free of Known Copyright Restrictions (Public Domain Mark 1.0). This assessment applies to these two NARA reproductions only, not UHM/Bishop Museum scans or website editorial text. Full uncropped source page converted to WebP q85. Indigenous political context is preserved; no signature animation, identity inference or Census edge verification.';
+const petitionCredit = 'Petition Against the Annexation of Hawaii, 1897; Petitions and Memorials referred to the Committee on Foreign Relations, 55th Congress; Records of the U.S. Senate, RG 46; National Archives, NAID 595390. Reproduction from DocsTeach.';
+
 export const archiveAssets = {
+	petitionNara: {
+		id: 'petitionNara', title: 'Petition Against the Annexation of Hawaii, selected page 1', date: '1897', institution: 'National Archives, Records of the U.S. Senate, RG 46',
+		imageUrl: `${archivePath}nara-petition-1897-page1.webp`, sourceUrl: 'https://www.docsteach.org/documents/document/petition-against-annexation-hawaii',
+		credit: `${petitionCredit} Displayed page 1 of 2.`, rightsBasis: petitionRights,
+		alt: 'Original bilingual Hawaiian and English Petition Against Annexation with handwritten names, ages and signatures in two columns.',
+		openingClass: 'montage-petition', openingCaption: '1897 / PETITION / NARA 595390',
+	},
+	petitionNaraWomen: {
+		id: 'petitionNaraWomen', title: 'Petition Against the Annexation of Hawaii, selected page 2', date: '1897', institution: 'National Archives, Records of the U.S. Senate, RG 46',
+		imageUrl: `${archivePath}nara-petition-1897-page2.webp`, sourceUrl: 'https://www.docsteach.org/documents/document/petition-against-annexation-hawaii',
+		credit: `${petitionCredit} Displayed page 2 of 2.`, rightsBasis: petitionRights,
+		alt: 'Bilingual petition page whose English text names the Women\'s Hawaiian Patriotic League, above handwritten names and ages.',
+		openingClass: 'montage-petition', openingCaption: '1897 / WOMEN\'S PETITION / NARA 595390',
+	},
+	langeMexicanQuarter: {
+		id: 'langeMexicanQuarter',
+		title: 'Mexican quarter of Los Angeles', date: '1936 Feb.', institution: 'Library of Congress, FSA/OWI Collection',
+		imageUrl: `${archivePath}loc-lange-mexican-quarter-1936.webp`,
+		sourceUrl: 'https://www.loc.gov/item/2017759630/',
+		credit: 'Dorothea Lange, photographer. Library of Congress, Prints & Photographs Division, FSA/OWI Collection, LC-DIG-fsa-8b27075 (digital file from original negative); LCCN 2017759630.',
+		rightsBasis: 'Item rights advisory: No known restrictions. The linked LOC FSA/OWI statement permits publication and distribution, with cautions for acquired third-party sources and privacy/publicity rights. Item identifies Lange, a caption-card title, and transfer from OWI, with no other credited source. This is an item/collection-based reuse assessment, not a worldwide guarantee. Full uncropped official JPEG converted to WebP q85; negative border retained. No subject Census classification is claimed.',
+		alt: 'Dorothea Lange photograph of a Los Angeles housing alley: wooden homes, patched windows and an unidentified child beside a doorway; original negative border retained.',
+		openingClass: 'montage-lange', openingCaption: '1936 / LOS ANGELES / DOROTHEA LANGE, LOC',
+	},
 	census1970Origin: {
 		id: 'census1970Origin', title: '1970 Census questionnaire, printed Page 6, question 13b', date: '1970', institution: 'U.S. Census Bureau',
 		imageUrl: `${archivePath}census-1970-origin-field.webp`, sourceUrl: 'https://www.census.gov/content/dam/Census/programs-surveys/decennial/technical-documentation/questionnaires/1970_questionnaire.pdf',

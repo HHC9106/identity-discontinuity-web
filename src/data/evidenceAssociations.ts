@@ -10,7 +10,7 @@ export interface EvidenceAssociation {
 	sourceUrl: string;
 	yearSourceUrls?: Record<string, string>;
 	verifiedClaim: string;
-	rightsStatus: 'federal-work-assessment' | 'no-known-restrictions' | 'text-only-image-uncleared' | 'short-attributed-excerpt';
+	rightsStatus: 'federal-work-assessment' | 'no-known-restrictions' | 'public-domain-marked' | 'text-only-image-uncleared' | 'short-attributed-excerpt';
 	label: string;
 	detailLabel: string;
 	detailPosition: string;
