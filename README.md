@@ -9,6 +9,8 @@ Seven local archival image files are now registered; six distinct images are use
 ### Institutional And Lived Pairing Pass
 Current evidence has 17 reader-controlled frames and 10 registered image files (9 used in the narrative; old race-only 1970 scan retained but unused). No new Census form was added in this pass. Rights sources/actual terms, version scope, credits and blockers are recorded in [ARCHIVE_PERMISSIONS.md](ARCHIVE_PERMISSIONS.md); the table supersedes the older blocked-Lange/petition summaries below.
 
+Creator-approved-in-principle website caption proposal and production checks are recorded in [ARCHIVE_COPY_REVIEW.md](ARCHIVE_COPY_REVIEW.md). Implementation is held for the next consolidated code pass; no frame, image, geometry, animation or interaction changes are included here.
+
 | Chapter | Institutional evidence | Lived / collective / testimony | Actual visuals | Gaps / narrative relation |
 | --- | --- | --- | --- | --- |
 | 1 | 1930 field and rule/birthplace | Ng Shee named immigration account | Existing1930 form; Ng Shee VISUAL BLOCKED | Visa/photo/map component rights unverified and catalog4856448 unavailable. Family reunification, interrogation and the subject's village knowledge complicate administrative identification; immigration is not a Census response. |
@@ -21,7 +23,7 @@ Lange metadata was retrieved from official LOC JSON after earlier403 failures; i
 The viewer-controlled sequence is chapter network animation → SVG camera focus → persistent evidence → Next/Back → Explore → Continue chapter. Evidence has no automatic-dismiss timer. Changing a frame updates its real Year/Category association and the camera together; Explore returns to the original full `0 0 1920 1080` viewBox. Pan/zoom changes only the SVG viewBox, never node coordinates or historical edge endpoints.
 
 
-Fourteen frame definitions are in `src/data/evidenceFrames.ts`; the association catalog is in `src/data/evidenceAssociations.ts`. All `relatedEdgeIds` remain empty because edge-level historical verification has not been established. Existing adjacency highlights are editorial location, not proof. Explore collects current chapter Year/Category references and reopens matching frames.
+Seventeen frame definitions are in `src/data/evidenceFrames.ts`; the association catalog is in `src/data/evidenceAssociations.ts`. All `relatedEdgeIds` remain empty because edge-level historical verification has not been established. Existing adjacency highlights are editorial location, not proof. Explore collects current chapter Year/Category references and reopens matching frames.
 
 ## Integrated Iteration / Canonical Shortlist
 
