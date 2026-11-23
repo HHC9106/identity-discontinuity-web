@@ -102,6 +102,11 @@
 {#snippet openingMontage(done: () => void)}
 	<div class="opening-overlay" style={`--opening-duration:${motion.openingDurationMs}ms`} onanimationend={(event) => { if (event.target === event.currentTarget) done(); }} aria-label="Opening: source network and archival fragments">
 		<div class="opening-images" aria-label="Archival images entering and receding">
+			<aside class="opening-1790" style={`--artifact-delay:1200ms;--artifact-duration:4600ms`} aria-label="1790 Census classification source summary">
+				<span>1790 / NARA CLASSIFICATION SUMMARY</span>
+				<p>Free white males / free white females<br />All other free persons / enslaved people</p>
+				<small>Attributed category summary, not a uniform printed schedule.<br />National Archives · 1790 Census Records</small>
+			</aside>
 			{#each openingArchiveAssets as asset, index (asset.id)}
 				<figure class={`montage-artifact ${asset.openingClass}`} style={`--artifact-delay:${motion.archiveStartMs + index * motion.fragmentStaggerMs}ms;--artifact-duration:${motion.openingDurationMs - motion.archiveStartMs - index * motion.fragmentStaggerMs - 500}ms`}>
 					<img src={asset.imageUrl} alt={asset.alt} loading="eager" />

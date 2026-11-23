@@ -9,6 +9,8 @@ import {
 	displayEdges,
 	exhibitionSupplementEdges,
 	extractionSummary,
+	sourceIslandAnchors,
+	sourceIslandCategoryLinks,
 } from '../src/data/sourceDerived2024.ts';
 
 const originalPath = new URL('../2024 ref/pacific-islands-4k.js', import.meta.url);
@@ -54,6 +56,11 @@ const originalCategoryLabels = JSON.parse(runInContext('JSON.stringify(ethnics)'
 const originalLabelLines = JSON.parse(runInContext('JSON.stringify(ethnics.map((label) => splitLabel(label)))', context));
 const originalColorByLabel = JSON.parse(runInContext('JSON.stringify(ethnicColors)', context));
 const originalYearLabels = JSON.parse(runInContext('JSON.stringify(yearLabels)', context));
+const originalIslands = JSON.parse(runInContext('JSON.stringify(islandGroups)', context));
+assert.deepEqual(sourceIslandAnchors.map(({ label, x, y }) => ({ label, x, y })), originalIslands.map(({ label, x, y }) => ({ label, x, y })));
+const originalIslandPairs = originalIslands.flatMap(({ label, groups }) => groups.map((category) => `${label}:${category}`)).sort();
+const extractedIslandPairs = sourceIslandCategoryLinks.map(({ islandLabel, categoryId }) => `${islandLabel}:${categories.find(({ id }) => id === categoryId)?.label}`).sort();
+assert.deepEqual(extractedIslandPairs, originalIslandPairs, 'Island-to-category source mapping changed.');
 
 const extractedRecords = rawDrawRecords.map((record) => ({
 	phase: record.phase,

@@ -14,7 +14,7 @@
 	import { chapterOneEmphasis, narrativeMotion, narrativeVisual, revealRole, type Chapter } from '../config/narrative';
 	import type { EvidenceAssociation } from '../data/evidenceAssociations';
 	import type { EvidenceFrame } from '../data/evidenceFrames';
-	import { evidenceCameraBox, type CameraBox } from '../networkCamera';
+	import { evidenceCameraBox, islandOpeningCamera, type CameraBox } from '../networkCamera';
 
 	type EffectMode = 'network' | 'chapter1';
 	type Target = { kind: 'category' | 'edge'; id: string };
@@ -37,16 +37,17 @@
 	export let evidenceTrace = false;
 	export let onEvidenceOpen: (referenceId?: string) => void = () => {};
 	export let cameraFrame: EvidenceFrame | undefined = undefined;
+	export let islandShot: 'origins' | 'incoming' | 'network' | undefined = undefined;
 	export let onCameraSettled: () => void = () => {};
 	let cameraBox: CameraBox = [0, 0, 1920, 1080];
 	let cameraRequest = 0;
 	let cameraTargetKey = '';
-	$: moveCamera(networkLayout, cameraFrame, reducedMotion);
+	$: moveCamera(networkLayout, cameraFrame, reducedMotion, islandShot);
 	onDestroy(() => cancelAnimationFrame(cameraRequest));
 
-	function moveCamera(layout: typeof networkLayout, frame: EvidenceFrame | undefined, reduced: boolean) {
-		const target = evidenceCameraBox(layout, frame);
-		const key = `${frame?.frameId ?? 'wide'}:${target.join(' ')}:${reduced}`;
+	function moveCamera(layout: typeof networkLayout, frame: EvidenceFrame | undefined, reduced: boolean, shot?: 'origins' | 'incoming' | 'network') {
+		const target = shot ? islandOpeningCamera(layout, shot) : evidenceCameraBox(layout, frame);
+		const key = `${shot ?? frame?.frameId ?? 'wide'}:${target.join(' ')}:${reduced}`;
 		if (key === cameraTargetKey) return;
 		cameraTargetKey = key;
 		cancelAnimationFrame(cameraRequest);
@@ -57,7 +58,8 @@
 		}
 		const start = [...cameraBox];
 		const started = performance.now();
-		const duration = frame?.cameraComposition === 'island-boundary' ? 1300 : frame?.cameraComposition === 'year-comparison' ? 800 : 1100;
+		const duration = shot === 'origins' ? 0 : shot === 'incoming' ? 2400 : shot === 'network' ? 1500 : frame?.cameraComposition === 'island-boundary' ? 1300 : frame?.cameraComposition === 'year-comparison' ? 800 : 1100;
+		if (duration === 0) { cameraBox = target; return; }
 		function step(now: number) {
 			const progress = Math.min(1, (now - started) / duration);
 			const eased = progress * progress * (3 - 2 * progress);
@@ -266,7 +268,7 @@
 	class:chapter-speculative={chapter === 'chapter4'}
 	data-opening-network={openingActive ? 'source-edges' : undefined}
 	viewBox={cameraBox.join(' ')}
-	data-camera-frame={cameraFrame?.frameId ?? 'wide'}
+	data-camera-frame={islandShot ?? cameraFrame?.frameId ?? 'wide'}
 	role="group"
 	onpointermove={previewPointer}
 	onpointerleave={() => (pointerPreview = undefined)}
@@ -383,7 +385,7 @@
 				{@const control1Y = link.anchor.y + (point.y - link.anchor.y) * 0.3 - 60}
 				{@const control2X = link.anchor.x + (point.x - link.anchor.x) * 0.7}
 				{@const control2Y = link.anchor.y + (point.y - link.anchor.y) * 0.7 - 60}
-				<path class="territorial-arc" class:territorial-entering={activeChapterEntering && chapter === 'chapter3'} class:evidence-island-context={evidenceExamining && Boolean(evidenceAssociation?.relatedCategoryIds.includes(link.categoryId))} data-island-label={link.islandLabel} data-linked-category-id={link.categoryId} data-category-year-edge-ids={link.categoryYearEdgeIds.join(' ')} data-source-record-count={link.rawDrawRecordIds.length} style={`--arc-delay:${index * narrativeMotion.territorialArcStagger}ms;--island-link-color:${category.color}`} d={`M${link.anchor.x} ${link.anchor.y} C${control1X} ${control1Y}, ${control2X} ${control2Y}, ${point.x} ${point.y}`} aria-label={`${link.islandLabel} to ${category.label}; 2024 source visual mapping, Census relationship not independently verified`} />
+				<path class="territorial-arc" class:territorial-entering={activeChapterEntering && chapter === 'chapter3'} class:evidence-island-context={evidenceExamining && Boolean(evidenceAssociation?.relatedCategoryIds.includes(link.categoryId))} data-island-label={link.islandLabel} data-linked-category-id={link.categoryId} data-category-year-edge-ids={link.categoryYearEdgeIds.join(' ')} data-source-record-count={link.rawDrawRecordIds.length} style={`--arc-delay:${1700 + index * narrativeMotion.territorialArcStagger}ms;--island-link-color:${category.color}`} d={`M${link.anchor.x} ${link.anchor.y} C${control1X} ${control1Y}, ${control2X} ${control2Y}, ${point.x} ${point.y}`} aria-label={`${link.islandLabel} to ${category.label}; 2024 source visual mapping, Census relationship not independently verified`} />
 			{/each}
 			{#each sourceIslandAnchors as anchor (anchor.id)}
 				<circle class="territorial-anchor" data-island-anchor-label={anchor.label} cx={anchor.x} cy={anchor.y} r="6" fill={anchor.color} />

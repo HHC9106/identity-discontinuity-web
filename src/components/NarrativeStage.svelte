@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { tick, type Snippet } from 'svelte';
+	import { onDestroy, tick, type Snippet } from 'svelte';
 	import NetworkStage from './NetworkStage.svelte';
 	import ArchiveArtifact from './ArchiveArtifact.svelte';
 	import { chapterCopy, chapterTiming, endingCopy, narrativeMotion, narrativeVisual, nextChapter, processCopy, type Chapter, type ChapterEditorial } from '../config/narrative';
@@ -22,11 +22,27 @@
 	let showProcess = false;
 	let evidenceIndex = 0;
 	let evidenceAction: HTMLButtonElement;
+	let islandShot: 'origins' | 'incoming' | 'network' = 'network';
+	let islandTimers: ReturnType<typeof setTimeout>[] = [];
+	let islandRun = '';
+	$: prepareIslandShots(chapter, phase, reducedMotion);
+	onDestroy(() => islandTimers.forEach(clearTimeout));
+
+	function prepareIslandShots(current: Chapter, state: Phase, reduced: boolean) {
+		const key = `${current}:${state}:${reduced}`;
+		if (key === islandRun) return;
+		islandRun = key;
+		islandTimers.forEach(clearTimeout);
+		islandTimers = [];
+		islandShot = current === 'chapter3' && state === 'enter' && !reduced ? 'origins' : 'network';
+		if (islandShot !== 'origins') return;
+		islandTimers = [setTimeout(() => islandShot = 'incoming', 1700), setTimeout(() => islandShot = 'network', 4500)];
+	}
 	$: frames = evidenceFrames[chapter] ?? [];
 	$: frame = frames[evidenceIndex];
-	$: association = chapter === 'opening' ? undefined : phase === 'explore' ? evidenceAssociations[chapter] : frame;
+	$: association = chapter === 'opening' ? undefined : phase === 'explore' ? { ...evidenceAssociations[chapter], relatedYearIds: [...new Set(frames.flatMap((item) => item.relatedYearIds))], relatedCategoryIds: [...new Set(frames.flatMap((item) => item.relatedCategoryIds))] } : frame;
 	$: cameraFrame = phase === 'camera' || phase === 'evidence' ? frame : undefined;
-	$: entryDuration = chapter === 'opening' ? narrativeMotion.opening : chapterTiming[chapter].evidenceDelay;
+	$: entryDuration = chapter === 'opening' ? narrativeMotion.opening : chapter === 'chapter3' ? 6800 : chapterTiming[chapter].evidenceDelay;
 	$: networkPhase = phase === 'camera' || phase === 'evidence' || phase === 'return' ? 'explore' : phase;
 
 	function reopenEvidence(referenceId?: string) {
@@ -123,6 +139,7 @@
 	style={`--chapter-enter:${activeTiming?.enter ?? narrativeMotion.enter}ms;--chapter-memory:${narrativeMotion.memory}ms;--red-start:${narrativeMotion.redStart}ms;--blue-start:${narrativeMotion.blueStart}ms;--line-growth:${narrativeMotion.lineGrowth}ms;--territorial-draw:${narrativeMotion.territorialDraw}ms;--territorial-category-line-delay:${narrativeMotion.territorialCategoryLineDelay}ms;--territorial-category-line-reveal:${narrativeMotion.territorialCategoryLineReveal}ms;--chapter-previous-opacity:${narrativeVisual.previous};--chapter-current-opacity:${narrativeVisual.current};--speculative-draw:${narrativeMotion.speculativeDraw}ms;--evidence-duration:${narrativeMotion.evidenceDuration}ms`}>
 	<div class="narrative-network" inert={phase !== 'explore' && phase !== 'ending'}>
 		<NetworkStage {layoutPreset} artworkView={true} {selectedEdgeId} onSelect={(id) => (selectedEdgeId = id)}
+			islandShot={chapter === 'chapter3' && phase === 'enter' ? islandShot : undefined}
 			cameraFrame={phase === 'camera' || phase === 'evidence' ? frame : undefined} onCameraSettled={finishCamera}
 			evidenceAssociation={phase === 'continue' || phase === 'overview' || phase === 'ending' || phase === 'enter' ? undefined : association} evidenceLocated={phase === 'camera' || phase === 'evidence' || phase === 'explore'} evidenceExamining={phase === 'evidence'} evidenceTrace={phase === 'explore'} onEvidenceOpen={reopenEvidence}
 			openingActive={chapter === 'opening' && phase === 'enter'}
@@ -170,6 +187,7 @@
 				<h3>{processCopy.title}</h3>
 				{#each processCopy.paragraphs as paragraph (paragraph)}<p>{paragraph}</p>{/each}
 				<nav class="evidence-sources" aria-label="Historical sources">
+					<a href="https://www.archives.gov/research/census/1790" target="_blank" rel="noreferrer">Opening / NARA 1790 classification summary; no schedule image reproduced</a>
 					{#each Object.values(chapterCopy).flatMap((copy) => copy.sources) as source (source.url)}<a href={source.url} target="_blank" rel="noreferrer">{source.label} <span aria-hidden="true">↗</span></a>{/each}
 				</nav>
 			</aside>
@@ -191,7 +209,8 @@
 	<section class="chapter-evidence" aria-label={`${copy.title}: historical evidence, editorial context, and sources`}>
 		{#if association}<p class="association-label">{association.associationType === 'directEvidence' ? 'DOCUMENTARY WORDING' : 'HISTORICAL CONTEXT'} · {association.label}</p>{/if}
 		{#if frame.showImage}<ArchiveArtifact {asset} evidenceDetail={frame} />
-		{:else}<p class="documentary-summary">CENSUS BUREAU HISTORICAL ACCOUNT<br />1980 · ORIGIN QUESTION<br />ALL RESPONDENTS</p><p class="summary-status">Attributed summary, not a questionnaire reproduction.</p>{/if}
+		{:else}<p class="documentary-summary">{frame.textHeading ?? frame.label}</p><blockquote class="text-evidence">{frame.textBody ?? frame.verifiedClaim}</blockquote><p class="summary-status">{frame.textCredit}</p><p class="summary-status">{frame.textStatus ?? 'Attributed source summary, not an image reproduction.'}</p>{/if}
+		<p class="summary-status">SOURCE STATUS · {frame.rightsStatus}</p>
 		<div class="evidence-copy">
 			<p class="historical-evidence">{association?.verifiedClaim}</p>
 			{#if chapter === 'chapter4'}<p class="editorial-question">2050* · IMAGINED, NOT DOCUMENTED</p>{/if}
@@ -221,6 +240,7 @@
 	.evidence-actions button:disabled { opacity: .3; cursor: default; }
 	.evidence-actions span, .summary-status { color: var(--muted); font: 10px/1.4 "SFMono-Regular", Consolas, monospace; }
 	.documentary-summary { font: 400 22px/1.5 Georgia, serif; color: var(--paper); }
+	.text-evidence { margin: 12px 0; font: 18px/1.5 Georgia, serif; color: var(--paper); }
 	.association-label { color: var(--accent); margin: 0 0 8px; font: 9px/1.4 "SFMono-Regular", Consolas, monospace; }
 	.chapter-evidence { color: var(--paper); }
 	.evidence-sources { color: var(--accent); font: 8px/1.5 "SFMono-Regular", Consolas, monospace; }

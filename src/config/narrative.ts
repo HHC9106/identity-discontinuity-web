@@ -34,7 +34,7 @@ export const narrativeMotion = {
 	chapter2ShuffleInterval: 1800,
 	territorialDraw: 2200,
 	territorialArcStagger: 110,
-	territorialCategoryLineDelay: 2900,
+	territorialCategoryLineDelay: 4600,
 	territorialCategoryLineReveal: 420,
 	speculativeDraw: 1800,
 };
@@ -118,7 +118,7 @@ export const processCopy = {
 	paragraphs: [
 		'This 2026 web adaptation reuses the 2024 artwork’s Category–Year draw logic as a spatial, explorable composition. Source code inspection recovered 475 draw records and 161 unique script relationships; it did not verify those relationships against every Census schedule.',
 		'The prior exhibition’s 48 White/Black lines remain a separate layer. Chapter 3 retains the 2024 script’s five island anchors and seven Island→Category links; repeated route-year curves are consolidated visually while raw route records remain available. Neither those links nor the straight Category–Year edges are independently verified Census claims. 2050* remains speculative.',
-		'Chapter text is grounded in the linked U.S. Census Bureau questionnaire histories. Four archival image assets have item-level source and reuse notes in the chapter detail views; unresolved NARA and university-held candidates remain excluded.',
+		'Chapter text follows the curated archive shortlist and linked institutional records. Seven image derivatives are registered; six appear in the current narrative, including distinct 1970 and 1980 origin fields. Federal-work assessments and the LOC portrait rights advisory are in image details. Ng Shee and Hawaiian petition/letter scans remain excluded pending reuse review; attributed source summaries and a short checked 1997 hearing excerpt are presented instead.',
 		'Implementation was AI-assisted under the Creative Director’s artistic direction. Source-derived labels and mappings remain historically unverified; the visual treatment is pending human artistic review.',
 	],
 };
