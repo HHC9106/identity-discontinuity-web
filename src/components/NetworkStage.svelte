@@ -105,12 +105,19 @@
 		key,
 		new Set(edges.filter(({ id }) => ids.has(id)).map(({ yearId }) => yearId)),
 	])) as Record<Chapter, Set<string>>;
+	const islandArrivalIndexByEdgeId = new Map<string, number>();
+	sourceIslandCategoryLinks.forEach((link, index) => {
+		for (const edgeId of link.categoryYearEdgeIds) {
+			if (!islandArrivalIndexByEdgeId.has(edgeId)) islandArrivalIndexByEdgeId.set(edgeId, index);
+		}
+	});
 	const speculativeCategoryIds = ['other', 'mixed-black', 'other-spanish-hispanic-or-latino', 'other-api'];
 	const speculativeFutureYears = [
 		{ id: 'future-2060', label: '2060?', offsetX: 130, offsetY: 0 },
 		{ id: 'future-2100', label: '2100?', offsetX: 300, offsetY: -24 },
 		{ id: 'future-2150', label: '2150?', offsetX: 470, offsetY: 24 },
 	];
+	const diffuseGlowWidths = [8, 7, 6, 5, 4, 3, 2];
 	const edgeById = new Map(edges.map((edge) => [edge.id, edge]));
 	let pointerPreview: Target | undefined;
 	let keyboardPreview: Target | undefined;
@@ -347,6 +354,8 @@
 			{@const evidenceRelevant = Boolean(evidenceAssociation?.relatedYearIds.includes(edge.yearId) || evidenceAssociation?.relatedCategoryIds.includes(edge.categoryId))}
 			{@const activeHaloOpacity = (role ? narrativeVisual.currentHalo * visual.diffuseHaloOpacity * baseOpacity / narrativeVisual.current : visual.diffuseHaloOpacity) * (inspected && !categoryFocusEdge && !lineFocusEdge ? 0.48 : 1)}
 			{@const haloOpacity = diffuse || chapterOneHaloReceding ? activeHaloOpacity : 0}
+			{@const chapter3ArrivalIndex = islandArrivalIndexByEdgeId.get(edge.id) ?? 0}
+			{@const chapter3LineDelay = narrativeMotion.territorialCategoryLineDelay + narrativeMotion.territorialArcStagger * chapter3ArrivalIndex}
 			{@const growing = !reducedMotion && (openingActive || activeChapterEntering && chapter === 'chapter1' && role === 'current')}
 			{#if growing}
 				<clipPath id={`chapter-growth-${edge.id}`} transform={`translate(${start.x} ${start.y}) rotate(${Math.atan2(end.y - start.y, end.x - start.x) * 180 / Math.PI})`}>
@@ -354,7 +363,11 @@
 				</clipPath>
 			{/if}
 			{#if diffuseHaloEligible}
-				<line class="edge-halo" class:chapter1-halo-receding={chapterOneHaloReceding} data-reveal-role={role} data-chapter1-halo={diffuse ? 'active' : chapterOneHaloReceding ? 'receding' : 'inactive'} style={chapterOneHaloReceding ? `--halo-opacity:${haloOpacity};--chapter-memory:${narrativeMotion.memory}ms` : undefined} x1={start.x} y1={start.y} x2={end.x} y2={end.y} stroke={diffuseGradient && chapterOneEffectActive ? color : visual.diffuse} stroke-width={visual.diffuseHaloWidth} filter="url(#diffuse-halo)" opacity={haloOpacity} clip-path={growing ? `url(#chapter-growth-${edge.id})` : undefined} aria-hidden="true" />
+				{#each diffuseGlowWidths as glowWidth, glowIndex (`${edge.id}-${glowWidth}`)}
+					{@const layerAlpha = (20 + (8 - glowWidth) * 10) / 255}
+					{@const layerOpacity = haloOpacity * layerAlpha}
+					<line class="edge-halo" class:chapter1-halo-receding={chapterOneHaloReceding} data-reveal-role={role} data-chapter1-halo={diffuse ? 'active' : chapterOneHaloReceding ? 'receding' : 'inactive'} data-glow-width={glowWidth} style={chapterOneHaloReceding ? `--halo-opacity:${layerOpacity};--chapter-memory:${narrativeMotion.memory}ms` : undefined} x1={start.x} y1={start.y} x2={end.x} y2={end.y} stroke={diffuseGradient && chapterOneEffectActive ? color : visual.diffuse} stroke-width={glowWidth * visual.diffuseHaloWidth / 8} filter={glowIndex === 0 ? 'url(#diffuse-halo)' : undefined} opacity={layerOpacity} clip-path={growing ? `url(#chapter-growth-${edge.id})` : undefined} aria-hidden="true" />
+				{/each}
 			{/if}
 			<line
 				class="data-edge"
@@ -368,6 +381,7 @@
 				class:exhibition-edge={exhibitSupplement}
 				class:shuffle-edge={shuffled}
 				class:chapter3-category-year-line={chapter === 'chapter3' && narrativePhase === 'enter' && chapterEdges.chapter3.has(edge.id)}
+				style={chapter === 'chapter3' && chapterEdges.chapter3.has(edge.id) ? `--territorial-edge-delay:${chapter3LineDelay}ms` : undefined}
 				x1={start.x}
 				y1={start.y}
 				x2={end.x}
@@ -408,7 +422,7 @@
 				{@const control1Y = link.anchor.y + (point.y - link.anchor.y) * 0.3 - 60}
 				{@const control2X = link.anchor.x + (point.x - link.anchor.x) * 0.7}
 				{@const control2Y = link.anchor.y + (point.y - link.anchor.y) * 0.7 - 60}
-				<path class="territorial-arc" class:territorial-entering={activeChapterEntering && chapter === 'chapter3'} class:evidence-island-context={evidenceExamining && Boolean(evidenceAssociation?.relatedCategoryIds.includes(link.categoryId))} data-island-label={link.islandLabel} data-linked-category-id={link.categoryId} data-category-year-edge-ids={link.categoryYearEdgeIds.join(' ')} data-source-record-count={link.rawDrawRecordIds.length} style={`--arc-delay:${1700 + index * narrativeMotion.territorialArcStagger}ms;--island-link-color:${category.color}`} d={`M${link.anchor.x} ${link.anchor.y} C${control1X} ${control1Y}, ${control2X} ${control2Y}, ${point.x} ${point.y}`} aria-label={`${link.islandLabel} to ${category.label}; 2024 source visual mapping, Census relationship not independently verified`} />
+				<path class="territorial-arc" class:territorial-entering={activeChapterEntering && chapter === 'chapter3'} class:evidence-island-context={evidenceExamining && Boolean(evidenceAssociation?.relatedCategoryIds.includes(link.categoryId))} data-island-label={link.islandLabel} data-linked-category-id={link.categoryId} data-category-year-edge-ids={link.categoryYearEdgeIds.join(' ')} data-source-record-count={link.rawDrawRecordIds.length} style={`--arc-delay:${narrativeMotion.territorialArcStartDelay + index * narrativeMotion.territorialArcStagger}ms;--island-link-color:${category.color}`} d={`M${link.anchor.x} ${link.anchor.y} C${control1X} ${control1Y}, ${control2X} ${control2Y}, ${point.x} ${point.y}`} aria-label={`${link.islandLabel} to ${category.label}; 2024 source visual mapping, Census relationship not independently verified`} />
 			{/each}
 			{#each sourceIslandAnchors as anchor (anchor.id)}
 				<circle class="territorial-anchor" data-island-anchor-label={anchor.label} cx={anchor.x} cy={anchor.y} r="6" fill={anchor.color} />

@@ -35,8 +35,10 @@ export const narrativeMotion = {
 	chapter2ShuffleSlowIntervalFrames: 20,
 	chapter2ShuffleFastIntervalFrames: 3,
 	territorialDraw: 2200,
+	territorialArcStartDelay: 1700,
 	territorialArcStagger: 110,
-	territorialCategoryLineDelay: 4600,
+	territorialCategoryLinePause: 200,
+	territorialCategoryLineDelay: 4100,
 	territorialCategoryLineReveal: 420,
 	speculativeDraw: 1800,
 };

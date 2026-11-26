@@ -140,12 +140,12 @@ main, .topbar { width: min(1480px, 100% - 96px); margin-inline: auto; }
 .chapter-growth { transform-box: fill-box; transform-origin: left center; animation: narrative-growth var(--line-growth) var(--red-start) ease-in-out both; }
 .chapter-growth.blue-growth { animation-delay: var(--blue-start); }
 .opening-edge-growth { transform-box: fill-box; transform-origin: left center; animation: narrative-growth var(--opening-edge-duration) var(--opening-edge-delay) linear both; }
-.chapter3-sequence .chapter3-category-year-line { animation: chapter3-category-year-arrive var(--territorial-category-line-reveal) ease var(--territorial-category-line-delay) both; }
+.chapter3-sequence .chapter3-category-year-line { animation: chapter3-category-year-arrive var(--territorial-category-line-reveal) ease var(--territorial-edge-delay, var(--territorial-category-line-delay, 4100ms)) both; }
 .chapter-color-shuffle .shuffle-node { filter: drop-shadow(0 0 5px currentColor); }
 .territorial-layer, .speculative-layer { pointer-events: none; }
 .territorial-layer.ending-trace { opacity: .14; }
 .speculative-layer.ending-layer .speculative-branch { opacity: .42; }
-.territorial-arc { fill: none; stroke: var(--island-link-color, #b694ff); stroke-width: 1.2; stroke-linecap: round; opacity: .76; }
+.territorial-arc { fill: none; stroke: var(--island-link-color, #b694ff); stroke-width: 1.2; stroke-linecap: round; opacity: .42; }
 .territorial-arc.evidence-island-context { opacity: 1; stroke-width: 1.8; }
 .territorial-arc.territorial-entering { stroke-dasharray: 1800; stroke-dashoffset: 1800; animation: territorial-arrive var(--territorial-draw) var(--arc-delay) cubic-bezier(.2,.65,.25,1) forwards; }
 .territorial-anchor { stroke: #111315; stroke-width: 1.5; }
@@ -161,7 +161,7 @@ main, .topbar { width: min(1480px, 100% - 96px); margin-inline: auto; }
 @keyframes narrative-axis { 0%, 12% { opacity: .44; } 42%, 100% { opacity: .94; } }
 @keyframes narrative-growth { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @keyframes chapter1-halo-recede { from { opacity: var(--halo-opacity); } to { opacity: 0; } }
-@keyframes territorial-arrive { to { stroke-dashoffset: 0; } }
+@keyframes territorial-arrive { 0% { stroke-dashoffset: 1800; opacity: .08; } 75% { stroke-dashoffset: 0; opacity: .76; } 100% { stroke-dashoffset: 0; opacity: .42; } }
 @keyframes chapter3-category-year-arrive { from { opacity: var(--chapter-previous-opacity, .23); } to { opacity: var(--chapter-current-opacity, .94); } }
 @keyframes speculative-fade { from { opacity: .14; } to { opacity: .58; } }
 @keyframes speculative-pulse { from { transform: scale(.7); opacity: .3; } to { transform: scale(1.3); opacity: .9; } }
