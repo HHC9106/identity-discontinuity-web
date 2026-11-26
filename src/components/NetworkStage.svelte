@@ -11,7 +11,7 @@
 	} from '../data/sourceDerived2024';
 	import { createNetworkLayout, type LayoutPresetId } from '../layout';
 	import { motion, visual } from '../config/phase1';
-	import { chapterOneEmphasis, narrativeMotion, narrativeVisual, revealRole, type Chapter } from '../config/narrative';
+	import { chapterOneEmphasis, chapter2ShuffleIntervalMs, narrativeMotion, narrativeVisual, revealRole, type Chapter } from '../config/narrative';
 	import type { EvidenceAssociation } from '../data/evidenceAssociations';
 	import type { EvidenceFrame } from '../data/evidenceFrames';
 	import { evidenceCameraBox, islandOpeningCamera, type CameraBox } from '../networkCamera';
@@ -85,7 +85,8 @@
 		.map(({ categoryId }) => categoryId))];
 	let shuffledColors = Object.fromEntries(categories.map(({ id, color }) => [id, color]));
 	let shuffleDelayTimer: ReturnType<typeof setTimeout> | undefined;
-	let shuffleIntervalTimer: ReturnType<typeof setInterval> | undefined;
+	let shuffleTimer: ReturnType<typeof setTimeout> | undefined;
+	let shuffleStartedAt: number | undefined;
 	const edges = displayEdges;
 	const chapterOneEdges = new Set(edges.filter((edge) => phase2EdgeIds.has(edge.id) ||
 		(edge.categoryId === chapterOneEmphasis.exhibitionCategory && edge.provenance === 'prior physical exhibition mapping')).map(({ id }) => id));
@@ -114,6 +115,8 @@
 	$: chapterVisualKey = `${chapter ?? 'network'}:${narrativePhase ?? 'review'}:${openingActive}`;
 	$: activeInteractionEnabled = narrativePhase ? narrativePhase === 'explore' || narrativePhase === 'ending' : interactionEnabled;
 	$: activeChapterEntering = narrativePhase ? narrativePhase === 'enter' : chapterEntering;
+	$: chapterOneEffectActive = chapter === 'chapter1' || effectMode === 'chapter1';
+	$: chapterOneHaloReceding = chapter === 'chapter2' && narrativePhase === 'continue' && !reducedMotion;
 	$: networkLayout = createNetworkLayout(categories.map(({ id }) => id), years, layoutPreset);
 	$: activeEdges = edges;
 	$: activeCategories = categories;
@@ -132,8 +135,8 @@
 	$: panelCategory = inspectedEdge ? categoryById[inspectedEdge.categoryId] : inspectedCategory;
 	$: focusHasEvidence = Boolean(evidenceAssociation && (inspectedEdge ? evidenceAssociation.relatedYearIds.includes(inspectedEdge.yearId) || evidenceAssociation.relatedCategoryIds.includes(inspectedEdge.categoryId) : inspectedCategoryId && evidenceAssociation.relatedCategoryIds.includes(inspectedCategoryId)));
 	$: if (!activeInteractionEnabled) clear();
-	$: if (chapter === 'chapter2' && !reducedMotion && !shuffleDelayTimer && !shuffleIntervalTimer) startColorShuffle();
-	$: if ((chapter !== 'chapter2' || reducedMotion) && (shuffleDelayTimer || shuffleIntervalTimer)) stopColorShuffle();
+	$: if (chapter === 'chapter2' && !reducedMotion && !shuffleDelayTimer && !shuffleTimer) startColorShuffle();
+	$: if ((chapter !== 'chapter2' || reducedMotion) && (shuffleDelayTimer || shuffleTimer)) stopColorShuffle();
 	onDestroy(stopColorShuffle);
 
 	function shuffleChapterColors() {
@@ -152,16 +155,29 @@
 		shuffleDelayTimer = setTimeout(() => {
 			shuffleDelayTimer = undefined;
 			if (chapter !== 'chapter2' || reducedMotion) return;
+			shuffleStartedAt = performance.now();
 			shuffleChapterColors();
-			shuffleIntervalTimer = setInterval(shuffleChapterColors, narrativeMotion.chapter2ShuffleInterval);
+		scheduleColorShuffle();
 		}, narrativeMotion.chapter2ShuffleDelay);
+	}
+
+	function scheduleColorShuffle() {
+		if (shuffleStartedAt === undefined) return;
+		const elapsed = performance.now() - shuffleStartedAt;
+		shuffleTimer = setTimeout(() => {
+			shuffleTimer = undefined;
+			if (chapter !== 'chapter2' || reducedMotion) return;
+			shuffleChapterColors();
+			scheduleColorShuffle();
+		}, chapter2ShuffleIntervalMs(elapsed));
 	}
 
 	function stopColorShuffle() {
 		if (shuffleDelayTimer) clearTimeout(shuffleDelayTimer);
-		if (shuffleIntervalTimer) clearInterval(shuffleIntervalTimer);
+		if (shuffleTimer) clearTimeout(shuffleTimer);
 		shuffleDelayTimer = undefined;
-		shuffleIntervalTimer = undefined;
+		shuffleTimer = undefined;
+		shuffleStartedAt = undefined;
 	}
 
 	function chapterRole(emphasis: readonly Chapter[], current: Chapter) {
@@ -316,22 +332,24 @@
 			{@const chapter1SourceEdge = chapterOneIsVisible && phase2EdgeIds.has(edge.id)}
 			{@const chapter1ExhibitionBlack = chapterOneIsVisible && exhibitSupplement && edge.categoryId === 'black'}
 			{@const chapter1FocusEdge = chapter1SourceEdge || chapter1ExhibitionBlack}
-			{@const diffuse = Boolean(chapter1SourceEdge && edge.categoryId === 'mixed-black' || chapter1ExhibitionBlack)}
-			{@const crisp = chapter1SourceEdge && edge.categoryId !== 'mixed-black'}
+			{@const diffuseHaloEligible = Boolean(phase2EdgeIds.has(edge.id) && edge.categoryId === 'mixed-black' || exhibitSupplement && edge.categoryId === 'black')}
+			{@const diffuse = chapterOneEffectActive && Boolean(chapter1SourceEdge && edge.categoryId === 'mixed-black' || chapter1ExhibitionBlack)}
+			{@const crisp = chapterOneEffectActive && chapter1SourceEdge && edge.categoryId !== 'mixed-black'}
 			{@const shuffled = chapter === 'chapter2' && role === 'current'}
 			{@const color = diffuse ? (diffuseGradient ? `url(#diffuse-gradient-${edge.id})` : visual.diffuse) : crisp ? visual.crisp : chapter === 'chapter2' && phase3CategoryIds.includes(edge.categoryId) ? shuffledColors[edge.categoryId] : category.color}
 			{@const baseOpacity = role ? narrativeVisual[role] : effectMode === 'chapter1' ? (chapter1FocusEdge ? (diffuse ? visual.diffuseOpacity : visual.crispOpacity) : visual.chapter1ContextOpacity) : visual.neutralOpacity}
 			{@const edgeOpacity = edgeEnabled && (categoryFocusEdge || lineFocusEdge) ? 1 : inspectedEdge ? baseOpacity * 0.72 : inspectedCategoryId ? Math.min(baseOpacity, visual.categoryFocusContextOpacity) : baseOpacity}
 			{@const evidenceRelevant = Boolean(evidenceAssociation?.relatedYearIds.includes(edge.yearId) || evidenceAssociation?.relatedCategoryIds.includes(edge.categoryId))}
-			{@const haloOpacity = (role ? narrativeVisual.currentHalo * visual.diffuseHaloOpacity * baseOpacity / narrativeVisual.current : visual.diffuseHaloOpacity) * (inspected && !categoryFocusEdge && !lineFocusEdge ? 0.48 : 1)}
+			{@const activeHaloOpacity = (role ? narrativeVisual.currentHalo * visual.diffuseHaloOpacity * baseOpacity / narrativeVisual.current : visual.diffuseHaloOpacity) * (inspected && !categoryFocusEdge && !lineFocusEdge ? 0.48 : 1)}
+			{@const haloOpacity = diffuse || chapterOneHaloReceding ? activeHaloOpacity : 0}
 			{@const growing = !reducedMotion && (openingActive || activeChapterEntering && chapter === 'chapter1' && role === 'current')}
 			{#if growing}
 				<clipPath id={`chapter-growth-${edge.id}`} transform={`translate(${start.x} ${start.y}) rotate(${Math.atan2(end.y - start.y, end.x - start.x) * 180 / Math.PI})`}>
 					<rect class={openingActive ? 'opening-edge-growth' : 'chapter-growth'} class:blue-growth={!openingActive && Boolean(crisp)} data-opening-edge-id={openingActive ? edge.id : undefined} style={openingActive ? `--opening-edge-delay:${edgeIndex * motion.openingEdgeStaggerMs}ms;--opening-edge-duration:${motion.openingEdgeDurationMs}ms` : undefined} x="-28" y="-28" width={Math.hypot(end.x - start.x, end.y - start.y) + 56} height="56" />
 				</clipPath>
 			{/if}
-			{#if diffuse}
-				<line class="edge-halo" data-reveal-role={role} x1={start.x} y1={start.y} x2={end.x} y2={end.y} stroke={color} stroke-width={visual.diffuseHaloWidth} filter="url(#diffuse-halo)" opacity={haloOpacity} clip-path={growing ? `url(#chapter-growth-${edge.id})` : undefined} aria-hidden="true" />
+			{#if diffuseHaloEligible}
+				<line class="edge-halo" class:chapter1-halo-receding={chapterOneHaloReceding} data-reveal-role={role} data-chapter1-halo={diffuse ? 'active' : chapterOneHaloReceding ? 'receding' : 'inactive'} style={chapterOneHaloReceding ? `--halo-opacity:${haloOpacity};--chapter-memory:${narrativeMotion.memory}ms` : undefined} x1={start.x} y1={start.y} x2={end.x} y2={end.y} stroke={diffuseGradient && chapterOneEffectActive ? color : visual.diffuse} stroke-width={visual.diffuseHaloWidth} filter="url(#diffuse-halo)" opacity={haloOpacity} clip-path={growing ? `url(#chapter-growth-${edge.id})` : undefined} aria-hidden="true" />
 			{/if}
 			<line
 				class="data-edge"
@@ -421,7 +439,7 @@
 				onclick={() => lock({ kind: 'category', id: category.id })}
 				onkeydown={(event) => activate(event, { kind: 'category', id: category.id })}>
 			<circle class="category-hit" cx={point.x} cy={point.y} r="11" aria-hidden="true" />
-			<circle class="category-node" class:diffuse-node={(effectMode === 'chapter1' || role === 'current' || role === 'previous' || role === 'older') && (category.id === 'mixed-black' || category.id === 'black')} class:crisp-node={(effectMode === 'chapter1' || role === 'current' || role === 'previous' || role === 'older') && phase2CategoryIds.has(category.id)} class:shuffle-node={chapter === 'chapter2' && role === 'current'} class:inspected-node={inspectedCategoryId === category.id || selectedCategoryId === category.id} class:line-endpoint={inspectedEdge?.categoryId === category.id} cx={point.x} cy={point.y} r={layoutPreset === 'A' ? 2.2 : 4} aria-hidden="true" style={`--source-category-color:${chapter === 'chapter2' ? shuffledColors[category.id] : category.color}`} />
+			<circle class="category-node" class:diffuse-node={chapterOneEffectActive && (category.id === 'mixed-black' || category.id === 'black')} class:crisp-node={chapterOneEffectActive && phase2CategoryIds.has(category.id)} class:shuffle-node={chapter === 'chapter2' && role === 'current'} class:inspected-node={inspectedCategoryId === category.id || selectedCategoryId === category.id} class:line-endpoint={inspectedEdge?.categoryId === category.id} cx={point.x} cy={point.y} r={layoutPreset === 'A' ? 2.2 : 4} aria-hidden="true" style={`--source-category-color:${chapter === 'chapter2' ? shuffledColors[category.id] : category.color}`} />
 			<text class="category-label" class:evidence-label={evidenceLocated && Boolean(evidenceAssociation?.relatedCategoryIds.includes(category.id))} class:inspected={inspectedCategoryId === category.id} x={point.x} y={labelY} text-anchor="middle" style={`font-size:${networkLayout.preset.categoryLabel.fontSize}px`}>
 				{#each labelLines as line, index (index)}
 					<tspan x={point.x} dy={index === 0 ? 0 : networkLayout.preset.categoryLabel.lineStep}>{line}</tspan>

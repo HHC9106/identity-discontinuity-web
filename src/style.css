@@ -112,6 +112,7 @@ main, .topbar { width: min(1480px, 100% - 96px); margin-inline: auto; }
 .data-edge.exhibition-edge { stroke-dasharray: 4 2; }
 .data-edge.exhibition-edge:is(.category-focus-edge, .line-focus-edge) { stroke-linecap: butt; }
 .edge-halo { fill: none; stroke-linecap: round; pointer-events: none; transition: opacity 220ms ease; }
+.edge-halo.chapter1-halo-receding { animation: chapter1-halo-recede var(--chapter-memory) ease-out forwards; }
 .edge-hit { stroke: transparent; stroke-width: var(--edge-hit-width, 12px); pointer-events: stroke; cursor: pointer; }
 .edge-hit:focus { outline: none; }
 .category-hit { fill: transparent; cursor: pointer; }
@@ -155,6 +156,7 @@ main, .topbar { width: min(1480px, 100% - 96px); margin-inline: auto; }
 .speculative-label { fill: #e0cf9a; font-size: 9px; }
 @keyframes narrative-axis { 0%, 12% { opacity: .44; } 42%, 100% { opacity: .94; } }
 @keyframes narrative-growth { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes chapter1-halo-recede { from { opacity: var(--halo-opacity); } to { opacity: 0; } }
 @keyframes territorial-arrive { to { stroke-dashoffset: 0; } }
 @keyframes chapter3-category-year-arrive { from { opacity: var(--chapter-previous-opacity, .23); } to { opacity: var(--chapter-current-opacity, .94); } }
 @keyframes speculative-fade { from { opacity: .14; } to { opacity: .58; } }

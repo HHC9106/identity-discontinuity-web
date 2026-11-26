@@ -31,13 +31,22 @@ export const narrativeMotion = {
 	chapterTitle: 2600,
 	evidenceDuration: 2600,
 	chapter2ShuffleDelay: 1280,
-	chapter2ShuffleInterval: 1800,
+	chapter2ShuffleAccelerationDuration: ((1800 - 1280) * 1000) / 60,
+	chapter2ShuffleSlowIntervalFrames: 20,
+	chapter2ShuffleFastIntervalFrames: 3,
 	territorialDraw: 2200,
 	territorialArcStagger: 110,
 	territorialCategoryLineDelay: 4600,
 	territorialCategoryLineReveal: 420,
 	speculativeDraw: 1800,
 };
+
+export function chapter2ShuffleIntervalMs(elapsedSinceShuffleStart: number) {
+	const progress = Math.min(1, Math.max(0, elapsedSinceShuffleStart / narrativeMotion.chapter2ShuffleAccelerationDuration));
+	const intervalFrames = narrativeMotion.chapter2ShuffleSlowIntervalFrames +
+		(narrativeMotion.chapter2ShuffleFastIntervalFrames - narrativeMotion.chapter2ShuffleSlowIntervalFrames) * progress;
+	return Math.round(Math.floor(intervalFrames) * (1000 / 60));
+}
 
 export const chapterTiming: Record<Exclude<Chapter, 'opening'>, { enter: number; evidenceDelay: number }> = {
 	chapter1: { enter: 8800, evidenceDelay: 6100 },
