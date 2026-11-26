@@ -42,11 +42,11 @@
 	let cameraBox: CameraBox = [0, 0, 1920, 1080];
 	let cameraRequest = 0;
 	let cameraTargetKey = '';
-	$: moveCamera(networkLayout, cameraFrame, reducedMotion, islandShot);
+	$: moveCamera(networkLayout, cameraFrame, reducedMotion, islandShot, chapter === 'chapter4' || ending);
 	onDestroy(() => cancelAnimationFrame(cameraRequest));
 
-	function moveCamera(layout: typeof networkLayout, frame: EvidenceFrame | undefined, reduced: boolean, shot?: 'origins' | 'incoming' | 'network') {
-		const target = shot ? islandOpeningCamera(layout, shot) : evidenceCameraBox(layout, frame);
+	function moveCamera(layout: typeof networkLayout, frame: EvidenceFrame | undefined, reduced: boolean, shot?: 'origins' | 'incoming' | 'network', speculativeFuture = false) {
+		const target = shot ? islandOpeningCamera(layout, shot) : speculativeFuture && !frame ? [0, 0, 2380, layout.stage.height] as CameraBox : evidenceCameraBox(layout, frame);
 		const key = `${shot ?? frame?.frameId ?? 'wide'}:${target.join(' ')}:${reduced}`;
 		if (key === cameraTargetKey) return;
 		cameraTargetKey = key;
@@ -106,6 +106,11 @@
 		new Set(edges.filter(({ id }) => ids.has(id)).map(({ yearId }) => yearId)),
 	])) as Record<Chapter, Set<string>>;
 	const speculativeCategoryIds = ['other', 'mixed-black', 'other-spanish-hispanic-or-latino', 'other-api'];
+	const speculativeFutureYears = [
+		{ id: 'future-2060', label: '2060?', offsetX: 130, offsetY: 0 },
+		{ id: 'future-2100', label: '2100?', offsetX: 300, offsetY: -24 },
+		{ id: 'future-2150', label: '2150?', offsetX: 470, offsetY: 24 },
+	];
 	const edgeById = new Map(edges.map((edge) => [edge.id, edge]));
 	let pointerPreview: Target | undefined;
 	let keyboardPreview: Target | undefined;
@@ -415,13 +420,24 @@
 
 	{#if chapter === 'chapter4' || ending}
 		{@const future = networkLayout.yearPoints['year-2050']}
+		{@const futureYears = speculativeFutureYears.map((year) => ({ ...year, x: future.x + year.offsetX, y: future.y + year.offsetY }))}
 		<g class="speculative-layer" class:ending-layer={ending} aria-label="Imagined future relationships, not Census history">
 			{#each speculativeCategoryIds as categoryId, index (categoryId)}
 				{@const point = networkLayout.categoryPoints[categoryId]}
 				<line class="speculative-branch" style={`--branch-delay:${index * 180}ms`} x1={point.x} y1={point.y} x2={future.x} y2={future.y} />
+				{#each futureYears as futureYear, futureIndex (futureYear.id)}
+					<line class="speculative-branch speculative-future-branch" data-speculative-branch={futureYear.id} style={`--branch-delay:${(index * futureYears.length + futureIndex) * 90}ms`} x1={point.x} y1={point.y} x2={futureYear.x} y2={futureYear.y} />
+				{/each}
 			{/each}
 			<circle class="speculative-pulse" cx={future.x} cy={future.y} r="12" />
+			{#each futureYears as futureYear (futureYear.id)}
+				<g class="speculative-future-marker" data-speculative-year={futureYear.id}>
+					<circle cx={futureYear.x} cy={futureYear.y} r="6" />
+					<text x={futureYear.x} y={futureYear.y + 22} text-anchor="middle">{futureYear.label}</text>
+				</g>
+			{/each}
 			<text class="editorial-layer-label speculative-label" x={future.x} y={future.y - 36} text-anchor="end">IMAGINED · NOT A CENSUS YEAR</text>
+			<text class="editorial-layer-label speculative-label speculative-extension-label" x="2350" y="72" text-anchor="end">IMAGINED FUTURE · NOT CENSUS HISTORY</text>
 		</g>
 	{/if}
 
