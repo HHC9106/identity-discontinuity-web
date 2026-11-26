@@ -1,5 +1,5 @@
 import type { EvidenceFrame } from './data/evidenceFrames';
-import { sourceIslandAnchors, sourceIslandCategoryLinks } from './data/sourceDerived2024';
+import { displayEdges, sourceIslandAnchors, sourceIslandCategoryLinks } from './data/sourceDerived2024';
 import type { createNetworkLayout } from './layout';
 
 export type CameraBox = [number, number, number, number];
@@ -14,14 +14,61 @@ export function islandOpeningCamera(layout: ReturnType<typeof createNetworkLayou
 	return [(left + right) / 2 - width / 2, top - (shot === 'origins' ? height * 0.24 : height * 0.1), width, height];
 }
 
-export function evidenceCameraBox(layout: ReturnType<typeof createNetworkLayout>, frame?: EvidenceFrame): CameraBox {
+export function chapterOneLineCamera(layout: ReturnType<typeof createNetworkLayout>, edgeId: string, position: number): CameraBox | undefined {
+	const edge = displayEdges.find(({ id, yearId }) => id === edgeId && yearId === 'year-1930');
+	if (!edge) return undefined;
+	const start = layout.categoryPoints[edge.categoryId];
+	const end = layout.yearPoints[edge.yearId];
+	const width = layout.stage.width * 0.9;
+	const height = layout.stage.height * 0.9;
+	const focusX = start.x + (end.x - start.x) * position;
+	const focusY = start.y + (end.y - start.y) * position;
+	return [focusX - width / 2, focusY - height / 2, width, height];
+}
+
+export function chapterTwoLineCamera(layout: ReturnType<typeof createNetworkLayout>, position: number): CameraBox | undefined {
+	const edge = displayEdges.find(({ id }) => id === 'edge-mexican-year-1930');
+	if (!edge) return undefined;
+	const category = layout.categoryPoints[edge.categoryId];
+	const year = layout.yearPoints[edge.yearId];
+	const width = layout.stage.width * 0.75;
+	const height = layout.stage.height * 0.75;
+	const focusX = category.x + (year.x - category.x) * position;
+	const focusY = category.y + (year.y - category.y) * position;
+	return [focusX - width * 0.3, focusY - height * 0.5, width, height];
+}
+
+export function evidenceCameraBox(layout: ReturnType<typeof createNetworkLayout>, frame?: EvidenceFrame, edgeId?: string): CameraBox {
 	const { width, height } = layout.stage;
 	if (!frame) return [0, 0, width, height];
+	const lineTarget = edgeId && chapterOneLineCamera(layout, edgeId, 0.85);
+	if (lineTarget) return lineTarget;
+	if (frame.chapterTwoShot === 'race' || frame.chapterTwoShot === 'community' || frame.chapterTwoShot === 'absence') {
+		// The photograph and 1940 absence are read from the same 1930 graph location.
+		const edge = displayEdges.find(({ id }) => id === 'edge-mexican-year-1930');
+		if (edge) {
+			const category = layout.categoryPoints[edge.categoryId];
+			const year = layout.yearPoints[edge.yearId];
+			const scale = 0.75;
+			const focusX = category.x + (year.x - category.x) * 0.7;
+			const focusY = category.y + (year.y - category.y) * 0.5;
+			// Leave the selected edge to the left of landscape evidence panels.
+			return [focusX - width * scale * 0.3, focusY - height * scale * 0.5, width * scale, height * scale];
+		}
+	}
+	if (frame.chapterTwoShot) {
+		const year = layout.yearPoints[frame.relatedYearIds[0]];
+		const previous = layout.yearPoints[frame.cameraYearIds?.[0] ?? frame.relatedYearIds[0]];
+		const scale = 0.69;
+		const focus = (year.x * 2 + previous.x) / 3;
+		return [focus - width * scale * 0.45, year.y - height * scale * 0.8, width * scale, height * scale];
+	}
+
 	const points = frame.relatedCategoryIds.map((id) => layout.categoryPoints[id]);
 	const yearPoints = (frame.cameraYearIds ?? frame.relatedYearIds).map((id) => layout.yearPoints[id]);
 	if (frame.cameraComposition === 'category') {
 		const point = points[0];
-		const cameraWidth = width * 0.78;
+		const cameraWidth = width * (frame.chapterTwoShot === 'community' ? 0.75 : 0.78);
 		return [point.x - cameraWidth * 0.36, point.y - height * 0.12, cameraWidth, cameraWidth * height / width];
 	}
 	if (frame.cameraComposition === 'island-boundary') {

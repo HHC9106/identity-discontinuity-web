@@ -30,6 +30,9 @@ button:focus-visible, select:focus-visible, a:focus-visible, .edge-hit:focus-vis
 }
 .app-shell.artwork-mode { display: grid; place-items: center; width: 100vw; height: 100vh; min-height: 0; overflow: hidden; }
 main.artwork-viewport { position: relative; width: min(100vw, 177.7778vh); height: min(100vh, 56.25vw); aspect-ratio: 16 / 9; margin: 0; overflow: hidden; background: #111315; }
+@media (orientation: landscape) and (max-height: 500px) {
+	main.artwork-viewport[data-mobile-presentation="landscape-first"] { width: 100vw; height: 100dvh; aspect-ratio: auto; }
+}
 .artwork-network-frame { position: absolute; inset: 0; overflow: hidden; background-color: #121617; background-image: linear-gradient(#b8c2c206 1px, transparent 1px), linear-gradient(90deg, #b8c2c206 1px, transparent 1px); background-size: 40px 40px; }
 .artwork-network-frame .network-svg { width: 100%; height: 100%; }
 .category-focus-panel { position: absolute; z-index: 3; top: 2.2%; left: 2.5%; width: min(740px, calc(100% - 48px)); max-height: 20%; overflow: auto; padding: 10px 16px 10px 14px; border-left: 2px solid var(--focus-category-color, var(--accent)); background: #111315e8; pointer-events: none; animation: focus-enter 180ms ease-out both; }
@@ -112,6 +115,7 @@ main, .topbar { width: min(1480px, 100% - 96px); margin-inline: auto; }
 .data-edge.exhibition-edge { stroke-dasharray: 4 2; }
 .data-edge.exhibition-edge:is(.category-focus-edge, .line-focus-edge) { stroke-linecap: butt; }
 .edge-halo { fill: none; stroke-linecap: round; pointer-events: none; transition: opacity 220ms ease; }
+.edge-halo.chapter1-layered-halo { transition: opacity 780ms ease-out; }
 .edge-halo.chapter1-halo-receding { animation: chapter1-halo-recede var(--chapter-memory) ease-out forwards; }
 .edge-hit { stroke: transparent; stroke-width: var(--edge-hit-width, 12px); pointer-events: stroke; cursor: pointer; }
 .edge-hit:focus { outline: none; }
@@ -137,8 +141,44 @@ main, .topbar { width: min(1480px, 100% - 96px); margin-inline: auto; }
 .narrative-reveal :is([data-category-id], .year-layer > g) { transition: opacity 180ms ease; }
 [data-narrative-phase="continue"] .narrative-reveal [data-reveal-role] { transition: opacity var(--chapter-memory) ease; }
 .chapter-entering :is(.category-layer, .year-layer) [data-reveal-role="current"] { animation: narrative-axis var(--chapter-enter) both; }
-.chapter-growth { transform-box: fill-box; transform-origin: left center; animation: narrative-growth var(--line-growth) var(--red-start) ease-in-out both; }
-.chapter-growth.blue-growth { animation-delay: var(--blue-start); }
+.chapter-growth { transform-box: fill-box; transform-origin: left center; animation: narrative-growth var(--line-draw) var(--line-delay) ease-out both; }
+.chapter-two-edge-glow { stroke-width: 5; stroke-linecap: round; pointer-events: none; }
+.data-edge.chapter-two-spotlight { transition: opacity 650ms ease-out, stroke 450ms ease; }
+.chapter-one-decay { animation: chapter-one-line-decay var(--line-decay) calc(var(--line-delay) + var(--line-draw)) ease-out both; }
+@keyframes chapter-one-line-decay { from { opacity: var(--line-peak); } to { opacity: var(--line-rest); } }
+.data-edge.chapter-two-pulse.chapter-one-decay {
+	animation: chapter-one-line-decay var(--line-decay) calc(var(--line-delay) + var(--line-draw)) ease-out both,
+		chapter-two-pulse var(--pulse-duration) var(--pulse-start) ease-in-out both;
+}
+.chapter-two-edge-glow { animation: chapter-two-glow var(--pulse-duration) var(--pulse-start) ease-in-out both; }
+@keyframes chapter-two-pulse {
+	0%, 100% { stroke-opacity: 1; }
+	12% { stroke-opacity: calc(1 - var(--pulse-depth)); }
+	24% { stroke-opacity: .98; }
+	41% { stroke-opacity: calc(1 - var(--pulse-depth) * .7); }
+	54% { stroke-opacity: 1; }
+	69% { stroke-opacity: calc(1 - var(--pulse-depth) * .4); }
+	83% { stroke-opacity: .99; }
+	92% { stroke-opacity: calc(1 - var(--pulse-depth) * .13); }
+}
+@keyframes chapter-two-glow {
+	0%, 100% { opacity: 0; }
+	12%, 41%, 69% { opacity: 0; }
+	24% { opacity: var(--glow-peak); }
+	54% { opacity: calc(var(--glow-peak) * .57); }
+	83% { opacity: calc(var(--glow-peak) * .21); }
+}
+.data-edge.chapter-two-disappearing { animation: chapter-two-disappearance var(--absence-decay) var(--absence-camera) linear both; }
+@keyframes chapter-two-disappearance {
+	0% { opacity: 1; }
+	18% { opacity: .42; }
+	30% { opacity: .72; }
+	52% { opacity: .23; }
+	66% { opacity: .36; }
+	100% { opacity: 0; }
+}
+.chapter-two-palette-transition .data-edge.chapter-two-spotlight { transition: opacity 240ms ease-out, stroke 90ms linear; }
+
 .opening-edge-growth { transform-box: fill-box; transform-origin: left center; animation: narrative-growth var(--opening-edge-duration) var(--opening-edge-delay) linear both; }
 .chapter3-sequence .chapter3-category-year-line { animation: chapter3-category-year-arrive var(--territorial-category-line-reveal) ease var(--territorial-edge-delay, var(--territorial-category-line-delay, 4100ms)) both; }
 .chapter-color-shuffle .shuffle-node { filter: drop-shadow(0 0 5px currentColor); }
@@ -202,6 +242,8 @@ main, .topbar { width: min(1480px, 100% - 96px); margin-inline: auto; }
 .source-anomalies li { max-width: 1000px; font-size: 11px; line-height: 1.5; }
 
 .opening-overlay { position: absolute; z-index: 3; inset: 0; overflow: hidden; pointer-events: none; background: transparent; animation: opening-recede var(--opening-duration) linear forwards; }
+.opening-skip { position: absolute; z-index: 4; right: 20px; bottom: 18px; min-height: 44px; border: 0; border-bottom: 1px solid #aeb5ae; padding: 6px 0; background: transparent; color: #e8e8df; font: 10px/1.3 "SFMono-Regular", Consolas, monospace; pointer-events: auto; cursor: pointer; }
+.opening-skip:hover { color: #e0cf9a; border-color: #e0cf9a; }
 .opening-images { position: absolute; inset: 0; }
 .opening-1790 { position: absolute; left: 5%; top: 7%; max-width: 34%; color: var(--paper); animation: archive-fragment-coexist var(--artifact-duration) ease var(--artifact-delay) both; }
 .opening-1790 span, .opening-1790 small { font: 9px/1.4 "SFMono-Regular", Consolas, monospace; color: var(--accent); }
@@ -244,10 +286,12 @@ main, .topbar { width: min(1480px, 100% - 96px); margin-inline: auto; }
 	.montage-2000 { left: 7%; bottom: 12%; width: 48%; height: 12%; }
 	.montage-artifact figcaption { font-size: 6px; }
 	.opening-disclaimer { bottom: 6px; left: 8px; max-width: 76%; font-size: 6px; }
+	.opening-skip { right: 8px; bottom: 6px; min-height: 38px; font-size: 9px; }
 	.app-shell.artwork-mode { display: block; width: 100vw; height: 100dvh; min-height: 0; }
 	main.artwork-viewport { width: 100vw; height: 100dvh; aspect-ratio: auto; }
 	.artwork-network-frame .narrative-network { overflow: auto; overscroll-behavior: contain; touch-action: pan-x pan-y; }
 	.artwork-network-frame .network-svg { width: var(--network-mobile-width, 1480px); height: auto; max-width: none; }
+	.artwork-network-frame .chapter-one-annotation-open .network-svg { width: 100%; height: auto; max-width: 100%; }
 	.artwork-network-frame .network-focus-anchor { position: sticky; top: 0; left: 0; height: 0; z-index: 3; }
 	.artwork-network-frame .category-focus-panel { top: 8px; left: 12px; width: min(740px, calc(100vw - 24px)); max-height: 22vh; }
 	.artwork-network-frame .edge-hit { stroke-width: 22px; }
@@ -349,7 +393,7 @@ main, .topbar { width: min(1480px, 100% - 96px); margin-inline: auto; }
 	.chapter3-sequence .chapter3-category-year-line { animation: none; }
 	.speculative-branch, .speculative-pulse, .speculative-future-marker circle { animation: none; }
 	[data-narrative-phase] .narrative-reveal [data-reveal-role] { transition: none; }
-	.category-node, .data-edge, .edge-halo, .year-tick, .year-label { transition: none; }
+	.category-node, .data-edge, .data-edge.chapter-two-spotlight, .edge-halo, .edge-halo.chapter1-layered-halo, .year-tick, .year-label { transition: none; }
 	*, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
 	.opening-overlay, .montage-note, .montage-artifact { animation-duration: var(--reduced-motion-duration, .01ms) !important; animation-delay: 0ms !important; }
 }

@@ -9,8 +9,11 @@
 
 	type Scene = 'network' | 'chapter1' | 'opening';
 	type ViewMode = 'artwork' | 'review';
+	type MobilePresentation = 'landscape-first' | 'portrait-adaptation';
 
 	let viewMode: ViewMode = 'artwork';
+	let mobilePresentation: MobilePresentation = 'landscape-first';
+	let mobilePrototype = false;
 	let scene: Scene = 'network';
 	let layoutPreset: LayoutPresetId = 'B';
 	let layoutManuallySelected = false;
@@ -43,7 +46,10 @@
 			if (!layoutManuallySelected) layoutPreset = 'B';
 		};
 
-		viewMode = import.meta.env.DEV && new URLSearchParams(window.location.search).get('view') === 'review' ? 'review' : 'artwork';
+		const query = new URLSearchParams(window.location.search);
+		viewMode = import.meta.env.DEV && query.get('view') === 'review' ? 'review' : 'artwork';
+		mobilePresentation = query.get('mobile') === 'portrait' ? 'portrait-adaptation' : 'landscape-first';
+		mobilePrototype = query.get('mobile') === 'landscape' || query.get('mobile') === 'portrait';
 		updatePreference();
 		updateLayout();
 		preference.addEventListener?.('change', updatePreference);
@@ -114,6 +120,7 @@
 				</figure>
 			{/each}
 		</div>
+		<button class="opening-skip" onclick={() => done()}>Skip opening</button>
 	</div>
 {/snippet}
 
@@ -264,9 +271,9 @@
 		</footer>
 	</main>
 	{:else}
-		<main class="artwork-viewport" aria-label="Artwork View · full Category-Year network">
+		<main class="artwork-viewport" data-mobile-presentation={mobilePresentation} aria-label="Artwork View · full Category-Year network">
 			<div class="artwork-network-frame">
-				<NarrativeStage {layoutPreset} {reducedMotion} opening={openingMontage} />
+				<NarrativeStage {layoutPreset} {reducedMotion} {mobilePresentation} {mobilePrototype} opening={openingMontage} />
 			</div>
 		</main>
 	{/if}

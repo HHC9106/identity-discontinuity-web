@@ -1,8 +1,8 @@
 <script lang="ts">
-	import { onDestroy, tick, type Snippet } from 'svelte';
+	import { onDestroy, onMount, tick, type Snippet } from 'svelte';
 	import NetworkStage from './NetworkStage.svelte';
 	import ArchiveArtifact from './ArchiveArtifact.svelte';
-	import { chapterCopy, chapterTiming, endingCopy, narrativeMotion, narrativeVisual, nextChapter, processCopy, type Chapter, type ChapterEditorial } from '../config/narrative';
+	import { chapterCopy, chapterOneEmphasis, chapterTiming, endingCopy, narrativeMotion, narrativeVisual, nextChapter, processCopy, type Chapter, type ChapterEditorial } from '../config/narrative';
 	import { archiveAssets } from '../data/archiveAssets';
 	import type { LayoutPresetId } from '../layout';
 	import { evidenceAssociations } from '../data/evidenceAssociations';
@@ -10,11 +10,14 @@
 
 	export let layoutPreset: LayoutPresetId;
 	export let reducedMotion: boolean;
+	export let mobilePresentation: 'landscape-first' | 'portrait-adaptation' = 'landscape-first';
+	export let mobilePrototype = false;
 	export let opening: Snippet<[() => void]>;
 
-	type Phase = 'overview' | 'enter' | 'camera' | 'evidence' | 'return' | 'explore' | 'continue' | 'ending';
+	type Phase = 'overview' | 'enter' | 'camera' | 'evidence' | 'return' | 'explore' | 'line-focus' | 'continue' | 'ending';
 	let chapter: Chapter = 'opening';
 	let phase: Phase = 'overview';
+	let openingComplete = false;
 	let selectedEdgeId = '';
 	let overviewButton: HTMLButtonElement;
 	let continueButton: HTMLButtonElement;
@@ -22,9 +25,44 @@
 	let showProcess = false;
 	let evidenceIndex = 0;
 	let evidenceAction: HTMLButtonElement;
+	let evidencePanel: HTMLDivElement;
+	let annotationCloseButton: HTMLButtonElement;
+	let reopenAnnotationButton: HTMLButtonElement;
+	let orientationContinueButton: HTMLButtonElement;
+	let isPortrait = false;
+	let continuedInPortrait = false;
+	let orientationReturnFocus: HTMLElement | null = null;
+	let orientationQuery: MediaQueryList;
+	let orientationPromptWasOpen = false;
+	const chapterChoices = ['chapter1', 'chapter2', 'chapter3', 'chapter4'] as const;
+	$: visibleChapterChoices = mobilePrototype ? ['chapter1'] as const : chapterChoices;
 	let islandShot: 'origins' | 'incoming' | 'network' = 'network';
 	let islandTimers: ReturnType<typeof setTimeout>[] = [];
 	let islandRun = '';
+	$: showOrientationPrompt = mobilePresentation === 'landscape-first' && isPortrait && !continuedInPortrait;
+	$: if (showOrientationPrompt && !orientationPromptWasOpen) {
+		orientationPromptWasOpen = true;
+		void tick().then(() => orientationContinueButton?.focus({ preventScroll: true }));
+	} else if (!showOrientationPrompt && orientationPromptWasOpen) {
+		orientationPromptWasOpen = false;
+		void tick().then(() => {
+			if (orientationReturnFocus?.isConnected && orientationReturnFocus !== document.body) orientationReturnFocus.focus({ preventScroll: true });
+			else (phase === 'overview' ? overviewButton : phase === 'line-focus' ? reopenAnnotationButton : annotationCloseButton)?.focus({ preventScroll: true });
+			orientationReturnFocus = null;
+		});
+	}
+	onMount(() => {
+		orientationQuery = window.matchMedia('(orientation: portrait)');
+		const updateOrientation = () => {
+			if (orientationQuery.matches && mobilePresentation === 'landscape-first' && !continuedInPortrait) {
+				orientationReturnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+			}
+			isPortrait = orientationQuery.matches;
+		};
+		updateOrientation();
+		orientationQuery.addEventListener?.('change', updateOrientation);
+		return () => orientationQuery.removeEventListener?.('change', updateOrientation);
+	});
 	$: prepareIslandShots(chapter, phase, reducedMotion);
 	onDestroy(() => islandTimers.forEach(clearTimeout));
 
@@ -41,27 +79,84 @@
 	$: frames = evidenceFrames[chapter] ?? [];
 	$: frame = frames[evidenceIndex];
 	$: association = chapter === 'opening' ? undefined : phase === 'explore' ? { ...evidenceAssociations[chapter], relatedYearIds: [...new Set(frames.flatMap((item) => item.relatedYearIds))], relatedCategoryIds: [...new Set(frames.flatMap((item) => item.relatedCategoryIds))] } : frame;
-	$: cameraFrame = phase === 'camera' || phase === 'evidence' ? frame : undefined;
+	$: cameraFrame = phase === 'camera' || phase === 'evidence' || phase === 'line-focus' ? frame : undefined;
 	$: entryDuration = chapter === 'opening' ? narrativeMotion.opening : chapter === 'chapter3' ? 6800 : chapterTiming[chapter].evidenceDelay;
 	$: networkPhase = phase === 'camera' || phase === 'evidence' || phase === 'return' ? 'explore' : phase;
 
 	function reopenEvidence(referenceId?: string) {
 		if (phase !== 'explore') return;
-		evidenceIndex = Math.max(0, frames.findIndex((item) => referenceId && (item.relatedYearIds.includes(referenceId) || item.relatedCategoryIds.includes(referenceId))));
+		const nextIndex = Math.max(0, frames.findIndex((item) => referenceId && (item.relatedYearIds.includes(referenceId) || item.relatedCategoryIds.includes(referenceId))));
+		evidenceIndex = nextIndex;
 		selectedEdgeId = '';
 		phase = 'camera';
+	}
+
+	function close1930Annotation(event: MouseEvent) {
+		keyboardNavigation = event.detail === 0;
+		if (chapter !== 'chapter1') return;
+		phase = 'line-focus';
+		void tick().then(() => { if (keyboardNavigation) reopenAnnotationButton?.focus(); });
+	}
+
+	function reopen1930Annotation(event: MouseEvent) {
+		keyboardNavigation = event.detail === 0;
+		if (chapter !== 'chapter1') return;
+		phase = 'evidence';
+		void tick().then(() => { if (keyboardNavigation) annotationCloseButton?.focus(); });
+	}
+
+	function closeChapterTwoEvidence(event: MouseEvent) {
+		keyboardNavigation = event.detail === 0;
+		if (chapter !== 'chapter2') return;
+		phase = 'line-focus';
+		void tick().then(() => { if (keyboardNavigation) reopenAnnotationButton?.focus({ preventScroll: true }); });
+	}
+
+	function reopenChapterTwoEvidence(event: MouseEvent) {
+		keyboardNavigation = event.detail === 0;
+		if (chapter !== 'chapter2') return;
+		phase = 'evidence';
+		void tick().then(() => { if (keyboardNavigation) annotationCloseButton?.focus({ preventScroll: true }); });
+	}
+
+	function returnToChapterOverview() {
+		selectedEdgeId = '';
+		phase = 'explore';
+	}
+
+	function continueInPortrait() {
+		continuedInPortrait = true;
+		void tick().then(() => {
+			if (orientationReturnFocus?.isConnected && orientationReturnFocus !== document.body) orientationReturnFocus.focus({ preventScroll: true });
+			else if (phase === 'overview') overviewButton?.focus({ preventScroll: true });
+			orientationReturnFocus = null;
+		});
+	}
+
+	function trapOrientationPrompt(event: KeyboardEvent) {
+		if (showOrientationPrompt && event.key === 'Tab') {
+			event.preventDefault();
+			orientationContinueButton?.focus({ preventScroll: true });
+		}
 	}
 
 	async function finishCamera() {
 		if (phase !== 'camera' && phase !== 'return') return;
 		phase = phase === 'return' ? 'explore' : 'evidence';
 		await tick();
-		if (keyboardNavigation) (phase === 'evidence' ? evidenceAction : continueButton)?.focus();
+		if (keyboardNavigation) (phase === 'evidence' ? evidenceAction ?? annotationCloseButton : continueButton)?.focus();
 	}
 
 	function changeEvidence(direction: number, event: MouseEvent) {
 		keyboardNavigation = event.detail === 0;
 		evidenceIndex = Math.max(0, Math.min(frames.length - 1, evidenceIndex + direction));
+		if (chapter === 'chapter1') {
+			void tick().then(() => {
+				evidencePanel.querySelector('.chapter-evidence')?.scrollTo(0, 0);
+				if (keyboardNavigation) (evidenceAction ?? annotationCloseButton)?.focus({ preventScroll: true });
+			});
+			return;
+		}
 		selectedEdgeId = '';
 		phase = 'camera';
 	}
@@ -85,6 +180,7 @@
 
 	function begin(event: MouseEvent) {
 		keyboardNavigation = event.detail === 0;
+		openingComplete = false;
 		selectedEdgeId = '';
 		evidenceIndex = 0;
 		showProcess = false;
@@ -93,18 +189,42 @@
 	}
 
 	function finishOpening() {
-		if (chapter === 'opening' && phase === 'enter') chapter = 'chapter1';
+		if (chapter !== 'opening' || phase !== 'enter') return;
+		openingComplete = true;
+		chapter = 'opening';
+		phase = 'overview';
+	}
+
+	function selectChapter(nextChapter: typeof chapterChoices[number], event: MouseEvent) {
+		keyboardNavigation = event.detail === 0;
+		chapter = nextChapter;
+		evidenceIndex = 0;
+		selectedEdgeId = '';
+		phase = 'enter';
+	}
+
+	function exploreFullNetwork() {
+		chapter = 'opening';
+		selectedEdgeId = '';
+		phase = 'explore';
+	}
+
+	function returnToChapterMenu() {
+		chapter = 'opening';
+		selectedEdgeId = '';
+		phase = 'overview';
 	}
 
 	async function finishEnter() {
 		if (phase !== 'enter') return;
 		evidenceIndex = 0;
+		selectedEdgeId = '';
 		phase = 'camera';
 		await tick();
 	}
 
 	function advance(event: MouseEvent) {
-		if (phase !== 'explore') return;
+		if (phase !== 'explore' && phase !== 'line-focus') return;
 		keyboardNavigation = event.detail === 0;
 		selectedEdgeId = '';
 		evidenceIndex = 0;
@@ -127,6 +247,7 @@
 	}
 
 	function replay() {
+		openingComplete = false;
 		selectedEdgeId = '';
 		evidenceIndex = 0;
 		showProcess = false;
@@ -136,12 +257,15 @@
 </script>
 
 <div class="narrative-stage" data-chapter={chapter} data-narrative-phase={phase} data-evidence-frame={cameraFrame?.frameId}
+	data-mobile-presentation={mobilePresentation}
+	class:chapter-one-annotation-open={chapter === 'chapter1' && phase === 'evidence'}
+	onkeydowncapture={trapOrientationPrompt}
 	style={`--chapter-enter:${activeTiming?.enter ?? narrativeMotion.enter}ms;--chapter-memory:${narrativeMotion.memory}ms;--red-start:${narrativeMotion.redStart}ms;--blue-start:${narrativeMotion.blueStart}ms;--line-growth:${narrativeMotion.lineGrowth}ms;--territorial-draw:${narrativeMotion.territorialDraw}ms;--territorial-category-line-delay:${narrativeMotion.territorialCategoryLineDelay}ms;--territorial-category-line-reveal:${narrativeMotion.territorialCategoryLineReveal}ms;--chapter-previous-opacity:${narrativeVisual.previous};--chapter-current-opacity:${narrativeVisual.current};--speculative-draw:${narrativeMotion.speculativeDraw}ms;--evidence-duration:${narrativeMotion.evidenceDuration}ms`}>
 	<div class="narrative-network" inert={phase !== 'explore' && phase !== 'ending'}>
 		<NetworkStage {layoutPreset} artworkView={true} {selectedEdgeId} onSelect={(id) => (selectedEdgeId = id)}
 			islandShot={chapter === 'chapter3' && phase === 'enter' ? islandShot : undefined}
-			cameraFrame={phase === 'camera' || phase === 'evidence' ? frame : undefined} onCameraSettled={finishCamera}
-			evidenceAssociation={phase === 'continue' || phase === 'overview' || phase === 'ending' || phase === 'enter' ? undefined : association} evidenceLocated={phase === 'camera' || phase === 'evidence' || phase === 'explore'} evidenceExamining={phase === 'evidence'} evidenceTrace={phase === 'explore'} onEvidenceOpen={reopenEvidence}
+			cameraFrame={cameraFrame} cameraEdgeId={chapter === 'chapter1' && cameraFrame ? chapterOneEmphasis.archiveEdgeId : undefined} chapterTwoPaletteTransition={chapter === 'chapter2' && phase === 'camera' && (frame?.chapterTwoShot === 'sample' || frame?.chapterTwoShot === 'origin')} onCameraSettled={finishCamera}
+			evidenceAssociation={phase === 'continue' || phase === 'overview' || phase === 'ending' || phase === 'enter' ? undefined : association} evidenceLocated={phase === 'camera' || phase === 'evidence' || phase === 'explore' || phase === 'line-focus'} evidenceExamining={phase === 'evidence'} evidenceTrace={phase === 'explore'} onEvidenceOpen={reopenEvidence}
 			openingActive={chapter === 'opening' && phase === 'enter'}
 			chapter={phase === 'overview' || phase === 'ending' || (phase === 'continue' ? nextChapter(chapter) : chapter) === 'opening' ? undefined : phase === 'continue' ? nextChapter(chapter) : chapter}
 			ending={phase === 'ending'}
@@ -149,12 +273,48 @@
 	</div>
 
 	{#if phase === 'overview'}
-		<button class="narrative-action" bind:this={overviewButton} onclick={begin}>Begin</button>
-	{:else if chapter === 'opening'}
+		{#if openingComplete}
+			<aside class="chapter-menu" aria-label="Chapter navigation">
+				<p>CHOOSE A CHAPTER</p>
+				{@render chapterNavigation()}
+				<div class="chapter-menu-actions">
+					<button onclick={exploreFullNetwork}>Explore full network</button>
+					<button onclick={replay}>Replay opening</button>
+				</div>
+			</aside>
+		{:else}
+			<button class="narrative-action" bind:this={overviewButton} onclick={begin}>Begin</button>
+		{/if}
+	{:else if chapter === 'opening' && phase === 'enter'}
 		{@render opening(finishOpening)}
+	{:else if chapter === 'opening' && phase === 'explore'}
+		<aside class="chapter-menu chapter-menu-exploring" aria-label="Explore and chapter navigation">
+			<p>FULL NETWORK · EXPLORE</p>
+			{@render chapterNavigation()}
+			<div class="chapter-menu-actions">
+				<button onclick={returnToChapterMenu}>Chapter menu</button>
+				<button onclick={replay}>Replay opening</button>
+			</div>
+		</aside>
+	{:else if phase === 'line-focus' && chapter === 'chapter1'}
+		<div class="line-focus-actions" aria-label="Selected 1930 line actions">
+			<p>SELECTED SOURCE LINE · CHINESE → 1930</p>
+			<p>2024 source-derived; historical equivalence is not independently verified.</p>
+			<button class="evidence-toggle" bind:this={reopenAnnotationButton} onclick={reopen1930Annotation}>Reopen annotation</button>
+			<button class="evidence-toggle" onclick={returnToChapterOverview}>Chapter overview</button>
+		</div>
+		<button class="narrative-action" bind:this={continueButton} onclick={advance}>Continue <span aria-hidden="true">→</span></button>
+	{:else if phase === 'line-focus' && chapter === 'chapter2'}
+		<div class="line-focus-actions" aria-label="Chapter 2 evidence actions">
+			<p>{frame.chapterTwoShot === 'race' || frame.chapterTwoShot === 'community' || frame.chapterTwoShot === 'absence' ? '1930 LINE · READING LOCATION' : `${frame.relatedYearIds[0]?.replace('year-', '')} · ORIGIN QUESTION`}</p>
+			<p>{frame.chapterTwoShot === 'community' ? '1936 photograph: neighborhood context, no Census response inferred.' : frame.chapterTwoShot === 'absence' ? 'The 1940 race category is absent. The people are not.' : 'Graph endpoints remain source-derived; the linked document verifies the wording.'}</p>
+			<button class="evidence-toggle" bind:this={reopenAnnotationButton} onclick={reopenChapterTwoEvidence}>Reopen evidence</button>
+			<button class="evidence-toggle" onclick={returnToChapterOverview}>Chapter overview</button>
+		</div>
+		<button class="narrative-action" bind:this={continueButton} onclick={advance}>Continue <span aria-hidden="true">→</span></button>
 	{:else if phase === 'continue'}
 		<div class="memory-pause" aria-hidden="true" onanimationend={finishContinue}></div>
-	{:else if phase === 'enter'}
+	{:else if phase === 'enter' && chapter !== 'opening'}
 		{@const copy = chapterCopy[chapter]}
 		<div class="narrative-caption chapter-enter" style={`--chapter-title-duration:${entryDuration}ms`} onanimationend={(event) => { if (event.target === event.currentTarget) finishEnter(); }}>
 			<p>{copy.number}</p>
@@ -162,16 +322,19 @@
 			<p>{copy.line}</p>
 		</div>
 	{:else if phase === 'camera' || phase === 'return'}
-		<div class="camera-caption" aria-live="polite">{phase === 'return' ? 'Returning to the network' : frame?.label}</div>
-	{:else if phase === 'evidence'}
+		<div class="camera-caption" aria-live="polite">{phase === 'return' ? 'Returning to the network' : frame?.chapterTwoShot === 'community' ? '1936 · neighborhood context, beyond the graph' : frame?.chapterTwoShot === 'absence' ? '1940 · a category leaves the form; the people remain' : frame?.label}</div>
+	{:else if phase === 'evidence' && chapter !== 'opening'}
 		{@const copy = chapterCopy[chapter]}
-		<div class="located-evidence" class:territorial-context={chapter === 'chapter3'} data-evidence-beat="hold" data-evidence-frame={frame.frameId}>
-			{@render evidenceBlock(copy)}
+		<div class="located-evidence" bind:this={evidencePanel} class:territorial-context={chapter === 'chapter3'} class:chapter-two-evidence={chapter === 'chapter2'} class:chapter-two-photograph={chapter === 'chapter2' && frame.chapterTwoShot === 'community'} class:chapter-one-annotation={chapter === 'chapter1'} class:wong-annotation={chapter === 'chapter1' && frame.perspective === 'lived'} data-evidence-beat="hold" data-evidence-frame={frame.frameId}>
+			{#key frame.frameId}
+				{#if chapter === 'chapter2'}{@render chapterTwoEvidence()}{:else}{@render evidenceBlock(copy)}{/if}
+			{/key}
 			<nav class="evidence-actions" aria-label="Evidence sequence">
 				<button type="button" onclick={(event) => changeEvidence(-1, event)} disabled={evidenceIndex === 0}>Back</button>
+					{#if chapter === 'chapter1'}<button type="button" bind:this={annotationCloseButton} onclick={close1930Annotation}>Close annotation</button>{:else if chapter === 'chapter2'}<button type="button" bind:this={annotationCloseButton} onclick={closeChapterTwoEvidence}>Close evidence</button>{/if}
 				<span>{evidenceIndex + 1} / {frames.length}</span>
 				{#if evidenceIndex < frames.length - 1}<button bind:this={evidenceAction} onclick={(event) => changeEvidence(1, event)}>Next</button>
-				{:else}<button bind:this={evidenceAction} onclick={explore}>Explore</button>{/if}
+				{:else if chapter !== 'chapter1'}<button bind:this={evidenceAction} onclick={explore}>Explore</button>{/if}
 			</nav>
 		</div>
 	{:else if phase === 'ending'}
@@ -192,7 +355,7 @@
 				</nav>
 			</aside>
 		{/if}
-	{:else}
+	{:else if chapter !== 'opening'}
 		{@const copy = chapterCopy[chapter]}
 		<div class="narrative-caption chapter-live">
 			<p>{copy.number}</p>
@@ -202,26 +365,121 @@
 		</div>
 		<button class="narrative-action" bind:this={continueButton} onclick={advance}>Continue <span aria-hidden="true">→</span></button>
 	{/if}
+	{#if showOrientationPrompt}
+		<dialog open class="orientation-prompt" aria-modal="true" aria-labelledby="orientation-prompt-title">
+			<p>LANDSCAPE-FIRST MOBILE STUDY</p>
+			<h2 id="orientation-prompt-title">Turn your device sideways</h2>
+			<p>The network and archive are composed across a wider field.</p>
+			<button bind:this={orientationContinueButton} onclick={continueInPortrait}>Continue in portrait</button>
+		</dialog>
+	{/if}
 </div>
+
+{#snippet chapterNavigation()}
+	<nav class="chapter-selection" aria-label="Choose a chapter">
+		{#each visibleChapterChoices as chapterChoice (chapterChoice)}
+			<button onclick={(event) => selectChapter(chapterChoice, event)}>{chapterCopy[chapterChoice].number} · {chapterCopy[chapterChoice].title}</button>
+		{/each}
+	</nav>
+{/snippet}
+
+	{#snippet chapterTwoEvidence()}
+		{@const shot = frame.chapterTwoShot}
+		{@const asset = archiveAssets[frame.archivalItemId]}
+		<section class="chapter-evidence chapter-two-reading" data-chapter-two-shot={shot} aria-label={frame.label}>
+			{#if shot === 'community'}
+				<h2>1936 · A neighborhood in Los Angeles</h2>
+				<ArchiveArtifact {asset} evidenceDetail={frame} />
+				<p>Lange photographed a neighborhood near City Hall that her caption describes as condemned for the new Union Railroad station. The photograph records a place and a housing history.</p>
+			{:else}
+				<h2>{frame.textHeading ?? (shot === 'sample' ? '1970 · Origin or descent' : '1980 · Spanish/Hispanic origin')}</h2>
+				<p class="chapter-two-scope">{shot === 'sample' ? 'Separate origin question · 5% population sample' : shot === 'origin' ? 'Separate origin question · asked of everyone' : 'Enumerator instructions · Color or Race'}</p>
+				{#if frame.showImage}<ArchiveArtifact {asset} evidenceDetail={frame} />{/if}
+				{#each frame.documentImages ?? [] as document (document.file)}
+					<figure class="chapter-two-instruction">
+						<a href={document.sourceUrl} target="_blank" rel="noreferrer"><img src={`${import.meta.env.BASE_URL}archives/${document.file}`} alt={document.alt} /></a>
+						<figcaption>{document.caption}</figcaption>
+					</figure>
+				{/each}
+				<p>{frame.verifiedClaim}</p>
+				{#if frame.narrativeBridge}<p class="chapter-two-bridge">{frame.narrativeBridge}</p>{/if}
+			{/if}
+			{#if shot === 'absence'}
+				<p class="chapter-two-graph-note">The 1930 line is now absent. This marks the loss of the Mexican race category in 1940, not the disappearance of a community.</p>
+			{:else if shot === 'community'}
+				<p class="chapter-two-graph-note">The photograph supplies community context. The archive identifies no Census response for the people pictured.</p>
+			{:else}
+				<p class="chapter-two-graph-note">The graph preserves source-derived endpoints; its full historical mapping remains under review. The document verifies the question wording. Color changes are interpretive.</p>
+			{/if}
+			<details class="chapter-two-source">
+				<summary>Source and reproduction</summary>
+				{#if frame.showImage}<p>{asset.credit} · {asset.rightsBasis}</p>{/if}
+				{#each frame.documentImages ?? [] as document (document.file)}<p>{document.caption} · {document.rights}</p>{/each}
+				<a href={frame.sourceUrl} target="_blank" rel="noreferrer">Open source record ↗</a>
+			</details>
+		</section>
+	{/snippet}
 
 {#snippet evidenceBlock(copy: ChapterEditorial)}
 	{@const asset = archiveAssets[frame.archivalItemId]}
-	<section class="chapter-evidence" aria-label={`${copy.title}: historical evidence, editorial context, and sources`}>
+	{@const paperAnnotation = chapter === 'chapter1'}
+	<section class="chapter-evidence" data-chapter-one-frame={paperAnnotation ? frame.frameId : undefined} aria-label={`${copy.title}: historical evidence, editorial context, and sources`}>
+		{#if paperAnnotation}<p class="selected-edge-note">SELECTED SOURCE LINE · CHINESE → 1930 · HISTORICAL EQUIVALENCE UNVERIFIED</p>{/if}
 		<p class="perspective-label">{frame.perspective === 'institutional' ? 'INSTITUTIONAL CLASSIFICATION' : frame.perspective === 'testimony' ? 'NAMED TESTIMONY / ARGUMENT' : frame.perspective === 'collective' ? 'COLLECTIVE POLITICAL EXPERIENCE' : 'LIVED PLACE / PERSON'}</p>
 		{#if association}<p class="association-label">{association.associationType === 'directEvidence' ? 'DOCUMENTARY WORDING' : 'HISTORICAL CONTEXT'} · {association.label}</p>{/if}
 		{#if frame.showImage}<ArchiveArtifact {asset} evidenceDetail={frame} />
-		{:else}<p class="documentary-summary">{frame.textHeading ?? frame.label}</p><blockquote class="text-evidence">{frame.textBody ?? frame.verifiedClaim}</blockquote><p class="summary-status">{frame.textCredit}</p><p class="summary-status">{frame.textStatus ?? 'Attributed source summary, not an image reproduction.'}</p>{/if}
-		<p class="summary-status">SOURCE STATUS · {frame.rightsStatus}</p>
-		{#if frame.visualBlocked}<p class="visual-blocked">VISUAL BLOCKED · {frame.visualBlocked}</p>{/if}
+		{:else}
+			<svelte:element this={paperAnnotation ? 'h2' : 'p'} class="documentary-summary">{frame.textHeading ?? frame.label}</svelte:element>
+			{#if !frame.documentImages || frame.frameId === 'wong-kim-ark-decision'}
+				<blockquote class="text-evidence">{frame.textBody ?? frame.verifiedClaim}</blockquote>
+				<p class="summary-status">{frame.textCredit}</p>
+				{#if !frame.documentImages}<p class="summary-status">{frame.textStatus ?? 'Attributed source summary, not an image reproduction.'}</p>{/if}
+			{/if}
+		{/if}
+		{#if frame.documentImages}
+			<div class="chapter-one-documents" class:departure-detail={frame.frameId === 'wong-kim-ark-return'}>
+				{#each frame.documentImages as document (document.file)}
+					<figure>
+						<a href={document.sourceUrl} target="_blank" rel="noreferrer">
+							<img src={`${import.meta.env.BASE_URL}archives/${document.file}`} alt={document.alt} />
+						</a>
+						<figcaption>{document.caption}</figcaption>
+					</figure>
+				{/each}
+			</div>
+			{#if frame.frameId !== 'wong-kim-ark-decision'}
+				<blockquote class="text-evidence">{frame.verifiedClaim}</blockquote>
+				<p class="summary-status">{frame.textCredit}</p>
+			{/if}
+		{/if}
+		{#if paperAnnotation}
+			<details class="source-provenance">
+				<summary>Original source &amp; provenance</summary>
+				{#each frame.documentImages ?? [] as document (document.file)}<p>{document.caption} · {document.rights}</p>{/each}
+				{#if frame.showImage}
+					<p>{asset.credit}</p>
+					<p>{asset.rightsBasis}</p>
+				{/if}
+				<a href={frame.sourceUrl} target="_blank" rel="noreferrer">Open source record ↗</a>
+				{#each frame.additionalSources ?? [] as source (source.url)}
+					<p><a href={source.url} target="_blank" rel="noreferrer">{source.label} ↗</a></p>
+				{/each}
+			</details>
+		{:else}
+			<p class="summary-status">SOURCE STATUS · {frame.rightsStatus}</p>
+			{#if frame.visualBlocked}<p class="visual-blocked">VISUAL BLOCKED · {frame.visualBlocked}</p>{/if}
+		{/if}
 		<div class="evidence-copy">
-			<p class="historical-evidence">{association?.verifiedClaim}</p>
+			{#if !paperAnnotation || frame.showImage}<p class="historical-evidence">{association?.verifiedClaim}</p>{/if}
 			{#if frame.narrativeBridge}<p class="narrative-bridge">{frame.narrativeBridge}</p>{/if}
 			{#if chapter === 'chapter4'}<p class="editorial-question">2050* · IMAGINED, NOT DOCUMENTED</p>{/if}
 		</div>
-		<nav class="evidence-sources" aria-label="Chapter sources">
-			<a href={frame.sourceUrl} target="_blank" rel="noreferrer">Source for this evidence frame</a>
-			{#each copy.sources as source (source.url)}<a href={source.url} target="_blank" rel="noreferrer">{source.label} <span aria-hidden="true">↗</span></a>{/each}
-		</nav>
+		{#if !paperAnnotation}
+			<nav class="evidence-sources" aria-label="Chapter sources">
+				<a href={frame.sourceUrl} target="_blank" rel="noreferrer">Source for this evidence frame</a>
+				{#each copy.sources as source (source.url)}<a href={source.url} target="_blank" rel="noreferrer">{source.label} <span aria-hidden="true">↗</span></a>{/each}
+			</nav>
+		{/if}
 	</section>
 {/snippet}
 
@@ -233,9 +491,87 @@
 	.narrative-caption p { margin: 0; color: var(--muted); font: 12px/1.35 "SFMono-Regular", Consolas, monospace; }
 	.chapter-enter { pointer-events: none; animation: chapter-title var(--chapter-title-duration, var(--chapter-enter)) ease both; }
 	.chapter-live { pointer-events: none; }
+	.chapter-menu { position: absolute; z-index: 4; top: 4%; right: 3%; width: min(440px, 34%); padding: 10px 14px 12px; border-left: 1px solid var(--accent); background: #111315e8; color: var(--paper); }
+	.chapter-menu > p { margin: 0 0 8px; color: var(--accent); font: 9px/1.4 "SFMono-Regular", Consolas, monospace; }
+	.chapter-selection { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px 14px; }
+	.chapter-selection button, .chapter-menu-actions button { min-width: 0; border: 0; border-bottom: 1px solid #53605a; padding: 6px 0; background: transparent; color: var(--paper); text-align: left; font: 10px/1.35 "SFMono-Regular", Consolas, monospace; overflow-wrap: anywhere; cursor: pointer; }
+	.chapter-selection button:hover, .chapter-menu-actions button:hover { color: var(--accent); border-color: var(--accent); }
+	.chapter-menu-actions { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 8px; }
+	.orientation-prompt { position: absolute; z-index: 20; inset: 0; width: auto; height: auto; max-width: none; max-height: none; margin: 0; border: 0; display: grid; align-content: center; justify-items: start; gap: 10px; padding: 8%; background: #111315f7; color: var(--paper); }
+	.orientation-prompt p { margin: 0; color: var(--muted); font: 10px/1.5 "SFMono-Regular", Consolas, monospace; }
+	.orientation-prompt p:first-child { color: var(--accent); }
+	.orientation-prompt h2 { max-width: 13em; margin: 0; font: 400 clamp(24px, 5vw, 42px)/1.08 Georgia, serif; }
+	.orientation-prompt button { min-height: 44px; margin-top: 8px; border: 0; border-bottom: 1px solid var(--accent); padding: 8px 0; background: transparent; color: var(--paper); cursor: pointer; }
+		.line-focus-actions { position: absolute; z-index: 4; left: 3%; top: 3%; display: grid; gap: 4px; max-width: 290px; color: var(--paper); }
+		.line-focus-actions p { margin: 0; color: var(--muted); font: 8px/1.4 "SFMono-Regular", Consolas, monospace; }
 	.ending-caption { pointer-events: none; }
 	.evidence-toggle { margin-top: 8px; border: 0; border-bottom: 1px solid #879191; padding: 5px 0; background: transparent; color: var(--paper); font-size: 10px; cursor: pointer; pointer-events: auto; }
 	.located-evidence { position: absolute; z-index: 5; right: 4%; top: 18%; width: min(460px, 30%); height: 72%; max-height: 72%; display: grid; grid-template-rows: minmax(0, 1fr) auto; overflow: hidden; pointer-events: auto; background: #111315f2; padding: 12px; }
+	.located-evidence.chapter-one-annotation { top: 12%; right: 3%; width: min(470px, 30%); height: 76%; max-height: 76%; padding: 16px 18px; border-left: 2px solid #9a8d70; background: #e9e2d2; color: #29271f; }
+	.chapter-one-annotation .selected-edge-note { margin: 0 0 7px; color: #6b6048; font: 8px/1.4 "SFMono-Regular", Consolas, monospace; }
+	.chapter-one-annotation .perspective-label { color: #625e52; }
+	.chapter-one-annotation .association-label { color: #725e38; }
+	.chapter-one-annotation .summary-status { color: #625d52; }
+	.chapter-one-annotation .evidence-copy { padding: 8px 0; background: transparent; }
+	.chapter-one-annotation .evidence-copy p { color: #302d26; font: 13px/1.5 Georgia, "Times New Roman", serif; }
+	.chapter-one-annotation .source-provenance { margin-top: 8px; border-top: 1px solid #b6ad98; padding-top: 7px; color: #554f43; font: 9px/1.5 "SFMono-Regular", Consolas, monospace; }
+	.chapter-one-annotation .source-provenance summary { color: #655536; cursor: pointer; }
+	.chapter-one-annotation .source-provenance p { margin: 7px 0; }
+	.chapter-one-annotation .source-provenance a { color: #5d543f; text-underline-offset: 2px; }
+	.chapter-one-annotation .evidence-actions { background: #e9e2d2; }
+	.chapter-one-annotation .evidence-actions button { color: #302d26; }
+	.chapter-one-annotation .chapter-evidence, .chapter-one-annotation .documentary-summary, .chapter-one-annotation .text-evidence { color: #29271f; }
+	.chapter-one-annotation .evidence-actions span { color: #554f43; }
+	.chapter-one-annotation .documentary-summary { margin: 10px 0 0; line-height: 1.15; }
+	.chapter-one-annotation .text-evidence { margin: 8px 0; font-size: 15px; line-height: 1.45; }
+	.chapter-one-documents { display: grid; gap: 12px; margin: 12px 0; }
+	.chapter-one-documents figure { margin: 0; }
+	.chapter-one-documents img { display: block; width: 100%; height: auto; }
+	.chapter-one-documents figcaption { margin-top: 5px; color: #4f4739; font: 10px/1.4 "SFMono-Regular", Consolas, monospace; }
+	.located-evidence.wong-annotation { background: #26221e; border-color: #b69269; }
+	.wong-annotation .chapter-evidence, .wong-annotation .documentary-summary, .wong-annotation .text-evidence,
+	.wong-annotation .evidence-copy p, .wong-annotation .evidence-actions button { color: #f6ead7; }
+	.wong-annotation .selected-edge-note, .wong-annotation .perspective-label, .wong-annotation .association-label,
+	.wong-annotation .summary-status, .wong-annotation .source-provenance, .wong-annotation .source-provenance summary,
+	.wong-annotation .source-provenance a, .wong-annotation .evidence-actions span,
+	.wong-annotation .chapter-one-documents figcaption { color: #dcc5a6; }
+	.wong-annotation .evidence-actions { background: #26221e; }
+	.wong-annotation .documentary-summary { max-width: 22ch; font-size: clamp(21px, 2.1vw, 33px); }
+	.wong-annotation .chapter-one-documents { justify-items: center; margin: 20px 0; }
+	.wong-annotation .chapter-one-documents figure { width: min(100%, 280px); }
+	.wong-annotation .chapter-one-documents img { max-height: 46dvh; object-fit: contain; }
+	[data-chapter-one-frame="1930-birthplace"] .evidence-copy .narrative-bridge { border-left: 2px solid #967449; padding-left: 12px; font-size: 17px; }
+	.wong-annotation .departure-detail { margin: 8px 0; }
+	.wong-annotation .departure-detail figure { width: min(100%, 360px); }
+	.wong-annotation .departure-detail img { max-height: 23dvh; }
+	[data-chapter-one-frame="wong-kim-ark-decision"] .documentary-summary { margin-top: 15px; }
+	[data-chapter-one-frame="wong-kim-ark-decision"] .text-evidence { border-left: 2px solid #b69269; padding: 3px 0 3px 12px; font-size: 17px; }
+	[data-chapter-one-frame="wong-kim-ark-decision"] .chapter-one-documents figure { width: min(73%, 230px); }
+
+
+	:global(.located-evidence.chapter-one-annotation .archive-artifact figcaption) { color: #625d52; }
+	:global(.located-evidence.chapter-one-annotation .archive-detail-trigger) { color: #302d26; border-color: #96896d; }
+	.located-evidence.chapter-two-evidence { top: 10%; right: 3%; width: min(510px, 35%); height: 83%; max-height: 83%; padding: 15px 20px; border-left: 1px solid #98886d; background: #171a1b; }
+	.located-evidence.chapter-two-photograph { animation: chapter-two-context-arrive 700ms ease-out both; }
+	@keyframes chapter-two-context-arrive { from { opacity: 0; } to { opacity: 1; } }
+	.chapter-two-reading { padding-right: 4px; color: #f2ead8; }
+	.chapter-two-reading h2 { margin: 0 0 8px; font: 400 clamp(21px, 2.3vw, 32px)/1.12 Georgia, serif; }
+	.chapter-two-reading p { margin: 8px 0; font: 15px/1.4 Georgia, serif; }
+	.chapter-two-reading .chapter-two-scope, .chapter-two-reading .chapter-two-graph-note, .chapter-two-source { color: #d0c6b0; font: 10px/1.45 "SFMono-Regular", Consolas, monospace; }
+	.chapter-two-reading .chapter-two-bridge { border-left: 1px solid #b29a78; padding-left: 9px; }
+	.chapter-two-instruction { margin: 12px 0; }
+	.chapter-two-instruction img { display: block; width: 100%; }
+	.chapter-two-instruction figcaption { margin-top: 5px; color: #d0c6b0; font: 10px/1.3 "SFMono-Regular", Consolas, monospace; }
+	.chapter-two-source { padding-top: 6px; border-top: 1px solid #726856; }
+	.chapter-two-source a { color: #ead5a4; }
+	.chapter-two-evidence .evidence-actions { margin-top: 5px; background: #171a1b; }
+	.chapter-two-reading[data-chapter-two-shot="community"] :global(.archive-artifact img) { max-height: 44dvh; object-fit: contain; }
+	@media (min-height: 501px) {
+		.located-evidence.chapter-two-photograph { width: min(625px, 42%); }
+		.chapter-two-photograph :global(.archive-image-trigger), .chapter-two-photograph :global(.archive-image-trigger img) { max-height: 53dvh; }
+	}
+
+	.chapter-two-reading[data-chapter-two-shot="absence"] h2 { margin-block: 16px; }
 	.located-evidence.territorial-context { top: 12%; max-height: 78%; width: min(360px, 26%); }
 	.camera-caption { position: absolute; z-index: 4; top: 5%; right: 4%; color: var(--accent); font: 12px/1.4 Georgia, serif; }
 	.evidence-actions { position: sticky; bottom: 0; background: #111315; display: flex; justify-content: space-between; gap: 12px; align-items: center; margin-top: 14px; }
@@ -266,12 +602,47 @@
 	@keyframes chapter-title { 0% { opacity: 0; } 15%, 66% { opacity: 1; } 100% { opacity: 0; } }
 	@keyframes hold-memory { from { opacity: 0; } to { opacity: 1; } }
 	@media (max-width: 800px) {
+		.orientation-prompt { padding: 9%; }
+		.orientation-prompt h2 { font-size: 28px; }
+		.narrative-stage.chapter-one-annotation-open { display: flex; flex-direction: column; overflow: hidden; }
+		.narrative-stage.chapter-one-annotation-open .narrative-network { position: relative; inset: auto; flex: 0 0 42dvh; height: 42dvh; min-height: 0; }
+		.narrative-stage.chapter-one-annotation-open .located-evidence.chapter-one-annotation { position: relative; inset: auto; flex: 1 1 auto; width: 100%; height: auto; min-height: 0; max-height: none; padding: 10px 12px; }
 		.narrative-caption { top: 4%; left: 5%; max-width: 90%; }
 		.narrative-caption h1, .narrative-caption h2 { font-size: 18px; }
 		.narrative-caption p { font-size: 9px; }
 		.narrative-action { font-size: 12px; }
+		.chapter-menu { top: max(8px, env(safe-area-inset-top)); left: 4%; right: 4%; width: auto; padding: 7px 10px; }
+		.chapter-menu > p { margin-bottom: 4px; }
+		.chapter-selection { gap: 2px 12px; }
+		.chapter-selection button, .chapter-menu-actions button { padding: 5px 0; font-size: 9px; }
+		.chapter-menu-actions { margin-top: 3px; }
 		.located-evidence, .located-evidence.territorial-context { left: 5%; top: 42%; width: 90%; max-height: 43%; }
 		.process-note { left: 5%; bottom: 18%; width: 90%; max-height: 58%; }
 	}
-	@media (prefers-reduced-motion: reduce) { .chapter-enter, .memory-pause { animation: none; opacity: 1; translate: none; } }
+	@media (orientation: landscape) and (max-height: 500px) {
+		.narrative-stage[data-mobile-presentation="landscape-first"].chapter-one-annotation-open { display: grid; grid-template-columns: minmax(0, 0.95fr) minmax(300px, 1.05fr); grid-template-rows: minmax(0, 1fr); overflow: hidden; }
+		.narrative-stage[data-mobile-presentation="landscape-first"].chapter-one-annotation-open .narrative-network { position: relative; inset: auto; grid-column: 1; grid-row: 1; min-width: 0; min-height: 0; overflow: hidden; }
+		.narrative-stage[data-mobile-presentation="landscape-first"].chapter-one-annotation-open .located-evidence.chapter-one-annotation { position: relative; inset: auto; grid-column: 2; grid-row: 1; width: auto; height: 100%; min-width: 0; max-height: 100%; padding: 7px 10px; }
+		.narrative-stage[data-mobile-presentation="landscape-first"].chapter-one-annotation-open .chapter-one-annotation .evidence-actions { margin-top: 3px; gap: 8px; }
+		.chapter-one-annotation .evidence-actions button { font-size: 13px; padding-block: 4px; }
+		.chapter-one-annotation .selected-edge-note { margin-bottom: 3px; }
+		.chapter-one-annotation .documentary-summary { margin-top: 5px; }
+		.chapter-one-annotation .chapter-one-documents { margin-block: 7px; }
+		.wong-annotation .departure-detail { float: left; width: 42%; margin: 7px 12px 6px 0; }
+		.wong-annotation .departure-detail img { max-height: 25dvh; }
+		.wong-annotation .departure-detail + .text-evidence { font-size: 14px; }
+		.wong-annotation .source-provenance { clear: both; }
+		[data-chapter-one-frame="wong-kim-ark-decision"] .chapter-one-documents img { max-height: 32dvh; }
+	}
+	@media (orientation: landscape) and (max-height: 500px) {
+		.narrative-stage[data-mobile-presentation="portrait-adaptation"].chapter-one-annotation-open .located-evidence.chapter-one-annotation { top: 4%; right: 3%; width: min(250px, 30%); height: 92%; max-height: 92%; padding: 8px 10px; }
+	}
+	@media (orientation: landscape) and (max-height: 500px) {
+		.narrative-stage[data-chapter="chapter2"] .narrative-network :global(.network-svg) { width: 100%; height: 100%; }
+		.narrative-stage .located-evidence.chapter-two-evidence { position: absolute; inset: 0 0 0 auto; width: min(49%, 440px); min-width: min(310px, 52%); height: 100%; max-height: 100%; padding: 8px 12px; }
+
+		.chapter-two-evidence .evidence-actions button { font-size: 13px; }
+		.chapter-two-reading p { font-size: 14px; }
+	}
+	@media (prefers-reduced-motion: reduce) { .chapter-enter, .memory-pause, .located-evidence.chapter-two-photograph { animation: none; opacity: 1; translate: none; } }
 </style>

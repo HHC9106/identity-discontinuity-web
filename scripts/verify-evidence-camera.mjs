@@ -46,9 +46,41 @@ try {
 	const community = evidenceFrames.chapter2.find(({ frameId }) => frameId === 'lange-community-1936');
 	assert(community.showImage && community.associationType === 'contextual');
 	assert.deepEqual(community.relatedYearIds, []);
+	const chapterTwo = evidenceFrames.chapter2;
+	assert.deepEqual(chapterTwo.map(({ chapterTwoShot }) => chapterTwoShot), ['race', 'community', 'absence', 'sample', 'origin']);
+	assert(displayEdges.some(({ id }) => id === 'edge-mexican-year-1930'));
+	assert(displayEdges.some(({ id }) => id === 'edge-mexican-year-1970'));
+	assert(displayEdges.some(({ id }) => id === 'edge-mexican-mexican-american-chicano-year-1980'));
+	assert(!displayEdges.some(({ id }) => id === 'edge-mexican-year-1940'));
+	assert.deepEqual(chapterTwo[0].relatedYearIds, ['year-1930']);
+	assert.deepEqual(chapterTwo[2].relatedYearIds, ['year-1940']);
+	assert.deepEqual(evidenceCameraBox(layout, chapterTwo[0]), evidenceCameraBox(layout, chapterTwo[1]));
+	assert.deepEqual(evidenceCameraBox(layout, chapterTwo[1]), evidenceCameraBox(layout, chapterTwo[2]));
+	assert.notDeepEqual(evidenceCameraBox(layout, chapterTwo[2]), evidenceCameraBox(layout, chapterTwo[3]));
 	const petition = evidenceFrames.chapter3.find(({ frameId }) => frameId === 'hawaiian-petition-1897');
 	assert(petition.showImage && petition.rightsStatus === 'public-domain-marked');
-	assert(evidenceFrames.chapter1.find(({ frameId }) => frameId === 'ng-shee-identity-record').visualBlocked);
+	const chapterOne = evidenceFrames.chapter1;
+	assert.deepEqual(chapterOne.map(({ frameId }) => frameId), [
+		'1930-color', '1930-enumerator-rules', '1930-birthplace', 'wong-kim-ark-return', 'wong-kim-ark-decision',
+	]);
+	const selectedLine = 'edge-chinese-year-1930';
+	const archiveBox = evidenceCameraBox(layout, chapterOne[0], selectedLine);
+	assert.notDeepEqual(archiveBox, evidenceCameraBox(layout));
+	for (const frame of chapterOne) assert.deepEqual(evidenceCameraBox(layout, frame, selectedLine), archiveBox);
+	for (const frame of chapterOne.slice(3)) {
+		assert.equal(frame.associationType, 'contextual');
+		assert.deepEqual(frame.relatedYearIds, []);
+		assert.deepEqual(frame.relatedCategoryIds, []);
+		assert.equal(frame.documentImages.length, 1);
+		assert.equal(frame.rightsStatus, 'public-domain-marked');
+	}
+	assert.equal(chapterOne[1].documentImages.length, 2);
+	for (const frame of chapterOne) {
+		for (const image of frame.documentImages ?? []) {
+			await access(new URL(`../public/archives/${image.file}`, import.meta.url));
+			assert(image.alt && image.sourceUrl && image.rights);
+		}
+	}
 	const origins = islandOpeningCamera(layout, 'origins');
 	assert.equal(sourceIslandAnchors.length, 5);
 	assert.equal(sourceIslandCategoryLinks.length, 7);

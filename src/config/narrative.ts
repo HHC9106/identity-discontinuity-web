@@ -30,10 +30,6 @@ export const narrativeMotion = {
 	opening: 3400,
 	chapterTitle: 2600,
 	evidenceDuration: 2600,
-	chapter2ShuffleDelay: 1280,
-	chapter2ShuffleAccelerationDuration: ((1800 - 1280) * 1000) / 60,
-	chapter2ShuffleSlowIntervalFrames: 20,
-	chapter2ShuffleFastIntervalFrames: 3,
 	territorialDraw: 2200,
 	territorialArcStartDelay: 1700,
 	territorialArcStagger: 110,
@@ -43,16 +39,24 @@ export const narrativeMotion = {
 	speculativeDraw: 1800,
 };
 
-export function chapter2ShuffleIntervalMs(elapsedSinceShuffleStart: number) {
-	const progress = Math.min(1, Math.max(0, elapsedSinceShuffleStart / narrativeMotion.chapter2ShuffleAccelerationDuration));
-	const intervalFrames = narrativeMotion.chapter2ShuffleSlowIntervalFrames +
-		(narrativeMotion.chapter2ShuffleFastIntervalFrames - narrativeMotion.chapter2ShuffleSlowIntervalFrames) * progress;
-	return Math.round(Math.floor(intervalFrames) * (1000 / 60));
-}
+export const chapterTwoMotion = {
+	yearStepMs: 130,
+	lineLeadMs: 380,
+	lineGrowthEndMs: 4250,
+	flickerSettleMs: 6950,
+	stillnessMs: 450,
+	cameraMs: 1350,
+	raceSettleMs: 420,
+	absenceDecayMs: 1050,
+	absenceHoldMs: 1900,
+	originPaletteFirstMs: 225,
+	originPaletteLastMs: 85,
+	paletteSettleMs: 400,
+};
 
 export const chapterTiming: Record<Exclude<Chapter, 'opening'>, { enter: number; evidenceDelay: number }> = {
 	chapter1: { enter: 8800, evidenceDelay: 6100 },
-	chapter2: { enter: 5600, evidenceDelay: 2900 },
+	chapter2: { enter: 7400, evidenceDelay: chapterTwoMotion.flickerSettleMs + chapterTwoMotion.stillnessMs },
 	chapter3: { enter: 7800, evidenceDelay: 5000 },
 	chapter4: { enter: 4700, evidenceDelay: 1900 },
 };
@@ -140,6 +144,13 @@ export const endingCopy = {
 };
 
 export const chapterOneEmphasis = {
+	archiveEdgeId: 'edge-chinese-year-1930',
+	archiveCameraMs: 1500,
+	archiveSettleMs: 1200,
+	archiveContextOpacity: 0.13,
+	redCoreWidth: 0.9,
+	yearStepMs: 165,
+	lineLeadMs: 450,
 	scriptPhase: 2,
 	diffuseCategory: 'mixed-black',
 	exhibitionCategory: 'black',

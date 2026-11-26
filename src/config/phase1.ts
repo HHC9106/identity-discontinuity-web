@@ -17,9 +17,9 @@ export const visual = {
   chapter1ContextOpacity: 0.16,
   selectedOpacity: 1,
   categoryFocusContextOpacity: 0.32,
-  diffuseHaloWidth: 6,
-  diffuseBlur: 3,
-  diffuseHaloOpacity: 0.36,
+  diffuseHaloWidth: 10,
+  diffuseBlur: 4.5,
+  diffuseHaloOpacity: 0.8,
 };
 
 export const motion = {
