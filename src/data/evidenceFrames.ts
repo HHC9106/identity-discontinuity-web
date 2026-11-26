@@ -1,13 +1,18 @@
 import { evidenceAssociations, type EvidenceAssociation } from './evidenceAssociations';
 
+export type ChapterTwoShot = 'race' | 'community' | 'absence' | 'sample' | 'origin';
+
 export interface EvidenceFrame extends EvidenceAssociation {
 	frameId: string;
+	chapterTwoShot?: ChapterTwoShot;
 	showImage: boolean;
 	cameraComposition: 'year' | 'year-context' | 'year-comparison' | 'island-boundary' | 'category';
 	cameraYearIds?: string[];
 	textHeading?: string;
 	textBody?: string;
 	textCredit?: string;
+	documentImages?: { file: string; alt: string; caption: string; sourceUrl: string; rights: string }[];
+	additionalSources?: { label: string; url: string }[];
 	textStatus?: string;
 	perspective?: 'institutional' | 'lived' | 'collective' | 'testimony';
 	narrativeBridge?: string;
@@ -17,14 +22,116 @@ export interface EvidenceFrame extends EvidenceAssociation {
 export const evidenceFrames: Record<string, EvidenceFrame[]> = {
 	chapter1: [
 		{ ...evidenceAssociations.chapter1, frameId: '1930-color', showImage: true, cameraComposition: 'year' },
-		{ ...evidenceAssociations.chapter1, frameId: '1930-enumerator-rules', showImage: false, cameraComposition: 'year-context', sourceUrl: 'https://www.census.gov/programs-surveys/decennial-census/technical-documentation/questionnaires.1930_Census.html', label: '1930 / enumerator classification instructions', textHeading: 'Administrative precision / absorption', textCredit: 'U.S. Census Bureau, 1930 questionnaire history; attributed summary.', verifiedClaim: 'In 1930 enumerators were instructed to stop using Mulatto and to record people of White and Black lineage as Black. The Color or Race field also used Mex, Ch, Jp, Fil, Hin and Kor codes. These are situated administrative rules, not universal descriptions of identity across all years.' },
-		{ ...evidenceAssociations.chapter1, frameId: '1930-birthplace', showImage: true, cameraComposition: 'year-context', label: '1930 / birthplace beside race', detailLabel: 'Place of birth / person, father, mother', detailCrop: { left: 0.41, top: 0.132, width: 0.246, height: 0.145, aspect: 3.21 }, verifiedClaim: 'The same 1930 test schedule asks separately for the birthplace of the person, father and mother beside Color or Race. The juxtaposition documents administrative fields, not an equivalence between birthplace and a racial identity.' },
-		{ ...evidenceAssociations.chapter1, frameId: 'ng-shee-identity-record', showImage: false, cameraComposition: 'category', relatedYearIds: [], relatedCategoryIds: ['chinese'], associationType: 'contextual', rightsStatus: 'text-only-image-uncleared', sourceUrl: 'https://www.archives.gov/boston/featured-documents/immigration-visa.html', label: 'Ng Shee / immigration identity record', textHeading: 'Ng Shee, 1931', textCredit: 'NARA Boston, RG 85, case 2500/9086; visa application and village map described in the institutional record.', textStatus: 'Visa and hand-drawn village-map images not embedded: item-level reproduction review remains unresolved.', verifiedClaim: 'NARA describes Ng Shee applying in 1931 to join her husband in Waltham, Massachusetts. Her file contains a visa application, petition, a village map drawn with an interpreter, and interrogation records used to authenticate her identity. The Chinese network location is editorial immigration context, not proof of her Census classification; 1931 is not assigned to a Census year node.' },
+		{
+			...evidenceAssociations.chapter1,
+			frameId: '1930-enumerator-rules', showImage: false, cameraComposition: 'year',
+			label: '1920–1930 / how the racial code changed',
+			textHeading: 'From two codes to one',
+			documentImages: [
+				{
+					file: 'census-1920-instructions-121.webp',
+					alt: 'Cropped original paragraph distinguishing the B and Mu census codes by ancestry.',
+					caption: '1920 Instructions to Enumerators · p. 28, §121',
+					sourceUrl: 'https://www.census.gov/content/dam/Census/programs-surveys/decennial/technical-documentation/questionnaires/1920instructions.pdf#page=15',
+					rights: 'U.S. Census Bureau federal work, public domain in the U.S.',
+				},
+				{
+					file: 'census-1930-instructions-150-151.webp',
+					alt: 'Cropped original paragraphs listing 1930 race codes and directing enumerators to combine the two Black ancestry classifications.',
+					caption: '1930 Instructions to Enumerators · p. 26, §§150–151',
+					sourceUrl: 'https://www.census.gov/content/dam/Census/programs-surveys/decennial/technical-documentation/questionnaires/1930instructions.pdf#page=19',
+					rights: 'U.S. Census Bureau federal work, public domain in the U.S.',
+				},
+			],
+			sourceUrl: 'https://www.census.gov/content/dam/Census/programs-surveys/decennial/technical-documentation/questionnaires/1930instructions.pdf',
+			additionalSources: [{ label: '1920 enumerator instructions, §121', url: 'https://www.census.gov/content/dam/Census/programs-surveys/decennial/technical-documentation/questionnaires/1920instructions.pdf' }],
+			textCredit: 'U.S. Census Bureau, 1920 instructions §121 and 1930 instructions §§150–151.',
+			verifiedClaim: 'In 1920, enumerators distinguished “B” (Black) from “Mu” (the historical term “Mulatto”) under rules about ancestry. In 1930, they were told to combine the two under “Neg” and to use that code for people of mixed Black and White ancestry. The same 1930 race column assigned separate codes such as “Ch” and “Jp.”',
+		},
+		{
+			...evidenceAssociations.chapter1,
+			frameId: '1930-birthplace', showImage: true, cameraComposition: 'year',
+			label: '1930 / birthplace beside race', detailLabel: 'Place of birth / person, father, mother',
+			detailCrop: { left: 0.41, top: 0.132, width: 0.246, height: 0.145, aspect: 3.21 },
+			verifiedClaim: 'The 1930 test schedule sets out separate fields for Color or Race and for where the person and their parents were born.',
+			narrativeBridge: 'The next record asks what birthplace could establish under a different institution: could a man born in San Francisco return to his own country?',
+		},
+		{
+			...evidenceAssociations.chapter1,
+			frameId: 'wong-kim-ark-return', showImage: false, cameraComposition: 'year',
+			perspective: 'lived', relatedYearIds: [], relatedCategoryIds: [], cameraYearIds: ['year-1930'], associationType: 'contextual',
+			rightsStatus: 'public-domain-marked',
+			sourceUrl: 'https://docsteach.org/document/departure-statement-wong-kim-ark-photo/',
+			documentImages: [{
+				file: 'wong-kim-ark-departure-1894-detail.webp',
+				alt: 'Detail of Wong Kim Ark’s photograph over the typed 1894 departure declaration and official stamps.',
+				caption: 'Departure Statement, detail · Nov. 5, 1894 · National Archives, RG 21, NAID 2641490',
+				sourceUrl: 'https://docsteach.org/document/departure-statement-wong-kim-ark-photo/',
+				rights: 'DocsTeach Public Domain Mark',
+			}],
+			label: 'Wong Kim Ark / departure and denied return',
+			textHeading: '1894–1895 / Born in San Francisco',
+			textCredit: 'National Archives, Departure Statement of Wong Kim Ark, November 5, 1894.',
+			verifiedClaim: 'Wong Kim Ark documented his plan to visit China and return in 1894. When he arrived back in San Francisco in August 1895, immigration officials denied him entry, disputing his citizenship despite his birth there.',
+			narrativeBridge: 'This immigration record is placed beside the form to ask how birthplace mattered across institutions. The selected line remains a reference to the 1930 form.',
+		},
+		{
+			...evidenceAssociations.chapter1,
+			frameId: 'wong-kim-ark-decision', showImage: false, cameraComposition: 'year',
+			perspective: 'lived', relatedYearIds: [], relatedCategoryIds: [], cameraYearIds: ['year-1930'], associationType: 'contextual',
+			rightsStatus: 'public-domain-marked',
+			sourceUrl: 'https://www.loc.gov/item/usrep169649/',
+			documentImages: [{
+				file: 'wong-kim-ark-identification-1904.webp',
+				alt: 'Identification portrait of Wong Kim Ark from a 1904 immigration affidavit.',
+				caption: 'Identification photograph · 1904 · National Archives, RG 85, NAID 296479',
+				sourceUrl: 'https://docsteach.org/document/id-photo-wong-kim-ark/',
+				rights: 'DocsTeach Public Domain Mark',
+			}],
+			additionalSources: [{ label: '1904 identification photograph · National Archives, NAID 296479', url: 'https://docsteach.org/document/id-photo-wong-kim-ark/' }],
+			label: 'Wong Kim Ark / citizenship and identification',
+			textHeading: '1898 / The Supreme Court recognizes his citizenship',
+			textCredit: 'United States v. Wong Kim Ark, 169 U.S. 649 (1898).',
+			verifiedClaim: 'The Supreme Court held that Wong was a U.S. citizen by birth under the Fourteenth Amendment.',
+			narrativeBridge: 'Six years later, an immigration affidavit filed before another departure from San Francisco carried this identification photograph. The decision and affidavit concern citizenship and identification. The 1930 form concerns enumeration.',
+		},
 	],
 	chapter2: [
-		{ ...evidenceAssociations.chapter1, frameId: '1930-mexican-rule', showImage: false, cameraComposition: 'year', label: '1930 / Mexican as an administrative race label', sourceUrl: 'https://www.census.gov/programs-surveys/decennial-census/technical-documentation/questionnaires.1930_Census.html', textHeading: '1930 / Mex', textCredit: 'U.S. Census Bureau, 1930 questionnaire history; attributed summary.', verifiedClaim: 'The Census Bureau identifies 1930 as the first and only census listing Mexican as a race. Enumerators were instructed to use it for people born in Mexico or with parents born in Mexico who did not fall into another racial category. This is a classification rule, not a statement that origin, Indigenous affiliation and race are interchangeable.' },
-		{ ...evidenceAssociations.chapter2, archivalItemId: 'census1970Origin', frameId: '1970-origin-field', showImage: true, cameraComposition: 'year', relatedYearIds: ['year-1970'], associationType: 'directEvidence', label: '1970 / origin or descent / 5% sample', detailLabel: 'Question 13b / origin or descent', detailCrop: { left: 0.15, top: 0.248, width: 0.35, height: 0.062, aspect: 5.04 }, verifiedClaim: 'Question 13b on printed Page 6 asks origin or descent, with Mexican, Puerto Rican, Cuban, Central or South American, Other Spanish, and None of these choices. Census history states this separate question went to a 5% sample; it is not the Color or Race question.' },
-		{ ...evidenceAssociations.chapter2, archivalItemId: 'census1980', frameId: '1980-origin-field', showImage: true, cameraComposition: 'year-comparison', cameraYearIds: ['year-1970', 'year-1980'], relatedYearIds: ['year-1980'], associationType: 'directEvidence', sourceUrl: 'https://www.census.gov/programs-surveys/decennial-census/technical-documentation/questionnaires.1980_Census.html', label: '1980 / Spanish-Hispanic origin / all respondents', detailLabel: 'Question 7 / Spanish-Hispanic origin or descent', detailCrop: { left: 0.04, top: 0.6, width: 0.269, height: 0.075, aspect: 5.63 }, verifiedClaim: 'This is the distinct 1980 questionnaire page, not the 1970 scan. Question 7 asks Spanish/Hispanic origin or descent separately from race question 4. The Census Bureau states that this origin question entered the 100-percent questions in 1980, compared with the 1970 5% sample.' },
+		{
+			...evidenceAssociations.chapter2,
+			frameId: '1930-mexican-rule', chapterTwoShot: 'race', showImage: false, cameraComposition: 'year',
+			relatedYearIds: ['year-1930'], relatedCategoryIds: ['mexican'], relatedEdgeIds: [], associationType: 'directEvidence',
+			label: '1930 / Mexican under Color or Race', textHeading: '1930 · Mexican appears as a race',
+			sourceUrl: 'https://www.census.gov/content/dam/Census/programs-surveys/decennial/technical-documentation/questionnaires/1930instructions.pdf',
+			documentImages: [{
+				file: 'census-1930-instructions-154.webp',
+				alt: 'Paragraph 154 of the 1930 enumerator instructions specifies when to use the race code Mex.',
+				caption: '1930 Instructions to Enumerators · p. 26, §154',
+				sourceUrl: 'https://www.census.gov/content/dam/Census/programs-surveys/decennial/technical-documentation/questionnaires/1930instructions.pdf#page=19',
+				rights: 'U.S. Census Bureau federal work, public domain in the U.S.',
+			}],
+			textCredit: 'U.S. Census Bureau, 1930 instructions §§150 and 154.',
+			verifiedClaim: 'Enumerators used the code “Mex” for people born in Mexico or whose parents were born there when they did not fall within the other classifications specified in the instructions. This was the only decennial Census to list Mexican as a distinct race category.',
+		},
+		{
+			...evidenceAssociations.chapter2,
+			frameId: '1940-mexican-absence', chapterTwoShot: 'absence', showImage: false, cameraComposition: 'year',
+			relatedYearIds: ['year-1940'], relatedCategoryIds: [],
+			label: '1940 / The race code is gone', textHeading: '1940 · The category disappears',
+			sourceUrl: 'https://www.census.gov/programs-surveys/decennial-census/technical-documentation/questionnaires/1940/1940-instructions.html',
+			textCredit: 'U.S. Census Bureau, 1940 instructions for Column 10, §454.',
+			documentImages: [{
+				file: 'census-1940-instructions-453-454.webp',
+				alt: '1940 enumerator instructions listing Color or Race codes in paragraph 453 and the rule for classifying Mexicans in paragraph 454.',
+				caption: '1940 Instructions to Enumerators · p. 178, §§453–454',
+				sourceUrl: 'https://www2.census.gov/library/publications/decennial/1940/population-volume-4/33973538v4p1ch2.pdf#page=8',
+				rights: 'U.S. Census Bureau federal work, public domain in the U.S.',
+			}],
+			verifiedClaim: 'The 1940 Census dropped Mexican as a standalone race category. Enumerators were directed to record Mexicans as White unless they were determined to be American Indian or another race under the instructions. The category disappeared from this question; the people did not.',
+			narrativeBridge: 'The form changed how people were counted. The community in Lange’s photograph gives that change a human setting.',
+		},
+		{ ...evidenceAssociations.chapter2, archivalItemId: 'census1970Origin', frameId: '1970-origin-field', chapterTwoShot: 'sample', showImage: true, cameraComposition: 'year', relatedYearIds: ['year-1970'], associationType: 'directEvidence', label: '1970 / Origin or descent · 5% population sample', detailLabel: 'Question 13b / origin or descent', detailCrop: { left: 0.15, top: 0.248, width: 0.35, height: 0.062, aspect: 5.04 }, verifiedClaim: 'Question 13b asked a five-percent sample of the population about Spanish origin or descent. Mexican returned here as an origin response. Race was a separate question.', sourceUrl: 'https://www2.census.gov/library/publications/decennial/1970/pc-2-1c/42043782v2p1a1cch6.pdf#page=10' },
+		{ ...evidenceAssociations.chapter2, archivalItemId: 'census1980', frameId: '1980-origin-field', chapterTwoShot: 'origin', showImage: true, cameraComposition: 'year-comparison', cameraYearIds: ['year-1970', 'year-1980'], relatedYearIds: ['year-1980'], associationType: 'directEvidence', sourceUrl: 'https://www.census.gov/programs-surveys/decennial-census/technical-documentation/questionnaires.1980_Census.html', label: '1980 / Spanish-Hispanic origin · all respondents', detailLabel: 'Question 7 / Spanish-Hispanic origin or descent', detailCrop: { left: 0.04, top: 0.6, width: 0.269, height: 0.075, aspect: 5.63 }, verifiedClaim: 'Question 7 asked everyone about Spanish/Hispanic origin or descent. “Mexican, Mexican-Amer., Chicano” was an origin response. Question 4 asked about race separately.' },
 	],
 	chapter3: [
 		{ ...evidenceAssociations.chapter3, frameId: 'hawaiian-petition-1897', showImage: false, cameraComposition: 'island-boundary', rightsStatus: 'text-only-image-uncleared', sourceUrl: 'https://libweb.hawaii.edu/digicoll/annexation/petition.php', label: 'Hui Aloha Aina / petition against annexation', textHeading: '1897 / political resistance', textCredit: 'Hui Aloha Aina petition collection, University of Hawaii at Manoa Library; digital copy courtesy Bishop Museum Archives. NARA identifies 21,269 signatures.', textStatus: 'Scanned petition withheld: reproduction and cultural-rights clearance remain unresolved. The external collection is available for examination.', verifiedClaim: 'The Hui Aloha Aina petition against annexation records Native Hawaiian political opposition in 1897. UHM identifies the petition collection and credits the Bishop Museum Archives copy; NARA describes 21,269 Native Hawaiian signatures. This is political context at the Hawaiian source-art location, not a direct Census edge or a claim that the petition caused a category-year mapping.' },
@@ -41,7 +148,7 @@ export const evidenceFrames: Record<string, EvidenceFrame[]> = {
 
 const communityFrame: EvidenceFrame = {
 	...evidenceAssociations.chapter2,
-	archivalItemId: 'langeMexicanQuarter', frameId: 'lange-community-1936',
+	archivalItemId: 'langeMexicanQuarter', frameId: 'lange-community-1936', chapterTwoShot: 'community',
 	showImage: true, perspective: 'lived', cameraComposition: 'category',
 	relatedYearIds: [], relatedCategoryIds: ['mexican'], relatedEdgeIds: [],
 	associationType: 'contextual', rightsStatus: 'no-known-restrictions',
@@ -57,11 +164,6 @@ evidenceFrames.chapter2.splice(1, 0, communityFrame);
 for (const frames of Object.values(evidenceFrames)) {
 	for (const frame of frames) frame.perspective ??= 'institutional';
 }
-const ngShee = evidenceFrames.chapter1.find(({ frameId }) => frameId === 'ng-shee-identity-record')!;
-ngShee.perspective = 'lived';
-ngShee.visualBlocked = 'Ng Shee visa / photograph / village-map reproductions: item-level photo and hand-drawn-map rights unresolved. No generic portrait substituted.';
-ngShee.narrativeBridge = 'The form separates racial codes and birthplace. Ng Shee\'s immigration file shows another apparatus of identity authentication: family reunification, interrogation and her own village drawing. It adds a named life and situated knowledge, without treating an immigration record as her Census response.';
-
 const scopeIndex = evidenceFrames.chapter3.findIndex(({ frameId }) => frameId === 'island-census-scope');
 const scopeFrame = evidenceFrames.chapter3.splice(scopeIndex, 1)[0];
 evidenceFrames.chapter3.unshift(scopeFrame);

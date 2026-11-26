@@ -31,3 +31,19 @@ No original p5, private research or uncleared scan was modified/published. No de
 - Two selected NARA petition pages decoded in Chapter3; seven original island curves retained. Reduced-motion narrow-screen navigation through17frames and Ending PASS; Explore `mexican` reference reopens Lange.
 - Review captures: `project/review-artifacts/pairing-ch2-institutional.png`, `pairing-ch2-lived-lange.png`, `pairing-ch3-petition.png`, `pairing-ch3-womens-petition.png`.
 - Artistic approval PENDING. No claimed permission requests, owner consent or publication performed.
+## Chapter 1 review reproductions
+
+| Local derivative | Exact source and treatment | Rights basis |
+| --- | --- | --- |
+| `census-1920-instructions-121.webp` | [U.S. Census Bureau instructions](https://www.census.gov/content/dam/Census/programs-surveys/decennial/technical-documentation/questionnaires/1920instructions.pdf#page=15), printed p. 28, §121. Cropped grayscale PDF render. | U.S. federal work, public domain in the U.S. |
+| `census-1930-instructions-150-151.webp` | [U.S. Census Bureau instructions](https://www.census.gov/content/dam/Census/programs-surveys/decennial/technical-documentation/questionnaires/1930instructions.pdf#page=19), printed p. 26, §§150–151. Cropped grayscale PDF render. | U.S. federal work, public domain in the U.S. |
+| `wong-kim-ark-departure-1894-detail.webp` | [Departure Statement, Nov. 5, 1894](https://docsteach.org/document/departure-statement-wong-kim-ark-photo/), National Archives at San Francisco, RG 21, NAID 2641490. Full [DocsTeach scan](https://docsteach.org/wp-content/uploads/documents/2641490/orig_2641490_6017.jpg) cropped to 625 × 330 px around the photograph and typed declaration, then converted to WebP. | DocsTeach Public Domain Mark, Free of Known Copyright Restrictions. |
+| `wong-kim-ark-identification-1904.webp` | [Identification photograph, May 1904](https://docsteach.org/document/id-photo-wong-kim-ark/), National Archives, Immigration and Naturalization Service, RG 85, NAID 296479. Full [DocsTeach scan](https://docsteach.org/wp-content/uploads/documents/296479/orig_296479_26922.jpg) resized to 1,000 px on its longer side and converted to WebP. | DocsTeach Public Domain Mark, Free of Known Copyright Restrictions. |
+
+The Wong records supply immigration and citizenship context. The camera remains on the source-derived Chinese → 1930 line as a reference to the 1930 form. No person-level Census association is assigned.
+
+## Chapter 2 review reproduction
+
+`census-1940-instructions-453-454.webp` is a grayscale crop from printed page 178 of the [Census Bureau reproduction of the 1940 enumerator instructions](https://www2.census.gov/library/publications/decennial/1940/population-volume-4/33973538v4p1ch2.pdf#page=8). It shows Column 10 and the 1940 classification rule in paragraph 454. The source is a U.S. federal work and is public domain in the U.S.
+
+`census-1930-instructions-154.webp` crops paragraph 154 on printed page 26 of the [1930 Census enumerator instructions](https://www.census.gov/content/dam/Census/programs-surveys/decennial/technical-documentation/questionnaires/1930instructions.pdf#page=19). It is a U.S. federal work and public domain in the U.S.
