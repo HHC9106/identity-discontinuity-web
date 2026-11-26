@@ -26,9 +26,9 @@ export const archiveAssets = {
 		openingClass: 'montage-petition', openingCaption: '1897 / PETITION / NARA 595390',
 	},
 	petitionNaraWomen: {
-		id: 'petitionNaraWomen', title: 'Petition Against the Annexation of Hawaii, selected page 2', date: '1897', institution: 'National Archives, Records of the U.S. Senate, RG 46',
-		imageUrl: `${archivePath}nara-petition-1897-page2.webp`, sourceUrl: 'https://www.docsteach.org/documents/document/petition-against-annexation-hawaii',
-		credit: `${petitionCredit} Displayed page 2 of 2.`, rightsBasis: petitionRights,
+		id: 'petitionNaraWomen', title: 'Women’s Hawaiian Patriotic League, Petition Against Annexation', date: '1897', institution: 'National Archives, Records of the U.S. Senate, RG 46',
+		imageUrl: `${archivePath}nara-petition-1897-page2.webp`, sourceUrl: 'https://docsteach.org/document/petition-against-annexation-hawaii/',
+		credit: 'Women’s Hawaiian Patriotic League, Petition Against Annexation, 1897. Selected signature sheet, handwritten no. 138. National Archives, Records of the U.S. Senate, RG 46, NAID 595390. Digital reproduction via DocsTeach.', rightsBasis: petitionRights,
 		alt: 'Bilingual petition page whose English text names the Women\'s Hawaiian Patriotic League, above handwritten names and ages.',
 		openingClass: 'montage-petition', openingCaption: '1897 / WOMEN\'S PETITION / NARA 595390',
 	},

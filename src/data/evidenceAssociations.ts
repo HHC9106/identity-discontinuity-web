@@ -67,7 +67,7 @@ export const evidenceAssociations: Record<Exclude<Chapter, 'opening'>, EvidenceA
 		relatedYearIds: ['year-2000'], relatedCategoryIds: [], relatedEdgeIds: [],
 		associationType: 'directEvidence',
 		sourceUrl: 'https://www.census.gov/data-tools/demo/race/images/2000.jpg',
-		verifiedClaim: 'The 2000 questionnaire image separates origin (question 7) from race (question 8), which says to mark one or more races. This is evidence of questionnaire wording, not verification of mixed-label graph edges. 2050* remains imagined and has no documentary association.',
+		verifiedClaim: 'The 2000 questionnaire image separates origin (question 7) from race (question 8), which says to mark one or more races. This is evidence of questionnaire wording, not verification of mixed-label graph edges. The imagined future has no documentary association.',
 		rightsStatus: 'federal-work-assessment',
 		label: '2000 / one or more races', detailLabel: 'Question 8 / mark one or more races',
 		detailPosition: '50% 74%', detailScale: 1.4,

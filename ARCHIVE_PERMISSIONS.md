@@ -47,3 +47,14 @@ The Wong records supply immigration and citizenship context. The camera remains 
 `census-1940-instructions-453-454.webp` is a grayscale crop from printed page 178 of the [Census Bureau reproduction of the 1940 enumerator instructions](https://www2.census.gov/library/publications/decennial/1940/population-volume-4/33973538v4p1ch2.pdf#page=8). It shows Column 10 and the 1940 classification rule in paragraph 454. The source is a U.S. federal work and is public domain in the U.S.
 
 `census-1930-instructions-154.webp` crops paragraph 154 on printed page 26 of the [1930 Census enumerator instructions](https://www.census.gov/content/dam/Census/programs-surveys/decennial/technical-documentation/questionnaires/1930instructions.pdf#page=19). It is a U.S. federal work and public domain in the U.S.
+
+## Combined Opening production derivatives
+
+The release candidate bundles the four approved Motion Lab crops under `src/assets/opening/`. The rights bases and credits follow the same records used in `src/data/archiveAssets.ts`. The crops are placed as editorial context alongside the source-artwork graph.
+
+| Bundled source | Derivative and matching archive record |
+| --- | --- |
+| `portrait.webp` | Toned continuous crop of Liliʻuokalani with the original inscription. Library of Congress, Prints & Photographs Division, LC-DIG-ppmsca-53150. Item advisory is “No known restrictions on publication.” |
+| `classification.webp` | Toned and rotated crop of the unfilled 1930 test Population Schedule. U.S. Census Bureau. The existing federal government work assessment applies. |
+| `street.webp` | Toned crop of *Mexican quarter of Los Angeles*, Dorothea Lange, February 1936. Library of Congress, FSA/OWI Collection, LC-DIG-fsa-8b27075. The existing item advisory and collection assessment apply. |
+| `instructions.webp` | Toned crop of the 2000 Census race question. U.S. Census Bureau. The existing federal government work assessment applies. |

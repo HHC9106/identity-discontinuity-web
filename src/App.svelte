@@ -12,6 +12,7 @@
 	type MobilePresentation = 'landscape-first' | 'portrait-adaptation';
 
 	let viewMode: ViewMode = 'artwork';
+	let combinedOpening = true;
 	let mobilePresentation: MobilePresentation = 'landscape-first';
 	let mobilePrototype = false;
 	let scene: Scene = 'network';
@@ -48,6 +49,7 @@
 
 		const query = new URLSearchParams(window.location.search);
 		viewMode = import.meta.env.DEV && query.get('view') === 'review' ? 'review' : 'artwork';
+		combinedOpening = query.get('opening') !== 'original';
 		mobilePresentation = query.get('mobile') === 'portrait' ? 'portrait-adaptation' : 'landscape-first';
 		mobilePrototype = query.get('mobile') === 'landscape' || query.get('mobile') === 'portrait';
 		updatePreference();
@@ -110,7 +112,7 @@
 		<div class="opening-images" aria-label="Archival images entering and receding">
 			<aside class="opening-1790" style={`--artifact-delay:1200ms;--artifact-duration:4600ms`} aria-label="1790 Census classification source summary">
 				<span>1790 / NARA CLASSIFICATION SUMMARY</span>
-				<p>Free white males / free white females<br />All other free persons / enslaved people</p>
+				<p>Free white males: under 16 / 16 and older<br />Free white females / all other free persons / enslaved people</p>
 				<small>Attributed category summary, not a uniform printed schedule.<br />National Archives · 1790 Census Records</small>
 			</aside>
 			{#each openingArchiveAssets as asset, index (asset.id)}
@@ -273,7 +275,7 @@
 	{:else}
 		<main class="artwork-viewport" data-mobile-presentation={mobilePresentation} aria-label="Artwork View · full Category-Year network">
 			<div class="artwork-network-frame">
-				<NarrativeStage {layoutPreset} {reducedMotion} {mobilePresentation} {mobilePrototype} opening={openingMontage} />
+				<NarrativeStage {layoutPreset} {reducedMotion} {mobilePresentation} {mobilePrototype} {combinedOpening} opening={openingMontage} />
 			</div>
 		</main>
 	{/if}

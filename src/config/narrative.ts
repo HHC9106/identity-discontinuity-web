@@ -18,7 +18,7 @@ export const narrativeVisual = {
 	older: 0.1,
 	unrevealed: 0.025,
 	yearSkeleton: 0.44,
-	currentHalo: 0.62,
+	currentHalo: 0.82,
 };
 
 export const narrativeMotion = {
@@ -30,12 +30,10 @@ export const narrativeMotion = {
 	opening: 3400,
 	chapterTitle: 2600,
 	evidenceDuration: 2600,
-	territorialDraw: 2200,
+	territorialDraw: 1600,
 	territorialArcStartDelay: 1700,
-	territorialArcStagger: 110,
-	territorialCategoryLinePause: 200,
-	territorialCategoryLineDelay: 4100,
-	territorialCategoryLineReveal: 420,
+	territorialArcStagger: 470,
+	territorialCategoryLineReveal: 700,
 	speculativeDraw: 1800,
 };
 
@@ -47,11 +45,9 @@ export const chapterTwoMotion = {
 	stillnessMs: 450,
 	cameraMs: 1350,
 	raceSettleMs: 420,
+	communityContextMs: 750,
 	absenceDecayMs: 1050,
 	absenceHoldMs: 1900,
-	originPaletteFirstMs: 225,
-	originPaletteLastMs: 85,
-	paletteSettleMs: 400,
 };
 
 export const chapterTiming: Record<Exclude<Chapter, 'opening'>, { enter: number; evidenceDelay: number }> = {
@@ -120,7 +116,7 @@ export const chapterCopy: Record<Exclude<Chapter, 'opening'>, ChapterEditorial> 
 		title: 'Undefined',
 		line: 'What happens when identity exceeds the available categories?',
 		evidence: 'In 2000, Hispanic/Spanish/Latino origin and race remained separate questionnaire items. For the first time, respondents could select more than one race.',
-		question: 'The form changed; no questionnaire can exhaust lived identity. Historical “Other” and mixed labels remain distinct from the imagined branching beyond 2020. 2050* is speculative, never a verified Census year.',
+		question: 'The form changed; no questionnaire can exhaust lived identity. Historical “Other” and mixed labels remain distinct from the imagined branching beyond 2020. The future branches are speculative.',
 		archiveLabel: 'QUESTIONNAIRE STRUCTURE · 2000',
 		archiveFragment: ['07 · SPANISH / HISPANIC / LATINO ORIGIN', '08 · RACE · SELECT ONE OR MORE'],
 		archiveAssetId: 'census2000',
@@ -132,15 +128,10 @@ export const processCopy = {
 	title: 'From projection to network',
 	paragraphs: [
 		'This 2026 web adaptation reuses the 2024 artwork’s Category–Year draw logic as a spatial, explorable composition. Source code inspection recovered 475 draw records and 161 unique script relationships; it did not verify those relationships against every Census schedule.',
-		'The prior exhibition’s 48 White/Black lines remain a separate layer. Chapter 3 retains the 2024 script’s five island anchors and seven Island→Category links; repeated route-year curves are consolidated visually while raw route records remain available. Neither those links nor the straight Category–Year edges are independently verified Census claims. 2050* remains speculative.',
-		'Chapter evidence pairs institutional classification with lived places, collective political action and named testimony. Ten image derivatives are registered; nine appear in the narrative, including the LOC Lange photograph and two selected NARA petition reproductions. Exact item/collection rights evidence is recorded separately; NARA/DocsTeach public-domain status applies only to that petition version, not UHM/Bishop scans. Ng Shee photo/map and Queen-letter scans remain visibly blocked pending item-level review. Named hearing arguments are typeset attributed excerpt/summary, not fabricated document images.',
-		'Implementation was AI-assisted under the Creative Director’s artistic direction. Source-derived labels and mappings remain historically unverified; the visual treatment is pending human artistic review.',
+		'The prior exhibition’s 48 White/Black lines remain a separate layer. Chapter 3 retains the 2024 script’s five island anchors and seven Island→Category links; repeated route-year curves are consolidated visually while raw route records remain available. Neither those links nor the straight Category–Year edges are independently verified Census claims. Future branches remain speculative.',
+		'Chapter evidence pairs Census forms and instructions with a neighborhood photograph, immigration records, political documents and congressional testimony. Image credits and reproduction information accompany the evidence. The two petition reproductions come from the National Archives via DocsTeach.',
+		'Implementation was AI-assisted under the Creative Director’s artistic direction.',
 	],
-};
-
-export const endingCopy = {
-	title: 'The frame is not the whole.',
-	line: 'The network remains open. Its categories remain partial.',
 };
 
 export const chapterOneEmphasis = {
@@ -148,7 +139,7 @@ export const chapterOneEmphasis = {
 	archiveCameraMs: 1500,
 	archiveSettleMs: 1200,
 	archiveContextOpacity: 0.13,
-	redCoreWidth: 0.9,
+	redCoreWidth: 1.08,
 	yearStepMs: 165,
 	lineLeadMs: 450,
 	scriptPhase: 2,

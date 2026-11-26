@@ -1,4 +1,6 @@
 <script lang="ts">
+	import OpeningWorld from './OpeningWorld.svelte';
+	import { openingCamera, openingLineTiming } from '../config/openingCamera';
 	import { onDestroy } from 'svelte';
 	import {
 		categories,
@@ -31,6 +33,37 @@
 	export let reducedMotion = false;
 	export let ending = false;
 	export let openingActive = false;
+	export let openingCameraActive = false;
+	export let onOpeningSettled: () => void = () => {};
+	export let onOpeningAssetError: () => void = () => {};
+	let openingViewport: CameraBox | undefined;
+	$: openingCameraActive && svg ? runOpeningCamera(svg) : stopOpeningCamera();
+
+	function stopOpeningCamera() {
+		cancelAnimationFrame(openingRequest);
+		openingViewport = undefined;
+	}
+
+	function runOpeningCamera(element: SVGSVGElement) {
+		const started = performance.now();
+		function update(now: number) {
+			const { width, height } = element.getBoundingClientRect();
+			const ratio = width / height || 16 / 9;
+			const wideWidth = Math.max(1920, 1080 * ratio);
+			const wideHeight = wideWidth / ratio;
+			const closeHeight = openingCamera.closeWidth / ratio;
+			const start = [openingCamera.centerX - openingCamera.closeWidth / 2, openingCamera.centerY - closeHeight / 2, openingCamera.closeWidth, closeHeight];
+			const end = [(1920 - wideWidth) / 2, (1080 - wideHeight) / 2, wideWidth, wideHeight];
+			const elapsed = now - started;
+			const progress = Math.min(1, Math.max(0, (elapsed - openingCamera.pullbackStartMs) / (openingCamera.pullbackEndMs - openingCamera.pullbackStartMs)));
+			const eased = progress * progress * (3 - 2 * progress);
+			openingViewport = start.map((value, index) => value + (end[index] - value) * eased) as CameraBox;
+			if (elapsed < openingCamera.finishMs) openingRequest = requestAnimationFrame(update);
+			else onOpeningSettled();
+		}
+		update(started);
+	}
+	let openingRequest = 0;
 	export let evidenceAssociation: EvidenceAssociation | undefined = undefined;
 	export let evidenceLocated = false;
 	export let evidenceExamining = false;
@@ -38,17 +71,16 @@
 	export let onEvidenceOpen: (referenceId?: string) => void = () => {};
 	export let cameraFrame: EvidenceFrame | undefined = undefined;
 	export let cameraEdgeId: string | undefined = undefined;
-	export let chapterTwoPaletteTransition = false;
 	export let islandShot: 'origins' | 'incoming' | 'network' | undefined = undefined;
 	export let onCameraSettled: () => void = () => {};
 	let cameraBox: CameraBox = [0, 0, 1920, 1080];
 	let cameraRequest = 0;
 	let cameraTargetKey = '';
-	let cameraPaletteMoving = false;
 	let chapterTwoAbsenceCameraDelay = chapterTwoMotion.cameraMs;
 	let cameraSettleTimer: ReturnType<typeof setTimeout>;
 	$: moveCamera(networkLayout, cameraFrame, reducedMotion, islandShot, chapter === 'chapter4' || ending, cameraEdgeId);
 	onDestroy(() => {
+		stopOpeningCamera();
 		cancelAnimationFrame(cameraRequest);
 		clearTimeout(cameraSettleTimer);
 	});
@@ -60,7 +92,6 @@
 		cameraTargetKey = key;
 		cancelAnimationFrame(cameraRequest);
 		clearTimeout(cameraSettleTimer);
-		cameraPaletteMoving = !reduced && (frame?.chapterTwoShot === 'sample' || frame?.chapterTwoShot === 'origin');
 		if (reduced) {
 			cameraBox = target;
 			queueMicrotask(onCameraSettled);
@@ -75,6 +106,7 @@
 		if (samePosition) {
 			cameraBox = target;
 			if (frame?.chapterTwoShot === 'absence') cameraSettleTimer = setTimeout(onCameraSettled, chapterTwoMotion.absenceDecayMs + chapterTwoMotion.absenceHoldMs);
+			else if (frame?.chapterTwoShot === 'community') cameraSettleTimer = setTimeout(onCameraSettled, chapterTwoMotion.communityContextMs);
 			else queueMicrotask(onCameraSettled);
 			return;
 		}
@@ -82,7 +114,6 @@
 		function step(now: number) {
 			const elapsed = now - started;
 			const progress = Math.min(1, elapsed / duration);
-			if (cameraPaletteMoving && elapsed >= duration - chapterTwoMotion.paletteSettleMs) cameraPaletteMoving = false;
 			const eased = progress * progress * (3 - 2 * progress);
 			if (lineEntry && eased >= 0.4) {
 				const alongLine = (eased - 0.4) / 0.6;
@@ -113,11 +144,6 @@
 	const phase3CategoryIds = [...new Set(sourceScriptEdges
 		.filter((edge) => edge.rawDrawRecordIds.some((id) => rawDrawById[id]?.phase === 3))
 		.map(({ categoryId }) => categoryId))];
-	const initialColors = Object.fromEntries(categories.map(({ id, color }) => [id, color]));
-	let shuffledColors = { ...initialColors };
-	let shuffleDelayTimer: ReturnType<typeof setTimeout> | undefined;
-	let shuffleTimer: ReturnType<typeof setTimeout> | undefined;
-	let shuffleStartedAt: number | undefined;
 	const edges = displayEdges;
 	const chapterOneEdges = new Set(edges.filter((edge) => phase2EdgeIds.has(edge.id) ||
 		(edge.categoryId === chapterOneEmphasis.exhibitionCategory && edge.provenance === 'prior physical exhibition mapping')).map(({ id }) => id));
@@ -136,26 +162,37 @@
 		key,
 		new Set(edges.filter(({ id }) => ids.has(id)).map(({ yearId }) => yearId)),
 	])) as Record<Chapter, Set<string>>;
-	const islandArrivalIndexByEdgeId = new Map<string, number>();
+	// At the 75% keyframe the arc is complete and starts its glow decay.
+	const territorialArrivalFraction = 0.75;
+	const territorialArcTimings = sourceIslandCategoryLinks.map((link, index) => {
+		const start = narrativeMotion.territorialArcStartDelay + index * narrativeMotion.territorialArcStagger;
+		// Guam and Northern Mariana share a category. Their staggered arcs reach it together.
+		const first = sourceIslandCategoryLinks.findIndex(({ categoryId }) => categoryId === link.categoryId);
+		const arrival = narrativeMotion.territorialArcStartDelay + first * narrativeMotion.territorialArcStagger
+			+ narrativeMotion.territorialDraw * territorialArrivalFraction;
+		return { start, arrival, duration: (arrival - start) / territorialArrivalFraction };
+	});
+	const islandArrivalByEdgeId = new Map<string, number>();
 	sourceIslandCategoryLinks.forEach((link, index) => {
 		for (const edgeId of link.categoryYearEdgeIds) {
-			if (!islandArrivalIndexByEdgeId.has(edgeId)) islandArrivalIndexByEdgeId.set(edgeId, index);
+			islandArrivalByEdgeId.set(edgeId, territorialArcTimings[index].arrival);
 		}
 	});
 	const speculativeCategoryIds = ['other', 'mixed-black', 'other-spanish-hispanic-or-latino', 'other-api'];
-	const speculativeFutureYears = [
-		{ id: 'future-2060', label: '2060?', offsetX: 130, offsetY: 0 },
-		{ id: 'future-2100', label: '2100?', offsetX: 300, offsetY: -24 },
-		{ id: 'future-2150', label: '2150?', offsetX: 470, offsetY: 24 },
-	];
+	const imaginedCategoryCount = 64;
+	const imaginedBranchStaggerMs = 48;
+	const imaginedBranchDrawMs = 1450;
+	const futureRevealMs = (imaginedCategoryCount - 1) * imaginedBranchStaggerMs + imaginedBranchDrawMs;
+	const imaginedCategories = Array.from({ length: imaginedCategoryCount }, (_, index) => index);
 	const diffuseGlowWidths = [8, 7, 6, 5, 4, 3, 2];
+	const chapterOneGlowWidths = [8, 5, 2];
 	const edgeById = new Map(edges.map((edge) => [edge.id, edge]));
 	let pointerPreview: Target | undefined;
 	let keyboardPreview: Target | undefined;
 	let svg: SVGSVGElement;
 	let selectedCategoryId = '';
 	let networkLayout = createNetworkLayout(categories.map(({ id }) => id), years, layoutPreset);
-	$: chapterVisualKey = chapter === 'chapter1' || chapter === 'chapter2' ? chapter : `${chapter ?? 'network'}:${narrativePhase ?? 'review'}:${openingActive}`;
+	$: chapterVisualKey = chapter === 'chapter2' && narrativePhase === 'continue' ? 'chapter2:continue' : chapter === 'chapter1' || chapter === 'chapter2' ? chapter : `${chapter ?? 'network'}:${narrativePhase ?? 'review'}:${openingActive}:${openingCameraActive}`;
 	$: activeInteractionEnabled = narrativePhase ? narrativePhase === 'explore' || narrativePhase === 'line-focus' || narrativePhase === 'ending' : interactionEnabled;
 	$: activeChapterEntering = narrativePhase ? narrativePhase === 'enter' : chapterEntering;
 	$: chapterOneEffectActive = chapter === 'chapter1' || effectMode === 'chapter1';
@@ -178,57 +215,6 @@
 	$: panelCategory = inspectedEdge ? categoryById[inspectedEdge.categoryId] : inspectedCategory;
 	$: focusHasEvidence = Boolean(evidenceAssociation && (inspectedEdge ? evidenceAssociation.relatedYearIds.includes(inspectedEdge.yearId) || evidenceAssociation.relatedCategoryIds.includes(inspectedEdge.categoryId) : inspectedCategoryId && evidenceAssociation.relatedCategoryIds.includes(inspectedCategoryId)));
 	$: if (!activeInteractionEnabled) clear();
-	$: paletteMoving = chapter === 'chapter2' && !reducedMotion && cameraPaletteMoving;
-	$: if (paletteMoving && !shuffleDelayTimer && !shuffleTimer) startColorShuffle();
-	$: if (!paletteMoving && (shuffleDelayTimer || shuffleTimer)) stopColorShuffle();
-	$: if (chapter !== 'chapter2') shuffledColors = { ...initialColors };
-
-	onDestroy(stopColorShuffle);
-
-	function shuffleChapterColors() {
-		const colors = phase3CategoryIds.map((id) => shuffledColors[id] ?? categoryById[id].color);
-		for (let index = colors.length - 1; index > 0; index -= 1) {
-			const swapIndex = Math.floor(Math.random() * (index + 1));
-			[colors[index], colors[swapIndex]] = [colors[swapIndex], colors[index]];
-		}
-		shuffledColors = {
-			...shuffledColors,
-			...Object.fromEntries(phase3CategoryIds.map((id, index) => [id, colors[index]])),
-		};
-	}
-
-	function startColorShuffle() {
-		shuffleDelayTimer = setTimeout(() => {
-			shuffleDelayTimer = undefined;
-			if (!paletteMoving) return;
-			shuffleStartedAt = performance.now();
-			shuffleChapterColors();
-		scheduleColorShuffle();
-		}, 80);
-	}
-
-	function scheduleColorShuffle() {
-		if (shuffleStartedAt === undefined) return;
-		const elapsed = performance.now() - shuffleStartedAt;
-		const transitionProgress = Math.min(1, elapsed / (chapterTwoMotion.cameraMs - chapterTwoMotion.paletteSettleMs));
-		const interval = chapterTwoMotion.originPaletteFirstMs +
-			(chapterTwoMotion.originPaletteLastMs - chapterTwoMotion.originPaletteFirstMs) * transitionProgress;
-		shuffleTimer = setTimeout(() => {
-			shuffleTimer = undefined;
-			if (!paletteMoving) return;
-			shuffleChapterColors();
-			scheduleColorShuffle();
-		}, interval);
-	}
-
-	function stopColorShuffle() {
-		if (shuffleDelayTimer) clearTimeout(shuffleDelayTimer);
-		if (shuffleTimer) clearTimeout(shuffleTimer);
-		shuffleDelayTimer = undefined;
-		shuffleTimer = undefined;
-		shuffleStartedAt = undefined;
-	}
-
 	function chapterRole(emphasis: readonly Chapter[], current: Chapter) {
 		const role = revealRole(emphasis, current);
 		const handingOff = narrativePhase ? narrativePhase === 'continue' : !interactionEnabled && !chapterEntering;
@@ -326,14 +312,14 @@
 	class:reference-preset={layoutPreset === 'A'}
 	class:web-preset={layoutPreset === 'B'}
 	class:chapter-entering={activeChapterEntering}
+	class:chapter1-growing={chapter === 'chapter1' && activeChapterEntering && !reducedMotion}
 	class:narrative-reveal={Boolean(chapter)}
 	class:chapter-color-shuffle={chapter === 'chapter2'}
-	class:chapter-two-palette-transition={chapterTwoPaletteTransition && !reducedMotion}
 	class:chapter-territorial={chapter === 'chapter3'}
-	class:chapter3-sequence={chapter === 'chapter3' && narrativePhase === 'enter' && !reducedMotion}
 	class:chapter-speculative={chapter === 'chapter4'}
 	data-opening-network={openingActive ? 'source-edges' : undefined}
-	viewBox={cameraBox.join(' ')}
+	viewBox={(openingViewport ?? cameraBox).join(' ')}
+	class:opening-close={openingCameraActive}
 	data-camera-frame={islandShot ?? cameraFrame?.frameId ?? 'wide'}
 	role="group"
 	onpointermove={previewPointer}
@@ -362,7 +348,7 @@
 	{/if}
 	{#if !artworkView}
 		<text class="axis-caption" x={networkLayout.preset.networkBounds.left * networkLayout.stage.width} y={networkLayout.preset.networkBounds.top * networkLayout.stage.height - 14}>{layoutPreset === 'A' ? 'CATEGORY LABELS · ORIGINAL SOURCE ORDER' : 'CATEGORY LABELS · ORIGINAL PALETTE GROUPS'}</text>
-		<text class="axis-caption" x={networkLayout.preset.networkBounds.left * networkLayout.stage.width} y={networkLayout.preset.networkBounds.bottom * networkLayout.stage.height + 23}>CENSUS YEAR LABELS · 2050* IS SPECULATIVE</text>
+		<text class="axis-caption" x={networkLayout.preset.networkBounds.left * networkLayout.stage.width} y={networkLayout.preset.networkBounds.bottom * networkLayout.stage.height + 23}>CENSUS YEAR LABELS</text>
 	{/if}
 
 	{#key chapterVisualKey}
@@ -385,77 +371,78 @@
 			{@const diffuseHaloEligible = Boolean(phase2EdgeIds.has(edge.id) && edge.categoryId === 'mixed-black' || exhibitSupplement && edge.categoryId === 'black')}
 			{@const diffuse = chapterOneEffectActive && Boolean(chapter1SourceEdge && edge.categoryId === 'mixed-black' || chapter1ExhibitionBlack)}
 			{@const crisp = chapterOneEffectActive && chapter1SourceEdge && edge.categoryId !== 'mixed-black'}
-			{@const shuffled = chapter === 'chapter2' && role === 'current'}
-			{@const color = diffuse ? (diffuseGradient ? `url(#diffuse-gradient-${edge.id})` : visual.diffuse) : crisp ? visual.crisp : chapter === 'chapter2' && phase3CategoryIds.includes(edge.categoryId) ? shuffledColors[edge.categoryId] : category.color}
-			{@const baseOpacity = role ? narrativeVisual[role] : effectMode === 'chapter1' ? (chapter1FocusEdge ? (diffuse ? visual.diffuseOpacity : visual.crispOpacity) : visual.chapter1ContextOpacity) : visual.neutralOpacity}
+			{@const color = diffuse ? (diffuseGradient ? `url(#diffuse-gradient-${edge.id})` : visual.diffuse) : crisp ? visual.crisp : category.color}
+			{@const baseOpacity = role ? narrativeVisual[role] : effectMode === 'chapter1' ? (chapter1FocusEdge ? (diffuse ? visual.diffuseOpacity : visual.crispOpacity) : visual.chapter1ContextOpacity) : exhibitSupplement ? (edge.categoryId === 'black' ? 0.20 : 0.34) : visual.neutralOpacity}
 			{@const edgeOpacity = cameraEdgeId ? (lineFocusEdge ? 1 : baseOpacity * chapterOneEmphasis.archiveContextOpacity) : edgeEnabled && (categoryFocusEdge || lineFocusEdge) ? 1 : inspectedEdge ? baseOpacity * 0.72 : inspectedCategoryId ? Math.min(baseOpacity, visual.categoryFocusContextOpacity) : baseOpacity}
 			{@const evidenceRelevant = Boolean(evidenceAssociation?.relatedYearIds.includes(edge.yearId) || evidenceAssociation?.relatedCategoryIds.includes(edge.categoryId))}
 			{@const activeHaloOpacity = (role ? narrativeVisual.currentHalo * visual.diffuseHaloOpacity * baseOpacity / narrativeVisual.current : visual.diffuseHaloOpacity) * (cameraEdgeId ? chapterOneEmphasis.archiveContextOpacity : inspected && !categoryFocusEdge && !lineFocusEdge ? 0.48 : 1)}
 			{@const haloOpacity = diffuse || chapterOneHaloReceding ? activeHaloOpacity : 0}
-			{@const chapter3ArrivalIndex = islandArrivalIndexByEdgeId.get(edge.id) ?? 0}
-			{@const chapter3LineDelay = narrativeMotion.territorialCategoryLineDelay + narrativeMotion.territorialArcStagger * chapter3ArrivalIndex}
+			{@const chapter3LineDelay = islandArrivalByEdgeId.get(edge.id)}
+			{@const chapter3Growing = chapter === 'chapter3' && activeChapterEntering && !reducedMotion && chapter3LineDelay !== undefined}
 			{@const chapterTwoShot = chapter === 'chapter2' ? cameraFrame?.chapterTwoShot : undefined}
 			{@const chapterTwoDisappearing = chapterTwoShot === 'absence' && edge.id === 'edge-mexican-year-1930'}
+			{@const chapterTwoContextLine = chapterTwoShot === 'community' && edge.id === 'edge-mexican-year-1930'}
 			{@const chapterTwoFocus = chapterTwoShot === 'race' ? edge.id === 'edge-mexican-year-1930' :
 				chapterTwoShot === 'sample' ? edge.id === 'edge-mexican-year-1970' :
 				chapterTwoShot === 'origin' ? edge.id === 'edge-mexican-mexican-american-chicano-year-1980' || edge.id === 'edge-mexican-year-1970' : false}
 			{@const chapterTwoGrowing = !reducedMotion && activeChapterEntering && chapter === 'chapter2' && role === 'current'}
 			{@const chapterOneGrowing = !reducedMotion && activeChapterEntering && chapter === 'chapter1' && role === 'current'}
 			{@const timingSeed = (category.order * 29 + year.order * 17) % 101}
-			{@const chapterTwoLineDelay = chapterTwoMotion.lineLeadMs + year.order * chapterTwoMotion.yearStepMs + timingSeed * 3}
+			{@const chapterTwoCategoryOrigin = chapterTwoGrowing && edge.id === 'edge-mexican-year-1930'}
+			{@const chapterTwoLineDelay = chapterTwoCategoryOrigin ? chapterTwoMotion.lineLeadMs : chapterTwoMotion.lineLeadMs + year.order * chapterTwoMotion.yearStepMs + timingSeed * 3}
 			{@const chapterTwoDrawMs = 480 + timingSeed * 3}
 			{@const pulseStart = chapterTwoMotion.lineGrowthEndMs + timingSeed * 2}
 			{@const pulseEnd = chapterTwoMotion.flickerSettleMs - (timingSeed % 19) * 14}
 			{@const lineTiming = chapterOneGrowing ? `--line-delay:${chapterOneEmphasis.lineLeadMs + year.order * chapterOneEmphasis.yearStepMs + timingSeed * 3}ms;--line-draw:${510 + timingSeed * 3}ms;--line-decay:${460 + timingSeed * 4}ms` : chapterTwoGrowing ? `--line-delay:${chapterTwoLineDelay}ms;--line-draw:${chapterTwoDrawMs}ms;--line-decay:${430 + timingSeed * 4}ms` : undefined}
-			{@const pulseTiming = chapterTwoGrowing ? `--pulse-start:${pulseStart}ms;--pulse-duration:${pulseEnd - pulseStart}ms;--pulse-depth:${0.13 + timingSeed / 420};--glow-peak:${0.12 + timingSeed / 430}` : undefined}
-			{@const growing = !reducedMotion && (openingActive || chapterOneGrowing || chapterTwoGrowing)}
+			{@const pulseColor = categoryById[phase3CategoryIds[(phase3CategoryIds.indexOf(edge.categoryId) + 1 + timingSeed % Math.max(1, phase3CategoryIds.length - 1)) % phase3CategoryIds.length]]?.color ?? color}
+			{@const pulseTiming = chapterTwoGrowing ? `--pulse-start:${pulseStart}ms;--pulse-duration:${pulseEnd - pulseStart}ms;--glow-peak:${0.34 + timingSeed / 620};--pulse-color:${pulseColor};--rest-color:${color}` : undefined}
+			{@const growing = !reducedMotion && (openingActive || chapterOneGrowing || chapterTwoGrowing || chapter3Growing)}
 			{#if growing}
-				<clipPath id={`chapter-growth-${edge.id}`} transform={`translate(${chapterOneGrowing || chapterTwoGrowing ? end.x : start.x} ${chapterOneGrowing || chapterTwoGrowing ? end.y : start.y}) rotate(${Math.atan2(end.y - start.y, end.x - start.x) * 180 / Math.PI + (chapterOneGrowing || chapterTwoGrowing ? 180 : 0)})`}>
-					<rect class={openingActive ? 'opening-edge-growth' : 'chapter-growth'} data-opening-edge-id={openingActive ? edge.id : undefined} style={openingActive ? `--opening-edge-delay:${edgeIndex * motion.openingEdgeStaggerMs}ms;--opening-edge-duration:${motion.openingEdgeDurationMs}ms` : lineTiming} x="-28" y="-28" width={Math.hypot(end.x - start.x, end.y - start.y) + 56} height="56" />
+				<clipPath id={`chapter-growth-${edge.id}`} transform={`translate(${chapterOneGrowing || chapterTwoGrowing && !chapterTwoCategoryOrigin ? end.x : start.x} ${chapterOneGrowing || chapterTwoGrowing && !chapterTwoCategoryOrigin ? end.y : start.y}) rotate(${Math.atan2(end.y - start.y, end.x - start.x) * 180 / Math.PI + (chapterOneGrowing || chapterTwoGrowing && !chapterTwoCategoryOrigin ? 180 : 0)})`}>
+					<rect class={openingActive ? 'opening-edge-growth' : 'chapter-growth'} data-opening-edge-id={openingActive ? edge.id : undefined} data-growth-origin={chapter3Growing ? 'category' : chapterTwoGrowing ? chapterTwoCategoryOrigin ? 'category' : 'year' : undefined} style={openingCameraActive ? openingLineTiming(edgeIndex, edges.length) : openingActive ? `--opening-edge-delay:${edgeIndex * motion.openingEdgeStaggerMs}ms;--opening-edge-duration:${motion.openingEdgeDurationMs}ms` : chapter3Growing ? `--line-delay:${chapter3LineDelay}ms;--line-draw:${narrativeMotion.territorialCategoryLineReveal}ms` : lineTiming} x="-28" y="-28" width={Math.hypot(end.x - start.x, end.y - start.y) + 56} height="56" />
 				</clipPath>
 			{/if}
 			{#if diffuseHaloEligible}
-				{#each diffuseGlowWidths as glowWidth, glowIndex (`${edge.id}-${glowWidth}`)}
+				{#each (chapter === 'chapter1' && diffuse ? chapterOneGlowWidths : diffuseGlowWidths) as glowWidth, glowIndex (`${edge.id}-${glowWidth}`)}
 					{@const layerAlpha = (20 + (8 - glowWidth) * 10) / 255}
-					{@const layerOpacity = haloOpacity * layerAlpha * (diffuse && chapter === 'chapter1' && glowIndex === 0 ? 0.65 : 1)}
-					<line class="edge-halo" class:chapter-one-decay={chapterOneGrowing && diffuse} class:chapter1-layered-halo={diffuse && chapter === 'chapter1'} class:chapter1-halo-receding={chapterOneHaloReceding} data-reveal-role={role} data-chapter1-halo={diffuse ? 'active' : chapterOneHaloReceding ? 'receding' : 'inactive'} data-glow-width={glowWidth} style={chapterOneHaloReceding ? `--halo-opacity:${layerOpacity};--chapter-memory:${narrativeMotion.memory}ms` : chapterOneGrowing && diffuse ? `${lineTiming};--line-peak:${Math.min(1, layerOpacity * 1.8)};--line-rest:${layerOpacity}` : undefined} x1={start.x} y1={start.y} x2={end.x} y2={end.y} stroke={diffuseGradient && chapterOneEffectActive ? color : visual.diffuse} stroke-width={glowWidth * visual.diffuseHaloWidth / 8} filter={glowIndex === 0 ? 'url(#diffuse-halo)' : undefined} opacity={layerOpacity} clip-path={growing ? `url(#chapter-growth-${edge.id})` : undefined} aria-hidden="true" />
+					{@const layerOpacity = haloOpacity * layerAlpha * (diffuse && chapter === 'chapter1' ? (glowIndex === 0 ? 0.9 : 1.6) : 1)}
+					<line class="edge-halo" class:chapter-one-decay={chapterOneGrowing && diffuse} class:chapter1-layered-halo={diffuse && chapter === 'chapter1'} class:chapter1-halo-receding={chapterOneHaloReceding} data-reveal-role={role} data-chapter1-halo={diffuse ? 'active' : chapterOneHaloReceding ? 'receding' : 'inactive'} data-glow-width={glowWidth} style={chapterOneHaloReceding ? `--halo-opacity:${layerOpacity};--chapter-memory:${narrativeMotion.memory}ms` : chapterOneGrowing && diffuse ? `${lineTiming};--line-peak:${Math.min(1, layerOpacity * 1.8)};--line-rest:${layerOpacity}` : undefined} x1={start.x} y1={start.y} x2={end.x} y2={end.y} stroke={diffuseGradient && chapterOneEffectActive ? color : visual.diffuse} stroke-width={glowWidth * visual.diffuseHaloWidth / 8 * (chapter === 'chapter1' ? 1.13 : 1)} filter={glowIndex === 0 && !(chapter === 'chapter1' && diffuse) ? 'url(#diffuse-halo)' : undefined} opacity={layerOpacity} clip-path={growing ? `url(#chapter-growth-${edge.id})` : undefined} aria-hidden="true" />
 				{/each}
 			{/if}
-			{#if chapterTwoGrowing}
-				<line class="chapter-two-edge-glow" style={pulseTiming}
-					x1={start.x} y1={start.y} x2={end.x} y2={end.y} stroke={color}
-					clip-path={`url(#chapter-growth-${edge.id})`} aria-hidden="true" />
-			{/if}
-			<line
-				class="data-edge"
-				class:chapter-one-decay={chapterOneGrowing || chapterTwoGrowing}
-				class:chapter-two-spotlight={Boolean(chapterTwoShot)}
-				class:chapter-two-pulse={chapterTwoGrowing}
-				class:chapter-two-disappearing={chapterTwoDisappearing && !reducedMotion}
-				data-chapter-two-focus={chapterTwoFocus ? chapterTwoShot : undefined}
-				data-source-edge-id={edge.id}
-				data-evidence-location={evidenceLocated && evidenceRelevant ? 'existing-adjacency-not-verification' : undefined}
-				data-reveal-role={role}
-				class:line-focus-edge={lineFocusEdge}
-				class:diffuse-edge={diffuse}
-				class:crisp-edge={crisp}
-				class:category-focus-edge={categoryFocusEdge}
-				class:exhibition-edge={exhibitSupplement}
-				class:shuffle-edge={shuffled}
-				class:chapter3-category-year-line={chapter === 'chapter3' && narrativePhase === 'enter' && chapterEdges.chapter3.has(edge.id)}
-				style={chapter === 'chapter3' && chapterEdges.chapter3.has(edge.id) ? `--territorial-edge-delay:${chapter3LineDelay}ms` :
-					chapterTwoDisappearing ? `--absence-camera:${chapterTwoAbsenceCameraDelay}ms;--absence-decay:${chapterTwoMotion.absenceDecayMs}ms` :
-					lineTiming ? `${lineTiming};--line-peak:1;--line-rest:${(chapterTwoGrowing ? baseOpacity : baseOpacity * (0.54 + timingSeed / 550))}${pulseTiming ? `;${pulseTiming}` : ''}` : undefined}
-				x1={start.x}
-				y1={start.y}
-				x2={end.x}
-				y2={end.y}
-				stroke={color}
-				stroke-width={lineFocusEdge || categoryFocusEdge || chapterTwoFocus || chapterTwoDisappearing ? visual.selectedLineWidth : diffuse && chapter === 'chapter1' ? chapterOneEmphasis.redCoreWidth : visual.dataLineWidth}
-				opacity={chapterTwoShot ? (chapterTwoFocus ? 1 : chapterTwoDisappearing ? 0 : chapterTwoShot === 'absence' ? 0.018 : paletteMoving && role === 'current' ? baseOpacity * 0.78 : baseOpacity * 0.12) : cameraEdgeId ? edgeOpacity : evidenceExamining && evidenceRelevant ? Math.max(edgeOpacity, baseOpacity) : evidenceExamining && !chapter1FocusEdge ? edgeOpacity * 0.35 : edgeOpacity}
-				clip-path={growing ? `url(#chapter-growth-${edge.id})` : undefined}
-				aria-hidden="true"
-			/>
+			<g class:active-line-glow={chapter === 'chapter2' ? chapterTwoShot ? chapterTwoFocus || chapterTwoContextLine : role === 'current' : (chapter === 'chapter3' || chapter === 'chapter4') && role === 'current' && !evidenceExamining} color={color}>
+				{#if chapterTwoGrowing}
+					<line class="chapter-two-edge-glow" style={pulseTiming}
+						x1={start.x} y1={start.y} x2={end.x} y2={end.y} stroke={color}
+						clip-path={`url(#chapter-growth-${edge.id})`} aria-hidden="true" />
+				{/if}
+				<line
+					class="data-edge"
+					class:chapter-one-decay={chapterOneGrowing || chapterTwoGrowing}
+					class:chapter-two-spotlight={Boolean(chapterTwoShot)}
+					class:chapter-two-pulse={chapterTwoGrowing}
+					class:chapter-two-disappearing={chapterTwoDisappearing && !reducedMotion}
+					data-chapter-two-focus={chapterTwoFocus ? chapterTwoShot : undefined}
+					data-source-edge-id={edge.id}
+					data-evidence-location={evidenceLocated && evidenceRelevant ? 'existing-adjacency-not-verification' : undefined}
+					data-reveal-role={role}
+					class:line-focus-edge={lineFocusEdge}
+					class:diffuse-edge={diffuse}
+					class:crisp-edge={crisp}
+					class:category-focus-edge={categoryFocusEdge}
+					class:exhibition-edge={exhibitSupplement}
+					style={chapterTwoDisappearing ? `--absence-camera:${chapterTwoAbsenceCameraDelay}ms;--absence-decay:${chapterTwoMotion.absenceDecayMs}ms` :
+						lineTiming ? `${lineTiming};--line-peak:1;--line-rest:${(chapterTwoGrowing ? baseOpacity : baseOpacity * (0.64 + timingSeed / 550))}${pulseTiming ? `;${pulseTiming}` : ''}` : undefined}
+					x1={start.x}
+					y1={start.y}
+					x2={end.x}
+					y2={end.y}
+					stroke={color}
+					stroke-width={lineFocusEdge || categoryFocusEdge || chapterTwoFocus || chapterTwoDisappearing || chapterTwoContextLine ? visual.selectedLineWidth : diffuse && chapter === 'chapter1' ? chapterOneEmphasis.redCoreWidth : role === 'current' && chapter !== 'chapter1' ? 1.17 : visual.dataLineWidth}
+					opacity={chapterTwoShot ? (chapterTwoFocus ? 1 : chapterTwoDisappearing ? 0 : chapterTwoContextLine ? 0.68 : chapterTwoShot === 'absence' ? role === 'current' ? baseOpacity * 0.28 : Math.max(baseOpacity * 0.5, 0.045) : baseOpacity * 0.12) : cameraEdgeId ? edgeOpacity : evidenceExamining && evidenceRelevant ? Math.max(edgeOpacity, baseOpacity) : evidenceExamining && !chapter1FocusEdge ? edgeOpacity * 0.35 : edgeOpacity}
+					clip-path={growing ? `url(#chapter-growth-${edge.id})` : undefined}
+					aria-hidden="true"
+				/>
+			</g>
 			<line
 				class="edge-hit"
 				class:inactive-hit={!edgeEnabled}
@@ -486,7 +473,7 @@
 				{@const control1Y = link.anchor.y + (point.y - link.anchor.y) * 0.3 - 60}
 				{@const control2X = link.anchor.x + (point.x - link.anchor.x) * 0.7}
 				{@const control2Y = link.anchor.y + (point.y - link.anchor.y) * 0.7 - 60}
-				<path class="territorial-arc" class:territorial-entering={activeChapterEntering && chapter === 'chapter3'} class:evidence-island-context={evidenceExamining && Boolean(evidenceAssociation?.relatedCategoryIds.includes(link.categoryId))} data-island-label={link.islandLabel} data-linked-category-id={link.categoryId} data-category-year-edge-ids={link.categoryYearEdgeIds.join(' ')} data-source-record-count={link.rawDrawRecordIds.length} style={`--arc-delay:${narrativeMotion.territorialArcStartDelay + index * narrativeMotion.territorialArcStagger}ms;--island-link-color:${category.color}`} d={`M${link.anchor.x} ${link.anchor.y} C${control1X} ${control1Y}, ${control2X} ${control2Y}, ${point.x} ${point.y}`} aria-label={`${link.islandLabel} to ${category.label}; 2024 source visual mapping, Census relationship not independently verified`} />
+				<path class="territorial-arc" class:territorial-entering={activeChapterEntering && chapter === 'chapter3' && !reducedMotion} pathLength="1" class:evidence-island-context={evidenceExamining && Boolean(evidenceAssociation?.relatedCategoryIds.includes(link.categoryId))} data-island-label={link.islandLabel} data-linked-category-id={link.categoryId} data-category-year-edge-ids={link.categoryYearEdgeIds.join(' ')} data-source-record-count={link.rawDrawRecordIds.length} style={`--arc-delay:${territorialArcTimings[index].start}ms;--territorial-draw:${territorialArcTimings[index].duration}ms;--island-link-color:${category.color}`} d={`M${link.anchor.x} ${link.anchor.y} C${control1X} ${control1Y}, ${control2X} ${control2Y}, ${point.x} ${point.y}`} aria-label={`${link.islandLabel} to ${category.label}; 2024 source visual mapping, Census relationship not independently verified`} />
 			{/each}
 			{#each sourceIslandAnchors as anchor (anchor.id)}
 				<circle class="territorial-anchor" data-island-anchor-label={anchor.label} cx={anchor.x} cy={anchor.y} r="6" fill={anchor.color} />
@@ -498,27 +485,38 @@
 
 	{#if chapter === 'chapter4' || ending}
 		{@const future = networkLayout.yearPoints['year-2050']}
-		{@const futureYears = speculativeFutureYears.map((year) => ({ ...year, x: future.x + year.offsetX, y: future.y + year.offsetY }))}
-		<g class="speculative-layer" class:ending-layer={ending} aria-label="Imagined future relationships, not Census history">
-			{#each speculativeCategoryIds as categoryId, index (categoryId)}
-				{@const point = networkLayout.categoryPoints[categoryId]}
-				<line class="speculative-branch" style={`--branch-delay:${index * 180}ms`} x1={point.x} y1={point.y} x2={future.x} y2={future.y} />
-				{#each futureYears as futureYear, futureIndex (futureYear.id)}
-					<line class="speculative-branch speculative-future-branch" data-speculative-branch={futureYear.id} style={`--branch-delay:${(index * futureYears.length + futureIndex) * 90}ms`} x1={point.x} y1={point.y} x2={futureYear.x} y2={futureYear.y} />
+		<g class="speculative-layer" aria-label="Imagined future relationships, not Census history">
+			{#if ending}
+				{@const slots = networkLayout.preset.categorySlots}
+				{#each imaginedCategories as index (index)}
+					{@const position = (index * 37 % imaginedCategoryCount) / (imaginedCategoryCount - 1)}
+					{@const x = networkLayout.stage.width * (slots.start + (slots.end - slots.start) * position)}
+					{@const y = networkLayout.categoryPoints.other.y}
+					{@const angle = Math.atan2(future.y - y, future.x - x) * 180 / Math.PI}
+					<g class="imagined-origin" style={`--branch-delay:${index * imaginedBranchStaggerMs}ms;--branch-draw:${imaginedBranchDrawMs}ms`}>
+						<circle cx={x} cy={y} r="2.8" />
+						<clipPath id={`imagined-growth-${index}`} transform={`translate(${x} ${y}) rotate(${angle})`}>
+							<rect class="imagined-growth" x="-4" y="-8" width={Math.hypot(future.x - x, future.y - y) + 8} height="16" />
+						</clipPath>
+						<g class="imagined-branch-glow">
+							<line data-speculative-destination="year-2050" pathLength="1" x1={x} y1={y} x2={future.x} y2={future.y}
+								clip-path={`url(#imagined-growth-${index})`} />
+						</g>
+					</g>
 				{/each}
-			{/each}
-			<circle class="speculative-pulse" cx={future.x} cy={future.y} r="12" />
-			{#each futureYears as futureYear (futureYear.id)}
-				<g class="speculative-future-marker" data-speculative-year={futureYear.id}>
-					<circle cx={futureYear.x} cy={futureYear.y} r="6" />
-					<text x={futureYear.x} y={futureYear.y + 22} text-anchor="middle">{futureYear.label}</text>
-				</g>
-			{/each}
-			<text class="editorial-layer-label speculative-label" x={future.x} y={future.y - 36} text-anchor="end">IMAGINED · NOT A CENSUS YEAR</text>
-			<text class="editorial-layer-label speculative-label speculative-extension-label" x="2350" y="72" text-anchor="end">IMAGINED FUTURE · NOT CENSUS HISTORY</text>
+			{:else}
+				{#each speculativeCategoryIds as categoryId (categoryId)}
+					{@const point = networkLayout.categoryPoints[categoryId]}
+					<line class="speculative-branch" data-speculative-destination="year-2050" x1={point.x} y1={point.y} x2={future.x} y2={future.y} />
+				{/each}
+			{/if}
+			{#if !ending}
+				<text class="editorial-layer-label speculative-label speculative-extension-label" x="2350" y="72" text-anchor="end">IMAGINED FUTURE · NOT CENSUS HISTORY</text>
+			{/if}
 		</g>
 	{/if}
 
+	{#if openingCameraActive}<OpeningWorld onAssetError={onOpeningAssetError} />{/if}
 	<g class="category-layer">
 		{#each activeCategories as category (category.id)}
 			{@const point = networkLayout.categoryPoints[category.id]}
@@ -533,7 +531,7 @@
 				onclick={() => lock({ kind: 'category', id: category.id })}
 				onkeydown={(event) => activate(event, { kind: 'category', id: category.id })}>
 			<circle class="category-hit" cx={point.x} cy={point.y} r="11" aria-hidden="true" />
-			<circle class="category-node" class:diffuse-node={chapterOneEffectActive && (category.id === 'mixed-black' || category.id === 'black')} class:crisp-node={chapterOneEffectActive && phase2CategoryIds.has(category.id)} class:shuffle-node={chapter === 'chapter2' && role === 'current'} class:inspected-node={inspectedCategoryId === category.id || selectedCategoryId === category.id} class:line-endpoint={inspectedEdge?.categoryId === category.id} cx={point.x} cy={point.y} r={layoutPreset === 'A' ? 2.2 : 4} aria-hidden="true" style={`--source-category-color:${chapter === 'chapter2' ? shuffledColors[category.id] : category.color}`} />
+			<circle class="category-node" class:diffuse-node={chapterOneEffectActive && (category.id === 'mixed-black' || category.id === 'black')} class:crisp-node={chapterOneEffectActive && phase2CategoryIds.has(category.id)} class:shuffle-node={chapter === 'chapter2' && role === 'current'} class:inspected-node={inspectedCategoryId === category.id || selectedCategoryId === category.id} class:line-endpoint={inspectedEdge?.categoryId === category.id} cx={point.x} cy={point.y} r={layoutPreset === 'A' ? 2.2 : 4} aria-hidden="true" style={`--source-category-color:${category.color}`} />
 			<text class="category-label" class:evidence-label={evidenceLocated && Boolean(evidenceAssociation?.relatedCategoryIds.includes(category.id))} class:inspected={inspectedCategoryId === category.id} x={point.x} y={labelY} text-anchor="middle" style={`font-size:${networkLayout.preset.categoryLabel.fontSize}px`}>
 				{#each labelLines as line, index (index)}
 					<tspan x={point.x} dy={index === 0 ? 0 : networkLayout.preset.categoryLabel.lineStep}>{line}</tspan>
@@ -544,15 +542,16 @@
 	</g>
 
 	<g class="year-layer">
-		{#each activeYears as year (year.id)}
+		{#each activeYears.filter(({ role }) => role !== 'speculative-marker' || ending) as year (year.id)}
 			{@const point = networkLayout.yearPoints[year.id]}
 			{@const emphasis = (Object.keys(chapterYears) as Chapter[]).filter((key) => chapterYears[key].has(year.id))}
 			{@const role = chapter && chapter !== 'opening' ? chapterRole(emphasis, chapter) : undefined}
 			{@const yearEvidence = Boolean(evidenceAssociation?.relatedYearIds.includes(year.id))}
-			<g data-year-id={year.id} data-reveal-role={role} class:evidence-year={yearEvidence && evidenceTrace} opacity={chapter === 'chapter2' && cameraFrame?.chapterTwoShot === 'absence' ? (yearEvidence ? 1 : year.id === 'year-1930' ? 0.38 : 0.09) : evidenceLocated && yearEvidence ? 1 : role && role !== 'current' ? narrativeVisual.yearSkeleton : undefined}>
+			<g data-year-id={year.id} class:final-future-point={ending && year.role === 'speculative-marker'}
+				style:--future-reveal={ending && year.role === 'speculative-marker' ? futureRevealMs + 'ms' : undefined} data-reveal-role={role} class:evidence-year={yearEvidence && evidenceTrace} opacity={chapter === 'chapter2' && cameraFrame?.chapterTwoShot === 'absence' ? (yearEvidence ? 1 : year.id === 'year-1930' ? 0.38 : 0.09) : evidenceLocated && yearEvidence ? 1 : role && role !== 'current' ? narrativeVisual.yearSkeleton : undefined}>
 			<path class="year-tick" class:connected-year={inspectedYearIds.has(year.id)} class:context-year={Boolean(inspectedCategoryId) && !inspectedYearIds.has(year.id)} d={`M${point.x} ${point.y - 7} v14`} />
 			<circle class:speculative-node={year.role === 'speculative-marker'} class:connected-year={inspectedYearIds.has(year.id)} class:context-year={Boolean(inspectedCategoryId) && !inspectedYearIds.has(year.id)} class="year-node" cx={point.x} cy={point.y} r={layoutPreset === 'A' ? 1.6 : 3.5} />
-			<text class="year-label" class:evidence-label={evidenceLocated && Boolean(evidenceAssociation?.relatedYearIds.includes(year.id))} class:connected-year={inspectedYearIds.has(year.id)} class:context-year={Boolean(inspectedCategoryId) && !inspectedYearIds.has(year.id)} x={point.x} y={point.y + networkLayout.preset.yearLabel.offsetY} text-anchor="middle" style={`font-size:${networkLayout.preset.yearLabel.fontSize}px`}>{year.year}{year.role === 'speculative-marker' ? '*' : ''}</text>
+			<text class="year-label" class:evidence-label={evidenceLocated && Boolean(evidenceAssociation?.relatedYearIds.includes(year.id))} class:connected-year={inspectedYearIds.has(year.id)} class:context-year={Boolean(inspectedCategoryId) && !inspectedYearIds.has(year.id)} x={point.x} y={point.y + networkLayout.preset.yearLabel.offsetY} text-anchor="middle" style={`font-size:var(--year-label-size,${networkLayout.preset.yearLabel.fontSize}px)`}>{year.year}{year.role === 'speculative-marker' ? '*' : ''}</text>
 			{#if yearEvidence && evidenceTrace}<rect class="evidence-year-hit" x={point.x - 18} y={point.y - 12} width="36" height="42" fill="transparent" role="button" tabindex="0" aria-label={`Open evidence for Census ${year.year}: ${evidenceAssociation?.label}`} onclick={() => onEvidenceOpen(year.id)} onkeydown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onEvidenceOpen(year.id); } }} />{/if}
 			</g>
 		{/each}

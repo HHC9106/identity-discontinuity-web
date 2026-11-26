@@ -44,13 +44,14 @@ export function evidenceCameraBox(layout: ReturnType<typeof createNetworkLayout>
 	const lineTarget = edgeId && chapterOneLineCamera(layout, edgeId, 0.85);
 	if (lineTarget) return lineTarget;
 	if (frame.chapterTwoShot === 'race' || frame.chapterTwoShot === 'community' || frame.chapterTwoShot === 'absence') {
-		// The photograph and 1940 absence are read from the same 1930 graph location.
+		// The photograph keeps the 1930 graph location; the absence shifts toward the 1940 year marker.
 		const edge = displayEdges.find(({ id }) => id === 'edge-mexican-year-1930');
 		if (edge) {
 			const category = layout.categoryPoints[edge.categoryId];
 			const year = layout.yearPoints[edge.yearId];
 			const scale = 0.75;
-			const focusX = category.x + (year.x - category.x) * 0.7;
+			const absenceYearShift = frame.chapterTwoShot === 'absence' ? (layout.yearPoints['year-1940'].x - year.x) * 1.15 : 0;
+			const focusX = category.x + (year.x - category.x) * 0.7 + absenceYearShift;
 			const focusY = category.y + (year.y - category.y) * 0.5;
 			// Leave the selected edge to the left of landscape evidence panels.
 			return [focusX - width * scale * 0.3, focusY - height * scale * 0.5, width * scale, height * scale];

@@ -128,12 +128,21 @@ export const evidenceFrames: Record<string, EvidenceFrame[]> = {
 				rights: 'U.S. Census Bureau federal work, public domain in the U.S.',
 			}],
 			verifiedClaim: 'The 1940 Census dropped Mexican as a standalone race category. Enumerators were directed to record Mexicans as White unless they were determined to be American Indian or another race under the instructions. The category disappeared from this question; the people did not.',
-			narrativeBridge: 'The form changed how people were counted. The community in Lange’s photograph gives that change a human setting.',
+			narrativeBridge: 'In 1970, Mexican appeared on a separate question about origin or descent.',
 		},
 		{ ...evidenceAssociations.chapter2, archivalItemId: 'census1970Origin', frameId: '1970-origin-field', chapterTwoShot: 'sample', showImage: true, cameraComposition: 'year', relatedYearIds: ['year-1970'], associationType: 'directEvidence', label: '1970 / Origin or descent · 5% population sample', detailLabel: 'Question 13b / origin or descent', detailCrop: { left: 0.15, top: 0.248, width: 0.35, height: 0.062, aspect: 5.04 }, verifiedClaim: 'Question 13b asked a five-percent sample of the population about Spanish origin or descent. Mexican returned here as an origin response. Race was a separate question.', sourceUrl: 'https://www2.census.gov/library/publications/decennial/1970/pc-2-1c/42043782v2p1a1cch6.pdf#page=10' },
 		{ ...evidenceAssociations.chapter2, archivalItemId: 'census1980', frameId: '1980-origin-field', chapterTwoShot: 'origin', showImage: true, cameraComposition: 'year-comparison', cameraYearIds: ['year-1970', 'year-1980'], relatedYearIds: ['year-1980'], associationType: 'directEvidence', sourceUrl: 'https://www.census.gov/programs-surveys/decennial-census/technical-documentation/questionnaires.1980_Census.html', label: '1980 / Spanish-Hispanic origin · all respondents', detailLabel: 'Question 7 / Spanish-Hispanic origin or descent', detailCrop: { left: 0.04, top: 0.6, width: 0.269, height: 0.075, aspect: 5.63 }, verifiedClaim: 'Question 7 asked everyone about Spanish/Hispanic origin or descent. “Mexican, Mexican-Amer., Chicano” was an origin response. Question 4 asked about race separately.' },
 	],
 	chapter3: [
+		{
+			...evidenceAssociations.chapter3, frameId: 'hawaii-federal-census-1900', showImage: false,
+			cameraComposition: 'year-context', relatedYearIds: ['year-1900'], relatedCategoryIds: [],
+			label: 'Hawaiʻi / federal enumeration', textHeading: '1900 / The frame moves',
+			sourceUrl: 'https://www2.census.gov/library/publications/decennial/1900/volume-1/volume-1-p2.pdf',
+			textCredit: 'Twelfth Census of the United States, 1900, Population, Part I.',
+			verifiedClaim: 'The 1900 Census was the first count of Hawaiʻi under U.S. supervision. The Hawaiian government had already conducted censuses, including in 1896. Federal enumeration changed whose government did the counting.',
+			narrativeBridge: 'From Hawaiʻi, the network pulls back to island areas with different political statuses and enumeration histories.',
+		},
 		{ ...evidenceAssociations.chapter3, frameId: 'hawaiian-petition-1897', showImage: false, cameraComposition: 'island-boundary', rightsStatus: 'text-only-image-uncleared', sourceUrl: 'https://libweb.hawaii.edu/digicoll/annexation/petition.php', label: 'Hui Aloha Aina / petition against annexation', textHeading: '1897 / political resistance', textCredit: 'Hui Aloha Aina petition collection, University of Hawaii at Manoa Library; digital copy courtesy Bishop Museum Archives. NARA identifies 21,269 signatures.', textStatus: 'Scanned petition withheld: reproduction and cultural-rights clearance remain unresolved. The external collection is available for examination.', verifiedClaim: 'The Hui Aloha Aina petition against annexation records Native Hawaiian political opposition in 1897. UHM identifies the petition collection and credits the Bishop Museum Archives copy; NARA describes 21,269 Native Hawaiian signatures. This is political context at the Hawaiian source-art location, not a direct Census edge or a claim that the petition caused a category-year mapping.' },
 		{ ...evidenceAssociations.chapter3, frameId: 'hawaiian-political-context', showImage: true, cameraComposition: 'island-boundary' },
 		{ ...evidenceAssociations.chapter3, frameId: 'hawaiian-letter-1898', showImage: false, cameraComposition: 'island-boundary', rightsStatus: 'text-only-image-uncleared', sourceUrl: 'https://www.archives.gov/education/lessons/hawaii-petition', label: 'Liliuokalani / protest to the House', textHeading: 'December 19, 1898', textCredit: 'NARA, Letter from Liliuokalani to the U.S. House of Representatives protesting U.S. assertion of ownership of Hawaii.', textStatus: 'Attributed institutional description; historical letter scan not embedded pending item-level reproduction review.', verifiedClaim: 'NARA identifies a December 19, 1898 letter from Liliuokalani to the House of Representatives protesting U.S. assertion of ownership of Hawaii. Read beside the petition, this documents distinct forms of political opposition; it does not establish an individual Census response or any graph edge.' },
@@ -166,15 +175,23 @@ for (const frames of Object.values(evidenceFrames)) {
 }
 const scopeIndex = evidenceFrames.chapter3.findIndex(({ frameId }) => frameId === 'island-census-scope');
 const scopeFrame = evidenceFrames.chapter3.splice(scopeIndex, 1)[0];
-evidenceFrames.chapter3.unshift(scopeFrame);
-for (const frame of evidenceFrames.chapter3.slice(1)) {
+evidenceFrames.chapter3.splice(1, 0, scopeFrame);
+const portraitIndex = evidenceFrames.chapter3.findIndex(({ frameId }) => frameId === 'hawaiian-political-context');
+const portraitFrame = evidenceFrames.chapter3.splice(portraitIndex, 1)[0];
+evidenceFrames.chapter3.splice(2, 0, portraitFrame);
+const protestLetter = evidenceFrames.chapter3.find(({ frameId }) => frameId === 'hawaiian-letter-1898')!;
+protestLetter.textStatus = 'Attributed summary of the letter.';
+protestLetter.verifiedClaim = 'Congress approved annexation by joint resolution in July 1898. On December 19, Liliʻuokalani wrote to the U.S. House of Representatives protesting the United States’ claim to the Hawaiian Crown Lands.';
+protestLetter.sourceUrl = 'https://www.archives.gov/legislative/features/hawaii/queen.html';
+protestLetter.additionalSources = [{ label: 'National Archives · 1898 Joint Resolution', url: 'https://www.archives.gov/milestone-documents/joint-resolution-for-annexing-the-hawaiian-islands' }];
+for (const frame of evidenceFrames.chapter3.slice(2)) {
 	frame.perspective = 'collective';
 	frame.narrativeBridge = 'Enumeration describes the reach of an administrative frame. The petition, named sovereign and protest letter bring political agency and resistance into that account. Their contextual association with Hawaiian is not a Census response, a causal claim, or verification of the source-art curve.';
-	if (!frame.showImage) frame.visualBlocked = 'Original petition or letter scan remains blocked pending item-level reproduction review; this attributed text is not a completed archival image.';
 }
 const ryan = evidenceFrames.chapter4.find(({ frameId }) => frameId === 'ryan-graham-1997')!;
 ryan.perspective = 'testimony';
 ryan.narrativeBridge = 'The 1990 instructions require one racial circle. Graham\'s self-description exposes the cost of choosing: the institution\'s reporting unit and the speaker\'s identity do not coincide. His perspective is testimony, not a universal account of multiracial people or an official policy conclusion.';
+evidenceFrames.chapter4.splice(0, 0, evidenceFrames.chapter4.splice(1, 1)[0]);
 evidenceFrames.chapter4.splice(2, 0, {
 	...ryan, frameId: 'mcdougall-civil-rights-1997', label: 'Harold McDougall / civil-rights data',
 	textHeading: 'What the count protects', textBody: undefined,
@@ -197,7 +214,7 @@ const petitionIndex = evidenceFrames.chapter3.indexOf(petition);
 evidenceFrames.chapter3.splice(petitionIndex + 1, 0, {
 	...petition, archivalItemId: 'petitionNaraWomen', frameId: 'hawaiian-womens-petition-1897',
 	label: 'Women\'s Hawaiian Patriotic League / collective opposition',
-	detailLabel: 'Selected NARA page 2 / bilingual petition and names',
+	detailLabel: 'Women’s Hawaiian Patriotic League / selected signature sheet, no. 138',
 	detailCrop: { left: 0, top: 0, width: 1, height: 1, aspect: 1527 / 2500 },
 	verifiedClaim: 'The English text on this selected page identifies the Women\'s Hawaiian Patriotic League and states opposition to annexation. The rows preserve handwritten names and ages. The document supplies evidence of organized political action beyond administrative classification, not evidence of signatories\' Census responses.',
 });

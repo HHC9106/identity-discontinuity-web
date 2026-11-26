@@ -40,7 +40,7 @@ try {
 	assert(firstOrigin.showImage && secondOrigin.showImage);
 	assert.notDeepEqual(evidenceCameraBox(layout, firstOrigin), evidenceCameraBox(layout, secondOrigin));
 	for (const frames of Object.values(evidenceFrames)) {
-		assert.equal(frames[0].perspective, 'institutional');
+		assert(frames.some((frame) => frame.perspective === 'institutional'));
 		assert(frames.some((frame) => frame.perspective !== 'institutional' && frame.narrativeBridge));
 	}
 	const community = evidenceFrames.chapter2.find(({ frameId }) => frameId === 'lange-community-1936');
@@ -55,10 +55,16 @@ try {
 	assert.deepEqual(chapterTwo[0].relatedYearIds, ['year-1930']);
 	assert.deepEqual(chapterTwo[2].relatedYearIds, ['year-1940']);
 	assert.deepEqual(evidenceCameraBox(layout, chapterTwo[0]), evidenceCameraBox(layout, chapterTwo[1]));
-	assert.deepEqual(evidenceCameraBox(layout, chapterTwo[1]), evidenceCameraBox(layout, chapterTwo[2]));
+	const communityBox = evidenceCameraBox(layout, chapterTwo[1]);
+	const absenceBox = evidenceCameraBox(layout, chapterTwo[2]);
+	assert.notDeepEqual(communityBox, absenceBox);
+	assert.deepEqual(communityBox.slice(2), absenceBox.slice(2));
+	assert(absenceBox[0] > communityBox[0]);
 	assert.notDeepEqual(evidenceCameraBox(layout, chapterTwo[2]), evidenceCameraBox(layout, chapterTwo[3]));
 	const petition = evidenceFrames.chapter3.find(({ frameId }) => frameId === 'hawaiian-petition-1897');
 	assert(petition.showImage && petition.rightsStatus === 'public-domain-marked');
+	assert.equal(evidenceFrames.chapter3[0].frameId, 'hawaii-federal-census-1900');
+	assert.equal(evidenceFrames.chapter4[0].frameId, 'ryan-graham-1997');
 	const chapterOne = evidenceFrames.chapter1;
 	assert.deepEqual(chapterOne.map(({ frameId }) => frameId), [
 		'1930-color', '1930-enumerator-rules', '1930-birthplace', 'wong-kim-ark-return', 'wong-kim-ark-decision',
