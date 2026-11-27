@@ -245,7 +245,7 @@
 	const futureRevealMs = (imaginedCategoryCount - 1) * imaginedBranchStaggerMs + imaginedBranchDrawMs;
 	const imaginedCategories = Array.from({ length: imaginedCategoryCount }, (_, index) => index);
 	const diffuseGlowWidths = [8, 7, 6, 5, 4, 3, 2];
-	const chapterOneGlowWidths = [4, 2.75, 1.75];
+	const chapterOneGlowWidths = [6, 4, 2.5];
 	const edgeById = new Map(edges.map((edge) => [edge.id, edge]));
 	let pointerPreview: Target | undefined;
 	let touchEdge: Target | undefined;
@@ -482,7 +482,7 @@
 				{#if diffuseHaloEligible && !(chapter === 'chapter1' && exhibitSupplement)}
 					{#each (chapter === 'chapter1' && diffuse ? chapterOneGlowWidths : diffuseGlowWidths) as glowWidth, glowIndex (`${edge.id}-${glowWidth}`)}
 						{@const layerAlpha = (20 + (8 - glowWidth) * 10) / 255}
-						{@const layerOpacity = haloOpacity * layerAlpha * (diffuse && chapter === 'chapter1' ? (glowIndex === 0 ? 0.58 : 1.12) : 1)}
+						{@const layerOpacity = haloOpacity * layerAlpha * (diffuse && chapter === 'chapter1' ? (glowIndex === 0 ? 1.11 : 1.45) : 1)}
 						<line class="edge-halo" class:chapter-one-decay={chapterOneGrowing && diffuse} class:chapter1-layered-halo={diffuse && chapter === 'chapter1'} class:chapter1-halo-receding={chapterOneHaloReceding} data-reveal-role={role} data-chapter1-halo={diffuse ? 'active' : chapterOneHaloReceding ? 'receding' : 'inactive'} data-glow-width={glowWidth} style={chapterOneHaloReceding ? `--halo-opacity:${layerOpacity};--chapter-memory:${narrativeMotion.memory}ms` : chapterOneGrowing && diffuse ? `${lineTiming};--line-decay:1250ms;--line-peak:${Math.min(1, layerOpacity * 1.1)};--line-rest:${layerOpacity}` : undefined} x1={start.x} y1={start.y} x2={end.x} y2={end.y} stroke={diffuseGradient && chapterOneEffectActive ? color : visual.diffuse} stroke-width={glowWidth * visual.diffuseHaloWidth / 8 * (chapter === 'chapter1' ? 0.9 : 1)} filter={glowIndex === 0 && !(chapter === 'chapter1' && diffuse) ? 'url(#diffuse-halo)' : undefined} opacity={layerOpacity} clip-path={growing ? `url(#chapter-growth-${edge.id})` : undefined} aria-hidden="true" />
 					{/each}
 				{/if}

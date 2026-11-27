@@ -7,7 +7,7 @@
 	export let onAssetError: () => void;
 	// Fixed positions from the approved composition pair, in graph world units.
 	const portrait = { id: 'portrait', href: portraitUrl, x: 600, y: 440, width: 239, height: 270, label: 'Queen Liliʻuokalani portrait with original handwritten inscription' };
-	const classification = { id: 'classification', href: classificationUrl, x: 1008, y: 452, width: 218, height: 154, label: '1930 Census schedule, Color or race, shown with adjacent fields' };
+	const classification = { id: 'classification', href: classificationUrl, x: 1023, y: 462.5, width: 188, height: 133, label: '1930 Census schedule, Color or race, shown with adjacent fields' };
 	const street = { id: 'street', href: streetUrl, x: 1030, y: 490, width: 335, height: 214, label: 'Dorothea Lange’s 1936 photograph of the Mexican quarter in Los Angeles' };
 	const instructions = { id: 'instructions', href: instructionsUrl, x: 628, y: 661, width: 382, height: 36, label: '2000 Census instruction, Mark one or more races' };
 	const details = [portrait, classification, street, instructions];
