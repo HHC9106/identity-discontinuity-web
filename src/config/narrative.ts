@@ -78,7 +78,7 @@ export const chapterCopy: Record<Exclude<Chapter, 'opening'>, ChapterEditorial> 
 	chapter1: {
 		number: '01',
 		title: 'Nationality vs Color',
-		line: 'Why did different ideas of identity share one racial question?',
+		line: 'Why are the Asian categories based on countries, while black and mixed-black categories are based on the one-drop rule?',
 		evidence: 'In 1930, enumerators were told to stop using “Mulatto.” A person of mixed Black and White lineage was to be recorded as Black, while “Mexican” appeared as a race for the first and only time.',
 		question: 'The art places diffuse color relationships beside crisp national-origin lines. This is a situated comparison, not one rule applied uniformly across every era.',
 		archiveLabel: 'TEXT TRANSCRIPTION · 1930 CENSUS',
@@ -89,7 +89,7 @@ export const chapterCopy: Record<Exclude<Chapter, 'opening'>, ChapterEditorial> 
 	chapter2: {
 		number: '02',
 		title: 'Origin vs Descent',
-		line: 'When does origin become race, ethnicity, or something else?',
+		line: 'Why do invisible borders determine identity? Is it possible to disentangle culture and heritage from ethnicity and race?',
 		evidence: 'In 1970, a separate Spanish-origin/descent question went to a five-percent sample. In 1980, the question was asked of all respondents. These administrative changes do not describe how people themselves understood identity.',
 		question: 'The color shuffle follows the 2024 animation; category–year endpoints remain fixed. Race and Hispanic origin are not treated here as a single question.',
 		archiveLabel: 'QUESTION WORDING · 1970 / 1980',
@@ -114,7 +114,7 @@ export const chapterCopy: Record<Exclude<Chapter, 'opening'>, ChapterEditorial> 
 	chapter4: {
 		number: '04',
 		title: 'Undefined',
-		line: 'What happens when identity exceeds the available categories?',
+		line: 'What is identity when it is defined by a box built of absence?',
 		evidence: 'In 2000, Hispanic/Spanish/Latino origin and race remained separate questionnaire items. For the first time, respondents could select more than one race.',
 		question: 'The form changed; no questionnaire can exhaust lived identity. Historical “Other” and mixed labels remain distinct from the imagined branching beyond 2020. The future branches are speculative.',
 		archiveLabel: 'QUESTIONNAIRE STRUCTURE · 2000',
@@ -123,6 +123,10 @@ export const chapterCopy: Record<Exclude<Chapter, 'opening'>, ChapterEditorial> 
 		sources: [{ label: 'U.S. Census Bureau · 2000 questionnaires', url: 'https://www.census.gov/programs-surveys/decennial-census/technical-documentation/questionnaires.2000_Census.html' }],
 	},
 };
+
+export const finalReading = { minimumMs: 30000, idleMs: 8000 };
+export const endingMotion = { branchStaggerMs: 64, branchDrawMs: 1900, fadeStartMs: 8150, fadeMs: 1400 };
+export const closingLine = 'The census can count us. Who gets to name us?';
 
 export const processCopy = {
 	title: 'From projection to network',
@@ -136,8 +140,10 @@ export const processCopy = {
 
 export const chapterOneEmphasis = {
 	archiveEdgeId: 'edge-chinese-year-1930',
-	archiveCameraMs: 1500,
-	archiveSettleMs: 1200,
+	archiveCameraMs: 2500,
+	archiveCategoryApproachMs: 760,
+	archiveCategoryHoldMs: 900,
+	archiveSettleMs: 1050,
 	archiveContextOpacity: 0.13,
 	archiveRedCoreOpacity: 0.36,
 	archiveRedHaloOpacity: 0.46,

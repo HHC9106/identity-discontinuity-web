@@ -72,7 +72,12 @@ try {
 	const selectedLine = 'edge-chinese-year-1930';
 	const archiveBox = evidenceCameraBox(layout, chapterOne[0], selectedLine);
 	assert.notDeepEqual(archiveBox, evidenceCameraBox(layout));
-	for (const frame of chapterOne) assert.deepEqual(evidenceCameraBox(layout, frame, selectedLine), archiveBox);
+	for (const frame of [chapterOne[0], ...chapterOne.slice(2)]) assert.deepEqual(evidenceCameraBox(layout, frame, selectedLine), archiveBox);
+	assert.notDeepEqual(evidenceCameraBox(layout, chapterOne[1]), archiveBox);
+	assert.equal(chapterOne[1].associationType, 'contextual');
+	assert.deepEqual(chapterOne[1].relatedCategoryIds, ['mixed-black']);
+	assert.equal(evidenceFrames.chapter4.length, 3);
+	assert.equal(evidenceFrames.chapter4.at(-1).frameId, '2000-multiple-races');
 	for (const frame of chapterOne.slice(3)) {
 		assert.equal(frame.associationType, 'contextual');
 		assert.deepEqual(frame.relatedYearIds, []);

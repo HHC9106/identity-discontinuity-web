@@ -41,6 +41,13 @@ export function chapterTwoLineCamera(layout: ReturnType<typeof createNetworkLayo
 export function evidenceCameraBox(layout: ReturnType<typeof createNetworkLayout>, frame?: EvidenceFrame, edgeId?: string): CameraBox {
 	const { width, height } = layout.stage;
 	if (!frame) return [0, 0, width, height];
+	if (frame.frameId === '1930-enumerator-rules') {
+		const category = layout.categoryPoints['mixed-black'];
+		const year = layout.yearPoints['year-1920'];
+		const cameraWidth = width * 0.84;
+		const cameraHeight = height * 0.84;
+		return [category.x - cameraWidth * 0.44, (category.y + year.y) / 2 - cameraHeight * 0.52, cameraWidth, cameraHeight];
+	}
 	const lineTarget = edgeId && chapterOneLineCamera(layout, edgeId, 0.85);
 	if (lineTarget) return lineTarget;
 	if (frame.chapterTwoShot === 'race' || frame.chapterTwoShot === 'community' || frame.chapterTwoShot === 'absence') {

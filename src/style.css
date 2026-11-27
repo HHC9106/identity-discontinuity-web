@@ -161,7 +161,8 @@ main, .topbar { width: min(1480px, 100% - 96px); margin-inline: auto; }
 .chapter-two-edge-glow { animation: chapter-two-glow var(--pulse-duration) var(--pulse-start) ease-in-out both; }
 @keyframes chapter-two-pulse {
 	0%, 100% { stroke: var(--rest-color); }
-	35% { stroke: var(--pulse-color); }
+	24%, 61% { stroke: var(--pulse-color); }
+	43% { stroke: var(--rest-color); }
 }
 @keyframes chapter-two-glow {
 	0%, 100% { opacity: 0; }
@@ -171,10 +172,8 @@ main, .topbar { width: min(1480px, 100% - 96px); margin-inline: auto; }
 .data-edge.chapter-two-disappearing { animation: chapter-two-disappearance var(--absence-decay) var(--absence-camera) linear both; }
 @keyframes chapter-two-disappearance {
 	0% { opacity: 1; }
-	18% { opacity: .42; }
-	30% { opacity: .72; }
-	52% { opacity: .23; }
-	66% { opacity: .36; }
+	18% { opacity: 1; }
+	60% { opacity: .45; }
 	100% { opacity: 0; }
 }
 
@@ -462,3 +461,8 @@ main.artwork-viewport:has(.combined-opening) { width: 100vw; height: 100dvh; }
 	.territorial-anchor-label[data-island-label="American Samoa"] { translate: -8px 28px; text-anchor: end; }
 	.territorial-anchor-label[data-island-label="Other Pacific"] { translate: 10px 26px; text-anchor: start; }
 }
+
+.island-intro :is(.edge-layer, .category-layer, .year-layer) { visibility: hidden; }
+.hawaii-reading .territorial-arc:not(.evidence-island-context) { opacity: .18; }
+.hawaii-reading .territorial-arc.evidence-island-context { opacity: .92; }
+.preview-edge { filter: brightness(1.28); }

@@ -1,0 +1,56 @@
+name: Publish 5218 review at /test/
+
+on:
+  push:
+    branches: [test/creator-review-5218]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: github-pages-test-preview
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout public baseline
+        uses: actions/checkout@v6
+        with:
+          ref: develop-framework
+          path: site
+      - name: Checkout review candidate
+        uses: actions/checkout@v6
+        with:
+          ref: test/creator-review-5218
+          path: candidate
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: candidate/.nvmrc
+          cache: npm
+          cache-dependency-path: candidate/package-lock.json
+      - name: Build unchanged public root
+        working-directory: site
+        run: npm ci --include=optional && npm run check && npm run build
+      - name: Build candidate in /test/
+        working-directory: candidate
+        run: npm ci --include=optional && npm run check && npm run build -- --base=/identity-discontinuity-web/test/
+      - name: Add test build beside public root
+        run: mkdir -p site/dist/test && cp -R candidate/dist/. site/dist/test/
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: site/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: https://hhc9106.github.io/identity-discontinuity-web/test/
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
