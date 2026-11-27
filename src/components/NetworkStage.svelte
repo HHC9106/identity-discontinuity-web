@@ -15,8 +15,16 @@
 	import { motion, visual } from '../config/phase1';
 	import { chapterOneEmphasis, chapterTwoMotion, narrativeMotion, narrativeVisual, revealRole, type Chapter } from '../config/narrative';
 	import type { EvidenceAssociation } from '../data/evidenceAssociations';
-	import type { EvidenceFrame } from '../data/evidenceFrames';
+	import { mexican1930Context, type EvidenceFrame } from '../data/evidenceFrames';
 	import { chapterOneLineCamera, chapterTwoLineCamera, evidenceCameraBox, islandOpeningCamera, type CameraBox } from '../networkCamera';
+
+	// Whole source edges assigned once for the Opening. These crossings avoid the portrait's
+	// face and inscription, the 1930 heading, and the 2000 question.
+	const openingForegroundEdges = new Set([
+		'edge-chinese-year-1900',
+		'edge-samoan-year-1980',
+		'edge-indian-year-1890',
+	]);
 
 	type EffectMode = 'network' | 'chapter1';
 	type Target = { kind: 'category' | 'edge'; id: string };
@@ -34,6 +42,7 @@
 	export let ending = false;
 	export let openingActive = false;
 	export let openingCameraActive = false;
+	export let onOpeningHold: () => void = () => {};
 	export let onOpeningSettled: () => void = () => {};
 	export let onOpeningAssetError: () => void = () => {};
 	let openingViewport: CameraBox | undefined;
@@ -46,6 +55,7 @@
 
 	function runOpeningCamera(element: SVGSVGElement) {
 		const started = performance.now();
+		let holding = false;
 		function update(now: number) {
 			const { width, height } = element.getBoundingClientRect();
 			const ratio = width / height || 16 / 9;
@@ -58,6 +68,10 @@
 			const progress = Math.min(1, Math.max(0, (elapsed - openingCamera.pullbackStartMs) / (openingCamera.pullbackEndMs - openingCamera.pullbackStartMs)));
 			const eased = progress * progress * (3 - 2 * progress);
 			openingViewport = start.map((value, index) => value + (end[index] - value) * eased) as CameraBox;
+			if (progress === 1 && !holding) {
+				holding = true;
+				onOpeningHold();
+			}
 			if (elapsed < openingCamera.finishMs) openingRequest = requestAnimationFrame(update);
 			else onOpeningSettled();
 		}
@@ -68,7 +82,9 @@
 	export let evidenceLocated = false;
 	export let evidenceExamining = false;
 	export let evidenceTrace = false;
-	export let onEvidenceOpen: (referenceId?: string) => void = () => {};
+	export let hideFocusPanel = false;
+	export let edgeEvidenceFrames: readonly EvidenceFrame[] = [];
+	export let onEvidenceOpen: (referenceId?: string, edgeId?: string) => void = () => {};
 	export let cameraFrame: EvidenceFrame | undefined = undefined;
 	export let cameraEdgeId: string | undefined = undefined;
 	export let islandShot: 'origins' | 'incoming' | 'network' | undefined = undefined;
@@ -178,16 +194,16 @@
 			islandArrivalByEdgeId.set(edgeId, territorialArcTimings[index].arrival);
 		}
 	});
-	const speculativeCategoryIds = ['other', 'mixed-black', 'other-spanish-hispanic-or-latino', 'other-api'];
 	const imaginedCategoryCount = 64;
 	const imaginedBranchStaggerMs = 48;
 	const imaginedBranchDrawMs = 1450;
 	const futureRevealMs = (imaginedCategoryCount - 1) * imaginedBranchStaggerMs + imaginedBranchDrawMs;
 	const imaginedCategories = Array.from({ length: imaginedCategoryCount }, (_, index) => index);
 	const diffuseGlowWidths = [8, 7, 6, 5, 4, 3, 2];
-	const chapterOneGlowWidths = [8, 5, 2];
+	const chapterOneGlowWidths = [6, 4, 2];
 	const edgeById = new Map(edges.map((edge) => [edge.id, edge]));
 	let pointerPreview: Target | undefined;
+	let touchEdge: Target | undefined;
 	let keyboardPreview: Target | undefined;
 	let svg: SVGSVGElement;
 	let selectedCategoryId = '';
@@ -201,9 +217,10 @@
 	$: activeEdges = edges;
 	$: activeCategories = categories;
 	$: activeYears = years;
+	$: originReading = chapter === 'chapter2' && (cameraFrame?.chapterTwoShot === 'sample' || cameraFrame?.chapterTwoShot === 'origin');
 	$: if (selectedEdgeId) selectedCategoryId = '';
 	$: selection = selectedEdgeId ? { kind: 'edge', id: selectedEdgeId } : selectedCategoryId ? { kind: 'category', id: selectedCategoryId } : undefined;
-	$: inspected = cameraEdgeId ? { kind: 'edge' as const, id: cameraEdgeId } : pointerPreview ?? keyboardPreview ?? selection;
+	$: inspected = cameraEdgeId ? { kind: 'edge' as const, id: cameraEdgeId } : selection ?? pointerPreview ?? keyboardPreview;
 	$: inspectedEdge = inspected?.kind === 'edge' ? edgeById.get(inspected.id) : undefined;
 	$: inspectedCategoryId = inspected?.kind === 'category' ? inspected.id : '';
 	$: inspectedCategory = categories.find(({ id }) => id === inspectedCategoryId);
@@ -213,7 +230,13 @@
 	$: inspectedConnectedYears = inspectedCategoryEdges.slice().sort((left, right) => Number(yearById[left.yearId].year) - Number(yearById[right.yearId].year));
 	$: inspectedYearIds = new Set(inspectedEdge ? [inspectedEdge.yearId] : inspectedCategoryEdges.map(({ yearId }) => yearId));
 	$: panelCategory = inspectedEdge ? categoryById[inspectedEdge.categoryId] : inspectedCategory;
-	$: focusHasEvidence = Boolean(evidenceAssociation && (inspectedEdge ? evidenceAssociation.relatedYearIds.includes(inspectedEdge.yearId) || evidenceAssociation.relatedCategoryIds.includes(inspectedEdge.categoryId) : inspectedCategoryId && evidenceAssociation.relatedCategoryIds.includes(inspectedCategoryId)));
+	$: focusedEdgeFrame = inspectedEdge && edgeEvidenceFrames.find((frame) =>
+		(inspectedEdge.id === chapterOneEmphasis.archiveEdgeId && frame.frameId === '1930-color') ||
+		frame.relatedEdgeIds.includes(inspectedEdge.id) ||
+		(frame.relatedYearIds.includes(inspectedEdge.yearId) && frame.relatedCategoryIds.includes(inspectedEdge.categoryId))
+	);
+	$: mexicanContextSelected = focusedEdgeFrame?.frameId === mexican1930Context.frameId;
+	$: focusHasCategoryEvidence = Boolean(inspectedCategoryId && evidenceAssociation?.relatedCategoryIds.includes(inspectedCategoryId));
 	$: if (!activeInteractionEnabled) clear();
 	function chapterRole(emphasis: readonly Chapter[], current: Chapter) {
 		const role = revealRole(emphasis, current);
@@ -225,7 +248,7 @@
 		return (Object.keys(chapterEdges) as Chapter[]).filter((key) => chapterEdges[key].has(edgeId));
 	}
 
-	function targetAt(event: MouseEvent): Target | undefined {
+	function targetAt(event: MouseEvent, retainPreview = false): Target | undefined {
 		if (!activeInteractionEnabled) return;
 		if (!(event.target instanceof Element)) return;
 		const category = event.target.closest<SVGGElement>('[data-category-id]');
@@ -255,13 +278,13 @@
 				nearestId = edge.id;
 			}
 		}
-		if (pointerPreview && previousDistance <= nearestDistance + 0.75 && previousDistance < Infinity) return pointerPreview;
+		if (retainPreview && pointerPreview && previousDistance <= nearestDistance + 0.75 && previousDistance < Infinity) return pointerPreview;
 		return nearestId ? { kind: 'edge', id: nearestId } : undefined;
 	}
 
 	function previewPointer(event: PointerEvent) {
 		if (event.pointerType === 'touch') return;
-		const next = targetAt(event);
+		const next = targetAt(event, true);
 		if (next?.id !== pointerPreview?.id || next?.kind !== pointerPreview?.kind) pointerPreview = next;
 	}
 
@@ -280,7 +303,9 @@
 	}
 
 	function clickEdge(event: MouseEvent, edgeId: string) {
-		const target = event.detail === 0 ? { kind: 'edge' as const, id: edgeId } : targetAt(event);
+		const fromTouch = event instanceof PointerEvent && event.pointerType === 'touch';
+		const target = fromTouch ? touchEdge ?? targetAt(event) : event.detail === 0 ? { kind: 'edge' as const, id: edgeId } : targetAt(event);
+		touchEdge = undefined;
 		if (target?.kind !== 'edge') return;
 		svg.querySelector<SVGLineElement>(`[data-edge-id="${CSS.escape(target.id)}"]`)?.focus({ preventScroll: true });
 		lock(target);
@@ -303,7 +328,7 @@
 
 <svelte:window onkeydowncapture={(event) => { if (event.key === 'Escape' && inspected && !cameraEdgeId) clear(); }} />
 
-{#if !cameraEdgeId}<div class="network-focus-anchor">{@render focusPanel()}</div>{/if}
+{#if !cameraEdgeId && !hideFocusPanel}<div class="network-focus-anchor">{@render focusPanel()}</div>{/if}
 
 <svg
 	bind:this={svg}
@@ -324,7 +349,7 @@
 	role="group"
 	onpointermove={previewPointer}
 	onpointerleave={() => (pointerPreview = undefined)}
-	onpointercancel={() => (pointerPreview = undefined)}
+	onpointercancel={() => { pointerPreview = undefined; touchEdge = undefined; }}
 	aria-label={`2024 source-derived graph plus prior exhibition mappings, historically unverified. ${categories.length} category labels, ${years.length} year markers, ${edges.length} displayed category-year connections.`}
 >
 	<defs>
@@ -351,118 +376,130 @@
 		<text class="axis-caption" x={networkLayout.preset.networkBounds.left * networkLayout.stage.width} y={networkLayout.preset.networkBounds.bottom * networkLayout.stage.height + 23}>CENSUS YEAR LABELS</text>
 	{/if}
 
-	{#key chapterVisualKey}
-	<g class="edge-layer">
+	{#snippet edgeLayer(foreground: boolean)}
+	<g class="edge-layer" data-opening-plane={openingCameraActive ? (foreground ? 'front' : 'back') : undefined}>
 		{#each activeEdges as edge, edgeIndex (edge.id)}
-			{@const category = categoryById[edge.categoryId]}
-			{@const year = yearById[edge.yearId]}
-			{@const start = networkLayout.categoryPoints[edge.categoryId]}
-			{@const end = networkLayout.yearPoints[edge.yearId]}
-			{@const categoryFocusEdge = inspectedCategoryId === edge.categoryId}
-			{@const lineFocusEdge = inspectedEdge?.id === edge.id}
-			{@const exhibitSupplement = edge.provenance === 'prior physical exhibition mapping'}
-			{@const emphasis = rolesForEdge(edge.id)}
-			{@const role = chapter && chapter !== 'opening' ? chapterRole(emphasis, chapter) : undefined}
-			{@const edgeEnabled = activeInteractionEnabled && (!role || role === 'current')}
-			{@const chapterOneIsVisible = openingActive || effectMode === 'chapter1' || chapter && chapter !== 'opening' && emphasis.includes('chapter1') && role !== 'unrevealed'}
-			{@const chapter1SourceEdge = chapterOneIsVisible && phase2EdgeIds.has(edge.id)}
-			{@const chapter1ExhibitionBlack = chapterOneIsVisible && exhibitSupplement && edge.categoryId === 'black'}
-			{@const chapter1FocusEdge = chapter1SourceEdge || chapter1ExhibitionBlack}
-			{@const diffuseHaloEligible = Boolean(phase2EdgeIds.has(edge.id) && edge.categoryId === 'mixed-black' || exhibitSupplement && edge.categoryId === 'black')}
-			{@const diffuse = chapterOneEffectActive && Boolean(chapter1SourceEdge && edge.categoryId === 'mixed-black' || chapter1ExhibitionBlack)}
-			{@const crisp = chapterOneEffectActive && chapter1SourceEdge && edge.categoryId !== 'mixed-black'}
-			{@const color = diffuse ? (diffuseGradient ? `url(#diffuse-gradient-${edge.id})` : visual.diffuse) : crisp ? visual.crisp : category.color}
-			{@const baseOpacity = role ? narrativeVisual[role] : effectMode === 'chapter1' ? (chapter1FocusEdge ? (diffuse ? visual.diffuseOpacity : visual.crispOpacity) : visual.chapter1ContextOpacity) : exhibitSupplement ? (edge.categoryId === 'black' ? 0.20 : 0.34) : visual.neutralOpacity}
-			{@const edgeOpacity = cameraEdgeId ? (lineFocusEdge ? 1 : baseOpacity * chapterOneEmphasis.archiveContextOpacity) : edgeEnabled && (categoryFocusEdge || lineFocusEdge) ? 1 : inspectedEdge ? baseOpacity * 0.72 : inspectedCategoryId ? Math.min(baseOpacity, visual.categoryFocusContextOpacity) : baseOpacity}
-			{@const evidenceRelevant = Boolean(evidenceAssociation?.relatedYearIds.includes(edge.yearId) || evidenceAssociation?.relatedCategoryIds.includes(edge.categoryId))}
-			{@const activeHaloOpacity = (role ? narrativeVisual.currentHalo * visual.diffuseHaloOpacity * baseOpacity / narrativeVisual.current : visual.diffuseHaloOpacity) * (cameraEdgeId ? chapterOneEmphasis.archiveContextOpacity : inspected && !categoryFocusEdge && !lineFocusEdge ? 0.48 : 1)}
-			{@const haloOpacity = diffuse || chapterOneHaloReceding ? activeHaloOpacity : 0}
-			{@const chapter3LineDelay = islandArrivalByEdgeId.get(edge.id)}
-			{@const chapter3Growing = chapter === 'chapter3' && activeChapterEntering && !reducedMotion && chapter3LineDelay !== undefined}
-			{@const chapterTwoShot = chapter === 'chapter2' ? cameraFrame?.chapterTwoShot : undefined}
-			{@const chapterTwoDisappearing = chapterTwoShot === 'absence' && edge.id === 'edge-mexican-year-1930'}
-			{@const chapterTwoContextLine = chapterTwoShot === 'community' && edge.id === 'edge-mexican-year-1930'}
-			{@const chapterTwoFocus = chapterTwoShot === 'race' ? edge.id === 'edge-mexican-year-1930' :
-				chapterTwoShot === 'sample' ? edge.id === 'edge-mexican-year-1970' :
-				chapterTwoShot === 'origin' ? edge.id === 'edge-mexican-mexican-american-chicano-year-1980' || edge.id === 'edge-mexican-year-1970' : false}
-			{@const chapterTwoGrowing = !reducedMotion && activeChapterEntering && chapter === 'chapter2' && role === 'current'}
-			{@const chapterOneGrowing = !reducedMotion && activeChapterEntering && chapter === 'chapter1' && role === 'current'}
-			{@const timingSeed = (category.order * 29 + year.order * 17) % 101}
-			{@const chapterTwoCategoryOrigin = chapterTwoGrowing && edge.id === 'edge-mexican-year-1930'}
-			{@const chapterTwoLineDelay = chapterTwoCategoryOrigin ? chapterTwoMotion.lineLeadMs : chapterTwoMotion.lineLeadMs + year.order * chapterTwoMotion.yearStepMs + timingSeed * 3}
-			{@const chapterTwoDrawMs = 480 + timingSeed * 3}
-			{@const pulseStart = chapterTwoMotion.lineGrowthEndMs + timingSeed * 2}
-			{@const pulseEnd = chapterTwoMotion.flickerSettleMs - (timingSeed % 19) * 14}
-			{@const lineTiming = chapterOneGrowing ? `--line-delay:${chapterOneEmphasis.lineLeadMs + year.order * chapterOneEmphasis.yearStepMs + timingSeed * 3}ms;--line-draw:${510 + timingSeed * 3}ms;--line-decay:${460 + timingSeed * 4}ms` : chapterTwoGrowing ? `--line-delay:${chapterTwoLineDelay}ms;--line-draw:${chapterTwoDrawMs}ms;--line-decay:${430 + timingSeed * 4}ms` : undefined}
-			{@const pulseColor = categoryById[phase3CategoryIds[(phase3CategoryIds.indexOf(edge.categoryId) + 1 + timingSeed % Math.max(1, phase3CategoryIds.length - 1)) % phase3CategoryIds.length]]?.color ?? color}
-			{@const pulseTiming = chapterTwoGrowing ? `--pulse-start:${pulseStart}ms;--pulse-duration:${pulseEnd - pulseStart}ms;--glow-peak:${0.34 + timingSeed / 620};--pulse-color:${pulseColor};--rest-color:${color}` : undefined}
-			{@const growing = !reducedMotion && (openingActive || chapterOneGrowing || chapterTwoGrowing || chapter3Growing)}
-			{#if growing}
-				<clipPath id={`chapter-growth-${edge.id}`} transform={`translate(${chapterOneGrowing || chapterTwoGrowing && !chapterTwoCategoryOrigin ? end.x : start.x} ${chapterOneGrowing || chapterTwoGrowing && !chapterTwoCategoryOrigin ? end.y : start.y}) rotate(${Math.atan2(end.y - start.y, end.x - start.x) * 180 / Math.PI + (chapterOneGrowing || chapterTwoGrowing && !chapterTwoCategoryOrigin ? 180 : 0)})`}>
-					<rect class={openingActive ? 'opening-edge-growth' : 'chapter-growth'} data-opening-edge-id={openingActive ? edge.id : undefined} data-growth-origin={chapter3Growing ? 'category' : chapterTwoGrowing ? chapterTwoCategoryOrigin ? 'category' : 'year' : undefined} style={openingCameraActive ? openingLineTiming(edgeIndex, edges.length) : openingActive ? `--opening-edge-delay:${edgeIndex * motion.openingEdgeStaggerMs}ms;--opening-edge-duration:${motion.openingEdgeDurationMs}ms` : chapter3Growing ? `--line-delay:${chapter3LineDelay}ms;--line-draw:${narrativeMotion.territorialCategoryLineReveal}ms` : lineTiming} x="-28" y="-28" width={Math.hypot(end.x - start.x, end.y - start.y) + 56} height="56" />
-				</clipPath>
-			{/if}
-			{#if diffuseHaloEligible}
-				{#each (chapter === 'chapter1' && diffuse ? chapterOneGlowWidths : diffuseGlowWidths) as glowWidth, glowIndex (`${edge.id}-${glowWidth}`)}
-					{@const layerAlpha = (20 + (8 - glowWidth) * 10) / 255}
-					{@const layerOpacity = haloOpacity * layerAlpha * (diffuse && chapter === 'chapter1' ? (glowIndex === 0 ? 0.9 : 1.6) : 1)}
-					<line class="edge-halo" class:chapter-one-decay={chapterOneGrowing && diffuse} class:chapter1-layered-halo={diffuse && chapter === 'chapter1'} class:chapter1-halo-receding={chapterOneHaloReceding} data-reveal-role={role} data-chapter1-halo={diffuse ? 'active' : chapterOneHaloReceding ? 'receding' : 'inactive'} data-glow-width={glowWidth} style={chapterOneHaloReceding ? `--halo-opacity:${layerOpacity};--chapter-memory:${narrativeMotion.memory}ms` : chapterOneGrowing && diffuse ? `${lineTiming};--line-peak:${Math.min(1, layerOpacity * 1.8)};--line-rest:${layerOpacity}` : undefined} x1={start.x} y1={start.y} x2={end.x} y2={end.y} stroke={diffuseGradient && chapterOneEffectActive ? color : visual.diffuse} stroke-width={glowWidth * visual.diffuseHaloWidth / 8 * (chapter === 'chapter1' ? 1.13 : 1)} filter={glowIndex === 0 && !(chapter === 'chapter1' && diffuse) ? 'url(#diffuse-halo)' : undefined} opacity={layerOpacity} clip-path={growing ? `url(#chapter-growth-${edge.id})` : undefined} aria-hidden="true" />
-				{/each}
-			{/if}
-			<g class:active-line-glow={chapter === 'chapter2' ? chapterTwoShot ? chapterTwoFocus || chapterTwoContextLine : role === 'current' : (chapter === 'chapter3' || chapter === 'chapter4') && role === 'current' && !evidenceExamining} color={color}>
-				{#if chapterTwoGrowing}
-					<line class="chapter-two-edge-glow" style={pulseTiming}
-						x1={start.x} y1={start.y} x2={end.x} y2={end.y} stroke={color}
-						clip-path={`url(#chapter-growth-${edge.id})`} aria-hidden="true" />
+			{#if foreground === (openingCameraActive && openingForegroundEdges.has(edge.id))}
+				{@const category = categoryById[edge.categoryId]}
+				{@const year = yearById[edge.yearId]}
+				{@const start = networkLayout.categoryPoints[edge.categoryId]}
+				{@const end = networkLayout.yearPoints[edge.yearId]}
+				{@const categoryFocusEdge = inspectedCategoryId === edge.categoryId}
+				{@const lineFocusEdge = inspectedEdge?.id === edge.id}
+				{@const exhibitSupplement = edge.provenance === 'prior physical exhibition mapping'}
+				{@const emphasis = rolesForEdge(edge.id)}
+				{@const role = chapter && chapter !== 'opening' ? chapterRole(emphasis, chapter) : undefined}
+				{@const edgeEnabled = activeInteractionEnabled && (!role || role === 'current')}
+				{@const chapterOneIsVisible = openingActive || effectMode === 'chapter1' || chapter && chapter !== 'opening' && emphasis.includes('chapter1') && role !== 'unrevealed'}
+				{@const chapter1SourceEdge = chapterOneIsVisible && phase2EdgeIds.has(edge.id)}
+				{@const chapter1ExhibitionBlack = chapterOneIsVisible && exhibitSupplement && edge.categoryId === 'black'}
+				{@const chapter1FocusEdge = chapter1SourceEdge || chapter1ExhibitionBlack}
+				{@const diffuseHaloEligible = Boolean(phase2EdgeIds.has(edge.id) && edge.categoryId === 'mixed-black' || exhibitSupplement && edge.categoryId === 'black')}
+				{@const diffuse = chapterOneEffectActive && Boolean(chapter1SourceEdge && edge.categoryId === 'mixed-black' || chapter1ExhibitionBlack)}
+				{@const crisp = chapterOneEffectActive && chapter1SourceEdge && edge.categoryId !== 'mixed-black'}
+				{@const color = diffuse ? (diffuseGradient ? `url(#diffuse-gradient-${edge.id})` : visual.diffuse) : crisp ? visual.crisp : category.color}
+				{@const baseOpacity = role ? narrativeVisual[role] : effectMode === 'chapter1' ? (chapter1FocusEdge ? (diffuse ? visual.diffuseOpacity : visual.crispOpacity) : visual.chapter1ContextOpacity) : exhibitSupplement ? (edge.categoryId === 'black' ? 0.20 : 0.34) : visual.neutralOpacity}
+				{@const edgeOpacity = cameraEdgeId ? (lineFocusEdge ? 1 : baseOpacity * (diffuse ? chapterOneEmphasis.archiveRedCoreOpacity : chapterOneEmphasis.archiveContextOpacity)) : edgeEnabled && (categoryFocusEdge || lineFocusEdge) ? 1 : inspectedEdge ? baseOpacity * 0.72 : inspectedCategoryId ? Math.min(baseOpacity, visual.categoryFocusContextOpacity) : baseOpacity}
+				{@const evidenceRelevant = Boolean(evidenceAssociation?.relatedYearIds.includes(edge.yearId) || evidenceAssociation?.relatedCategoryIds.includes(edge.categoryId))}
+				{@const activeHaloOpacity = (role ? narrativeVisual.currentHalo * visual.diffuseHaloOpacity * baseOpacity / narrativeVisual.current : visual.diffuseHaloOpacity) * (cameraEdgeId ? chapterOneEmphasis.archiveRedHaloOpacity : inspected && !categoryFocusEdge && !lineFocusEdge ? 0.48 : 1)}
+				{@const haloOpacity = diffuse || chapterOneHaloReceding ? activeHaloOpacity : 0}
+				{@const chapter3LineDelay = islandArrivalByEdgeId.get(edge.id)}
+				{@const chapter3Growing = chapter === 'chapter3' && activeChapterEntering && !reducedMotion && chapter3LineDelay !== undefined}
+				{@const chapterTwoShot = chapter === 'chapter2' ? cameraFrame?.chapterTwoShot : undefined}
+				{@const chapterTwoDisappearing = chapterTwoShot === 'absence' && edge.id === 'edge-mexican-year-1930'}
+				{@const chapterTwoContextLine = chapterTwoShot === 'community' && edge.id === 'edge-mexican-year-1930'}
+				{@const chapterTwoFocus = chapterTwoShot === 'race' ? edge.id === 'edge-mexican-year-1930' :
+					chapterTwoShot === 'sample' ? edge.id === 'edge-mexican-year-1970' :
+					chapterTwoShot === 'origin' ? edge.id === 'edge-mexican-mexican-american-chicano-year-1980' || edge.id === 'edge-mexican-year-1970' : false}
+				{@const chapterTwoGrowing = !reducedMotion && activeChapterEntering && chapter === 'chapter2' && role === 'current'}
+				{@const chapterOneGrowing = !reducedMotion && activeChapterEntering && chapter === 'chapter1' && role === 'current'}
+				{@const timingSeed = (category.order * 29 + year.order * 17) % 101}
+				{@const chapterTwoCategoryOrigin = chapterTwoGrowing && edge.id === 'edge-mexican-year-1930'}
+				{@const chapterTwoLineDelay = chapterTwoCategoryOrigin ? chapterTwoMotion.lineLeadMs : chapterTwoMotion.lineLeadMs + year.order * chapterTwoMotion.yearStepMs + timingSeed * 3}
+				{@const chapterTwoDrawMs = 480 + timingSeed * 3}
+				{@const pulseStart = chapterTwoMotion.lineGrowthEndMs + timingSeed * 2}
+				{@const pulseEnd = chapterTwoMotion.flickerSettleMs - (timingSeed % 19) * 14}
+				{@const lineTiming = chapterOneGrowing ? `--line-delay:${chapterOneEmphasis.lineLeadMs + year.order * chapterOneEmphasis.yearStepMs + timingSeed * 3}ms;--line-draw:${510 + timingSeed * 3}ms;--line-decay:${460 + timingSeed * 4}ms` : chapterTwoGrowing ? `--line-delay:${chapterTwoLineDelay}ms;--line-draw:${chapterTwoDrawMs}ms;--line-decay:${430 + timingSeed * 4}ms` : undefined}
+				{@const pulseColor = categoryById[phase3CategoryIds[(phase3CategoryIds.indexOf(edge.categoryId) + 1 + timingSeed % Math.max(1, phase3CategoryIds.length - 1)) % phase3CategoryIds.length]]?.color ?? color}
+				{@const pulseTiming = chapterTwoGrowing ? `--pulse-start:${pulseStart}ms;--pulse-duration:${pulseEnd - pulseStart}ms;--glow-peak:${0.34 + timingSeed / 620};--pulse-color:${pulseColor};--rest-color:${color}` : undefined}
+				{@const growing = !reducedMotion && (openingActive || chapterOneGrowing || chapterTwoGrowing || chapter3Growing)}
+				{#if growing}
+					<clipPath id={`chapter-growth-${edge.id}`} transform={`translate(${chapterOneGrowing || chapterTwoGrowing && !chapterTwoCategoryOrigin ? end.x : start.x} ${chapterOneGrowing || chapterTwoGrowing && !chapterTwoCategoryOrigin ? end.y : start.y}) rotate(${Math.atan2(end.y - start.y, end.x - start.x) * 180 / Math.PI + (chapterOneGrowing || chapterTwoGrowing && !chapterTwoCategoryOrigin ? 180 : 0)})`}>
+						<rect class={openingActive ? 'opening-edge-growth' : 'chapter-growth'} data-opening-edge-id={openingActive ? edge.id : undefined} data-growth-origin={chapter3Growing ? 'category' : chapterTwoGrowing ? chapterTwoCategoryOrigin ? 'category' : 'year' : undefined} style={openingCameraActive ? openingLineTiming(edgeIndex, edges.length) : openingActive ? `--opening-edge-delay:${edgeIndex * motion.openingEdgeStaggerMs}ms;--opening-edge-duration:${motion.openingEdgeDurationMs}ms` : chapter3Growing ? `--line-delay:${chapter3LineDelay}ms;--line-draw:${narrativeMotion.territorialCategoryLineReveal}ms` : lineTiming} x="-28" y="-28" width={Math.hypot(end.x - start.x, end.y - start.y) + 56} height="56" />
+					</clipPath>
 				{/if}
+				{#if diffuseHaloEligible}
+					{#each (chapter === 'chapter1' && diffuse ? chapterOneGlowWidths : diffuseGlowWidths) as glowWidth, glowIndex (`${edge.id}-${glowWidth}`)}
+						{@const layerAlpha = (20 + (8 - glowWidth) * 10) / 255}
+						{@const layerOpacity = haloOpacity * layerAlpha * (diffuse && chapter === 'chapter1' ? (glowIndex === 0 ? 0.58 : 1.12) : 1)}
+						<line class="edge-halo" class:chapter-one-decay={chapterOneGrowing && diffuse} class:chapter1-layered-halo={diffuse && chapter === 'chapter1'} class:chapter1-halo-receding={chapterOneHaloReceding} data-reveal-role={role} data-chapter1-halo={diffuse ? 'active' : chapterOneHaloReceding ? 'receding' : 'inactive'} data-glow-width={glowWidth} style={chapterOneHaloReceding ? `--halo-opacity:${layerOpacity};--chapter-memory:${narrativeMotion.memory}ms` : chapterOneGrowing && diffuse ? `${lineTiming};--line-decay:1250ms;--line-peak:${Math.min(1, layerOpacity * 1.25)};--line-rest:${layerOpacity}` : undefined} x1={start.x} y1={start.y} x2={end.x} y2={end.y} stroke={diffuseGradient && chapterOneEffectActive ? color : visual.diffuse} stroke-width={glowWidth * visual.diffuseHaloWidth / 8 * (chapter === 'chapter1' ? 0.9 : 1)} filter={glowIndex === 0 && !(chapter === 'chapter1' && diffuse) ? 'url(#diffuse-halo)' : undefined} opacity={layerOpacity} clip-path={growing ? `url(#chapter-growth-${edge.id})` : undefined} aria-hidden="true" />
+					{/each}
+				{/if}
+				<g class:active-line-glow={chapter === 'chapter2' ? chapterTwoShot ? chapterTwoFocus || chapterTwoContextLine : role === 'current' : (chapter === 'chapter3' || chapter === 'chapter4') && role === 'current' && !evidenceExamining} color={color}>
+					{#if chapterTwoGrowing}
+						<line class="chapter-two-edge-glow" style={pulseTiming}
+							x1={start.x} y1={start.y} x2={end.x} y2={end.y} stroke={color}
+							clip-path={`url(#chapter-growth-${edge.id})`} aria-hidden="true" />
+					{/if}
+					<line
+						class="data-edge"
+						class:chapter-one-decay={chapterOneGrowing || chapterTwoGrowing}
+						class:chapter-two-spotlight={Boolean(chapterTwoShot)}
+						class:chapter-two-pulse={chapterTwoGrowing}
+						class:chapter-two-disappearing={chapterTwoDisappearing && !reducedMotion}
+						data-chapter-two-focus={chapterTwoFocus ? chapterTwoShot : undefined}
+						data-source-edge-id={edge.id}
+						data-evidence-location={evidenceLocated && evidenceRelevant ? 'existing-adjacency-not-verification' : undefined}
+						data-reveal-role={role}
+						class:line-focus-edge={lineFocusEdge}
+						class:diffuse-edge={diffuse}
+						class:chapter-one-red-core={diffuse && chapter === 'chapter1'}
+						class:crisp-edge={crisp}
+						class:category-focus-edge={categoryFocusEdge}
+						class:exhibition-edge={exhibitSupplement}
+						style={chapterTwoDisappearing ? `--absence-camera:${chapterTwoAbsenceCameraDelay}ms;--absence-decay:${chapterTwoMotion.absenceDecayMs}ms` :
+							lineTiming ? `${lineTiming};--line-peak:${chapterOneGrowing && diffuse ? .88 : 1};--line-rest:${chapterTwoGrowing || diffuse ? baseOpacity : baseOpacity * (0.64 + timingSeed / 550)}${pulseTiming ? `;${pulseTiming}` : ''}` : undefined}
+						x1={start.x}
+						y1={start.y}
+						x2={end.x}
+						y2={end.y}
+						stroke={color}
+						stroke-width={lineFocusEdge || categoryFocusEdge || chapterTwoFocus || chapterTwoDisappearing || chapterTwoContextLine ? visual.selectedLineWidth : diffuse && chapter === 'chapter1' ? chapterOneEmphasis.redCoreWidth : role === 'current' && chapter !== 'chapter1' ? 1.17 : visual.dataLineWidth}
+						opacity={chapterTwoShot ? (chapterTwoFocus ? 1 : chapterTwoDisappearing ? 0 : chapterTwoContextLine ? 0.68 : chapterTwoShot === 'absence' ? role === 'current' ? baseOpacity * 0.28 : Math.max(baseOpacity * 0.5, 0.045) : baseOpacity * 0.12) : cameraEdgeId ? edgeOpacity : evidenceExamining && evidenceRelevant ? Math.max(edgeOpacity, baseOpacity) : evidenceExamining && !chapter1FocusEdge ? edgeOpacity * 0.35 : edgeOpacity}
+						clip-path={growing ? `url(#chapter-growth-${edge.id})` : undefined}
+						aria-hidden="true"
+					/>
+				</g>
 				<line
-					class="data-edge"
-					class:chapter-one-decay={chapterOneGrowing || chapterTwoGrowing}
-					class:chapter-two-spotlight={Boolean(chapterTwoShot)}
-					class:chapter-two-pulse={chapterTwoGrowing}
-					class:chapter-two-disappearing={chapterTwoDisappearing && !reducedMotion}
-					data-chapter-two-focus={chapterTwoFocus ? chapterTwoShot : undefined}
-					data-source-edge-id={edge.id}
-					data-evidence-location={evidenceLocated && evidenceRelevant ? 'existing-adjacency-not-verification' : undefined}
-					data-reveal-role={role}
-					class:line-focus-edge={lineFocusEdge}
-					class:diffuse-edge={diffuse}
-					class:crisp-edge={crisp}
-					class:category-focus-edge={categoryFocusEdge}
-					class:exhibition-edge={exhibitSupplement}
-					style={chapterTwoDisappearing ? `--absence-camera:${chapterTwoAbsenceCameraDelay}ms;--absence-decay:${chapterTwoMotion.absenceDecayMs}ms` :
-						lineTiming ? `${lineTiming};--line-peak:1;--line-rest:${(chapterTwoGrowing ? baseOpacity : baseOpacity * (0.64 + timingSeed / 550))}${pulseTiming ? `;${pulseTiming}` : ''}` : undefined}
+					class="edge-hit"
+					class:inactive-hit={!edgeEnabled}
+					data-edge-id={edge.id}
 					x1={start.x}
 					y1={start.y}
 					x2={end.x}
 					y2={end.y}
-					stroke={color}
-					stroke-width={lineFocusEdge || categoryFocusEdge || chapterTwoFocus || chapterTwoDisappearing || chapterTwoContextLine ? visual.selectedLineWidth : diffuse && chapter === 'chapter1' ? chapterOneEmphasis.redCoreWidth : role === 'current' && chapter !== 'chapter1' ? 1.17 : visual.dataLineWidth}
-					opacity={chapterTwoShot ? (chapterTwoFocus ? 1 : chapterTwoDisappearing ? 0 : chapterTwoContextLine ? 0.68 : chapterTwoShot === 'absence' ? role === 'current' ? baseOpacity * 0.28 : Math.max(baseOpacity * 0.5, 0.045) : baseOpacity * 0.12) : cameraEdgeId ? edgeOpacity : evidenceExamining && evidenceRelevant ? Math.max(edgeOpacity, baseOpacity) : evidenceExamining && !chapter1FocusEdge ? edgeOpacity * 0.35 : edgeOpacity}
-					clip-path={growing ? `url(#chapter-growth-${edge.id})` : undefined}
-					aria-hidden="true"
+					role="button"
+					tabindex={edgeEnabled ? 0 : -1}
+					aria-hidden={edgeEnabled ? undefined : true}
+					aria-label={`${category.label} to ${year.year}, ${exhibitSupplement ? 'prior exhibition mapping, year-level equivalence unverified' : `2024 source-derived edge, present in ${edge.rawDrawRecordIds.length} raw draw records`}`}
+					aria-pressed={selectedEdgeId === edge.id}
+					onpointerdown={(event) => { touchEdge = event.pointerType === 'touch' ? targetAt(event) : undefined; }}
+					onfocus={(event) => previewKeyboard(event, { kind: 'edge', id: edge.id })}
+					onblur={() => (keyboardPreview = undefined)}
+					onclick={(event) => clickEdge(event, edge.id)}
+					onkeydown={(event) => activate(event, { kind: 'edge', id: edge.id })}
 				/>
-			</g>
-			<line
-				class="edge-hit"
-				class:inactive-hit={!edgeEnabled}
-				data-edge-id={edge.id}
-				x1={start.x}
-				y1={start.y}
-				x2={end.x}
-				y2={end.y}
-				role="button"
-				tabindex={edgeEnabled ? 0 : -1}
-				aria-hidden={edgeEnabled ? undefined : true}
-				aria-label={`${category.label} to ${year.year}, ${exhibitSupplement ? 'prior exhibition mapping, year-level equivalence unverified' : `2024 source-derived edge, present in ${edge.rawDrawRecordIds.length} raw draw records`}`}
-				aria-pressed={selectedEdgeId === edge.id}
-				onfocus={(event) => previewKeyboard(event, { kind: 'edge', id: edge.id })}
-				onblur={() => (keyboardPreview = undefined)}
-				onclick={(event) => clickEdge(event, edge.id)}
-				onkeydown={(event) => activate(event, { kind: 'edge', id: edge.id })}
-			/>
+			{/if}
 		{/each}
 	</g>
+	{/snippet}
+
+	{#key chapterVisualKey}
+		{@render edgeLayer(false)}
+		{#if openingCameraActive}
+			<OpeningWorld onAssetError={onOpeningAssetError} />
+			{@render edgeLayer(true)}
+		{/if}
 
 	{#if chapter === 'chapter3' || ending}
 		<g class="territorial-layer" class:ending-trace={ending} aria-label="2024 source-derived Island-to-Category visual relationships; Census verification not asserted">
@@ -477,17 +514,16 @@
 			{/each}
 			{#each sourceIslandAnchors as anchor (anchor.id)}
 				<circle class="territorial-anchor" data-island-anchor-label={anchor.label} cx={anchor.x} cy={anchor.y} r="6" fill={anchor.color} />
-				<text class="territorial-anchor-label" x={anchor.x} y={anchor.y - 10} text-anchor="middle">{anchor.label}</text>
+				<text class="territorial-anchor-label" data-island-label={anchor.label} x={anchor.x} y={anchor.y - 10} text-anchor="middle">{anchor.label}</text>
 			{/each}
 			<text class="editorial-layer-label" x={networkLayout.stage.width - 24} y="72" text-anchor="end">2024 ISLAND → CATEGORY · CENSUS STATUS UNVERIFIED</text>
 		</g>
 	{/if}
 
-	{#if chapter === 'chapter4' || ending}
+	{#if ending}
 		{@const future = networkLayout.yearPoints['year-2050']}
+		{@const slots = networkLayout.preset.categorySlots}
 		<g class="speculative-layer" aria-label="Imagined future relationships, not Census history">
-			{#if ending}
-				{@const slots = networkLayout.preset.categorySlots}
 				{#each imaginedCategories as index (index)}
 					{@const position = (index * 37 % imaginedCategoryCount) / (imaginedCategoryCount - 1)}
 					{@const x = networkLayout.stage.width * (slots.start + (slots.end - slots.start) * position)}
@@ -504,19 +540,9 @@
 						</g>
 					</g>
 				{/each}
-			{:else}
-				{#each speculativeCategoryIds as categoryId (categoryId)}
-					{@const point = networkLayout.categoryPoints[categoryId]}
-					<line class="speculative-branch" data-speculative-destination="year-2050" x1={point.x} y1={point.y} x2={future.x} y2={future.y} />
-				{/each}
-			{/if}
-			{#if !ending}
-				<text class="editorial-layer-label speculative-label speculative-extension-label" x="2350" y="72" text-anchor="end">IMAGINED FUTURE · NOT CENSUS HISTORY</text>
-			{/if}
 		</g>
 	{/if}
 
-	{#if openingCameraActive}<OpeningWorld onAssetError={onOpeningAssetError} />{/if}
 	<g class="category-layer">
 		{#each activeCategories as category (category.id)}
 			{@const point = networkLayout.categoryPoints[category.id]}
@@ -525,7 +551,8 @@
 			{@const emphasis = (Object.keys(chapterCategories) as Chapter[]).filter((key) => chapterCategories[key].has(category.id))}
 			{@const role = chapter && chapter !== 'opening' ? chapterRole(emphasis, chapter) : undefined}
 			{@const categoryEnabled = activeInteractionEnabled && (!role || role === 'current')}
-			<g data-category-id={category.id} data-reveal-role={role} opacity={role ? narrativeVisual[role] : undefined} class:inactive-hit={!categoryEnabled} role="button" tabindex={categoryEnabled ? 0 : -1} aria-hidden={categoryEnabled ? undefined : true} aria-label={`Focus category ${category.label}`} aria-pressed={selectedCategoryId === category.id}
+			{@const originCategory = originReading && (category.id === 'mexican' || cameraFrame?.chapterTwoShot === 'origin' && category.id === 'mexican-mexican-american-chicano')}
+			<g data-category-id={category.id} class:origin-endpoint={originCategory} data-reveal-role={role} opacity={role ? narrativeVisual[role] : undefined} class:inactive-hit={!categoryEnabled} role="button" tabindex={categoryEnabled ? 0 : -1} aria-hidden={categoryEnabled ? undefined : true} aria-label={`Focus category ${category.label}`} aria-pressed={selectedCategoryId === category.id}
 				onfocus={(event) => previewKeyboard(event, { kind: 'category', id: category.id })}
 				onblur={() => (keyboardPreview = undefined)}
 				onclick={() => lock({ kind: 'category', id: category.id })}
@@ -547,7 +574,7 @@
 			{@const emphasis = (Object.keys(chapterYears) as Chapter[]).filter((key) => chapterYears[key].has(year.id))}
 			{@const role = chapter && chapter !== 'opening' ? chapterRole(emphasis, chapter) : undefined}
 			{@const yearEvidence = Boolean(evidenceAssociation?.relatedYearIds.includes(year.id))}
-			<g data-year-id={year.id} class:final-future-point={ending && year.role === 'speculative-marker'}
+			<g data-year-id={year.id} class:origin-endpoint={originReading && (year.id === 'year-1970' || cameraFrame?.chapterTwoShot === 'origin' && year.id === 'year-1980')} class:final-future-point={ending && year.role === 'speculative-marker'}
 				style:--future-reveal={ending && year.role === 'speculative-marker' ? futureRevealMs + 'ms' : undefined} data-reveal-role={role} class:evidence-year={yearEvidence && evidenceTrace} opacity={chapter === 'chapter2' && cameraFrame?.chapterTwoShot === 'absence' ? (yearEvidence ? 1 : year.id === 'year-1930' ? 0.38 : 0.09) : evidenceLocated && yearEvidence ? 1 : role && role !== 'current' ? narrativeVisual.yearSkeleton : undefined}>
 			<path class="year-tick" class:connected-year={inspectedYearIds.has(year.id)} class:context-year={Boolean(inspectedCategoryId) && !inspectedYearIds.has(year.id)} d={`M${point.x} ${point.y - 7} v14`} />
 			<circle class:speculative-node={year.role === 'speculative-marker'} class:connected-year={inspectedYearIds.has(year.id)} class:context-year={Boolean(inspectedCategoryId) && !inspectedYearIds.has(year.id)} class="year-node" cx={point.x} cy={point.y} r={layoutPreset === 'A' ? 1.6 : 3.5} />
@@ -572,13 +599,13 @@
 
 {#snippet focusPanel()}
 {#if panelCategory}
-	<section class="category-focus-panel" style={`--focus-category-color:${panelCategory.color}`} aria-label="Network focus">
+	<section class="category-focus-panel" class:mexican-context-selected={mexicanContextSelected} style={`--focus-category-color:${panelCategory.color}`} aria-label="Network focus">
 		{#if selection}<button class="clear-network-focus" onclick={() => { svg.focus(); clear(); }}>Clear focus</button>{/if}
 		<div aria-live="polite" aria-atomic="true" data-focus-kind={inspectedEdge ? 'edge' : 'category'}>
 		{#if inspectedEdge}
 			<span class="focus-panel-kicker">CATEGORY–YEAR RELATIONSHIP</span>
 			<h2>{panelCategory.label} · {yearById[inspectedEdge.yearId].year}</h2>
-			<p class="focus-panel-caveat">{inspectedEdge.provenance === 'prior physical exhibition mapping' ? 'Prior-exhibition curatorial mapping · Year-level Census equivalence unverified.' : '2024 script-derived connection · Census classification not independently verified.'}</p>
+			<p class="focus-panel-caveat">{mexicanContextSelected ? mexican1930Context.caveat : inspectedEdge.provenance === 'prior physical exhibition mapping' ? 'Prior-exhibition curatorial mapping · Year-level Census equivalence unverified.' : '2024 script-derived connection · Census classification not independently verified.'}</p>
 		{:else}
 		<span class="focus-panel-kicker">CATEGORY FOCUS · {inspectedCategoryEdges.length} CONNECTIONS</span>
 		<h2>{panelCategory.label}</h2>
@@ -595,7 +622,13 @@
 		</ol>
 		{/if}
 		</div>
-		{#if focusHasEvidence}<button class="focus-evidence-command" onclick={() => onEvidenceOpen(inspectedEdge?.yearId ?? inspectedCategoryId)}>Document context: {evidenceAssociation?.label}</button>{/if}
+		{#if focusedEdgeFrame}
+			<button class="focus-evidence-command" onclick={() => onEvidenceOpen(focusedEdgeFrame?.frameId, inspectedEdge?.id)}>Document context: {mexicanContextSelected ? mexican1930Context.heading : focusedEdgeFrame.label}</button>
+		{:else if focusHasCategoryEvidence}
+			<button class="focus-evidence-command" onclick={() => onEvidenceOpen(inspectedCategoryId)}>Document context: {evidenceAssociation?.label}</button>
+		{:else if inspectedEdge}
+			<p class="focus-panel-caveat">No document linked to this connection.</p>
+		{/if}
 	</section>
 {/if}
 {/snippet}

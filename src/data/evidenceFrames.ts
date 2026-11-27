@@ -19,6 +19,12 @@ export interface EvidenceFrame extends EvidenceAssociation {
 	visualBlocked?: string;
 }
 
+export const mexican1930Context = {
+	frameId: '1930-mexican-rule',
+	heading: '1930 · Mexican classification instructions',
+	caveat: 'Historical context only. The instructions do not verify this graph connection.',
+};
+
 export const evidenceFrames: Record<string, EvidenceFrame[]> = {
 	chapter1: [
 		{ ...evidenceAssociations.chapter1, frameId: '1930-color', showImage: true, cameraComposition: 'year' },
@@ -141,7 +147,8 @@ export const evidenceFrames: Record<string, EvidenceFrame[]> = {
 			sourceUrl: 'https://www2.census.gov/library/publications/decennial/1900/volume-1/volume-1-p2.pdf',
 			textCredit: 'Twelfth Census of the United States, 1900, Population, Part I.',
 			verifiedClaim: 'The 1900 Census was the first count of Hawaiʻi under U.S. supervision. The Hawaiian government had already conducted censuses, including in 1896. Federal enumeration changed whose government did the counting.',
-			narrativeBridge: 'From Hawaiʻi, the network pulls back to island areas with different political statuses and enumeration histories.',
+			narrativeBridge: 'Hawaiʻi was not yet a state in 1900. Its census history differs from those of the Island Areas, which were enumerated on different timelines.',
+			additionalSources: [{ label: 'U.S. Census Bureau · Hawaiʻi statehood and census geography', url: 'https://www.census.gov/geographies/reference-files/2010/geo/state-local-geo-guides-2010/hawaii.html' }],
 		},
 		{ ...evidenceAssociations.chapter3, frameId: 'hawaiian-petition-1897', showImage: false, cameraComposition: 'island-boundary', rightsStatus: 'text-only-image-uncleared', sourceUrl: 'https://libweb.hawaii.edu/digicoll/annexation/petition.php', label: 'Hui Aloha Aina / petition against annexation', textHeading: '1897 / political resistance', textCredit: 'Hui Aloha Aina petition collection, University of Hawaii at Manoa Library; digital copy courtesy Bishop Museum Archives. NARA identifies 21,269 signatures.', textStatus: 'Scanned petition withheld: reproduction and cultural-rights clearance remain unresolved. The external collection is available for examination.', verifiedClaim: 'The Hui Aloha Aina petition against annexation records Native Hawaiian political opposition in 1897. UHM identifies the petition collection and credits the Bishop Museum Archives copy; NARA describes 21,269 Native Hawaiian signatures. This is political context at the Hawaiian source-art location, not a direct Census edge or a claim that the petition caused a category-year mapping.' },
 		{ ...evidenceAssociations.chapter3, frameId: 'hawaiian-political-context', showImage: true, cameraComposition: 'island-boundary' },

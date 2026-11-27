@@ -20,6 +20,9 @@
 			<stop offset=".55" stop-color="#111315" stop-opacity=".56" />
 			<stop offset="1" stop-color="#111315" stop-opacity="0" />
 		</radialGradient>
+		<filter id="opening-paper-feather" x="-15%" y="-15%" width="130%" height="130%">
+			<feGaussianBlur stdDeviation="5" />
+		</filter>
 	</defs>
 	<ellipse class="portrait-contrast" cx="698" cy="512" rx="124" ry="115"
 		fill="url(#opening-local-contrast)" aria-hidden="true" />
@@ -31,6 +34,12 @@
 		cy={instructions.y + instructions.height / 2} rx="219" ry="39"
 		fill="url(#opening-local-contrast)" aria-hidden="true" />
 	{#each details as { id, href, x, y, width, height, label } (id)}
+		{#if id === 'portrait' || id === 'classification'}
+			<!-- The inset backing absorbs rear traces with the same fade as its scan. -->
+			<rect class="archive-occlusion" data-occlusion={id}
+				x={x + 9} y={y + 9} width={width - 18} height={height - 18}
+				fill="#111315" fill-opacity=".86" filter="url(#opening-paper-feather)" aria-hidden="true" />
+		{/if}
 		<image class="archive-detail" data-detail={id}
 			{href} onerror={onAssetError}
 			{x} {y} {width} {height}>
@@ -40,9 +49,9 @@
 </g>
 
 <style>
-	.archive-detail, ellipse { animation-duration: 6900ms; animation-timing-function: ease-in-out; animation-fill-mode: both; }
-	[data-detail='portrait'] { animation-name: portrait; }
-	[data-detail='classification'] { animation-name: classification; }
+	.archive-detail, .archive-occlusion, ellipse { animation-duration: 9100ms; animation-timing-function: ease-in-out; animation-fill-mode: both; }
+	[data-detail='portrait'], [data-occlusion='portrait'] { animation-name: portrait; }
+	[data-detail='classification'], [data-occlusion='classification'] { animation-name: classification; }
 	[data-detail='street'] { animation-name: street; }
 	[data-detail='instructions'] { animation-name: question; }
 	.portrait-contrast { animation-name: portrait-contrast; }
@@ -51,36 +60,36 @@
 	.question-contrast { animation-name: question; --question-peak: .65; }
 
 	@keyframes portrait {
-		0%, 17%, 94%, 100% { opacity: 0; }
-		32%, 49% { opacity: .93; }
+		0%, 23%, 94%, 100% { opacity: 0; }
+		37%, 49% { opacity: .93; }
 		61% { opacity: .48; }
 		75% { opacity: .17; }
 	}
 	@keyframes classification {
-		0%, 30%, 62%, 100% { opacity: 0; }
-		47% { opacity: .62; }
-		52%, 56% { opacity: .94; }
+		0%, 32%, 61%, 100% { opacity: 0; }
+		44% { opacity: .62; }
+		48%, 56% { opacity: .94; }
 	}
 	@keyframes street {
-		0%, 42%, 97%, 100% { opacity: 0; }
+		0%, 43%, 97%, 100% { opacity: 0; }
 		54% { opacity: .15; }
-		76%, 85% { opacity: .89; }
+		72%, 87% { opacity: .89; }
 	}
 	@keyframes question {
-		0%, 64%, 97%, 100% { opacity: 0; }
-		78%, 87% { opacity: var(--question-peak, .9); }
+		0%, 60%, 97%, 100% { opacity: 0; }
+		73%, 88% { opacity: var(--question-peak, .9); }
 	}
 	@keyframes portrait-contrast {
-		0%, 17%, 100% { opacity: 0; }
-		32%, 58% { opacity: 1; }
+		0%, 23%, 100% { opacity: 0; }
+		37%, 58% { opacity: 1; }
 		78% { opacity: .45; }
 	}
 	@keyframes table-contrast {
-		0%, 30%, 84%, 100% { opacity: 0; }
-		50%, 61% { opacity: .77; }
+		0%, 32%, 78%, 100% { opacity: 0; }
+		48%, 60% { opacity: .77; }
 	}
 	@keyframes street-contrast {
 		0%, 49%, 100% { opacity: 0; }
-		76%, 84% { opacity: .52; }
+		72%, 86% { opacity: .52; }
 	}
 </style>

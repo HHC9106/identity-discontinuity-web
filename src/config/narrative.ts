@@ -103,7 +103,7 @@ export const chapterCopy: Record<Exclude<Chapter, 'opening'>, ChapterEditorial> 
 	chapter3: {
 		number: '03',
 		title: 'Beyond the Border',
-		line: 'Where does the boundary of a national classification system end?',
+		line: 'Why are people outside the States included in the Census?',
 		evidence: 'The Census Bureau first conducted decennial censuses of American Samoa and Guam in 1920, and of CNMI in 1970. For the U.S. Virgin Islands, a 1917 census preceded a territory-government census in 1930 and Census Bureau enumeration in 1940.',
 		question: 'Liliuokalani’s portrait introduces Hawaiian sovereignty as a distinct political context, not a Census classification. Hawaii is not one of the four Island Areas enumerated above. The curves preserve the 2024 script’s visual links, not verified classifications or migration routes.',
 		archiveLabel: 'CENSUS TIMELINES · ISLAND AREAS',
@@ -139,6 +139,8 @@ export const chapterOneEmphasis = {
 	archiveCameraMs: 1500,
 	archiveSettleMs: 1200,
 	archiveContextOpacity: 0.13,
+	archiveRedCoreOpacity: 0.36,
+	archiveRedHaloOpacity: 0.46,
 	redCoreWidth: 1.08,
 	yearStepMs: 165,
 	lineLeadMs: 450,

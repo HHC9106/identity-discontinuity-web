@@ -13,6 +13,7 @@
 
 	let viewMode: ViewMode = 'artwork';
 	let combinedOpening = true;
+	let ngaNavigation = true;
 	let mobilePresentation: MobilePresentation = 'landscape-first';
 	let mobilePrototype = false;
 	let scene: Scene = 'network';
@@ -50,6 +51,7 @@
 		const query = new URLSearchParams(window.location.search);
 		viewMode = import.meta.env.DEV && query.get('view') === 'review' ? 'review' : 'artwork';
 		combinedOpening = query.get('opening') !== 'original';
+		ngaNavigation = query.get('navigation') !== 'classic';
 		mobilePresentation = query.get('mobile') === 'portrait' ? 'portrait-adaptation' : 'landscape-first';
 		mobilePrototype = query.get('mobile') === 'landscape' || query.get('mobile') === 'portrait';
 		updatePreference();
@@ -275,7 +277,7 @@
 	{:else}
 		<main class="artwork-viewport" data-mobile-presentation={mobilePresentation} aria-label="Artwork View · full Category-Year network">
 			<div class="artwork-network-frame">
-				<NarrativeStage {layoutPreset} {reducedMotion} {mobilePresentation} {mobilePrototype} {combinedOpening} opening={openingMontage} />
+				<NarrativeStage {layoutPreset} {reducedMotion} {mobilePresentation} {mobilePrototype} {combinedOpening} {ngaNavigation} opening={openingMontage} />
 			</div>
 		</main>
 	{/if}

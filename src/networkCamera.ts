@@ -57,12 +57,15 @@ export function evidenceCameraBox(layout: ReturnType<typeof createNetworkLayout>
 			return [focusX - width * scale * 0.3, focusY - height * scale * 0.5, width * scale, height * scale];
 		}
 	}
-	if (frame.chapterTwoShot) {
-		const year = layout.yearPoints[frame.relatedYearIds[0]];
-		const previous = layout.yearPoints[frame.cameraYearIds?.[0] ?? frame.relatedYearIds[0]];
-		const scale = 0.69;
-		const focus = (year.x * 2 + previous.x) / 3;
-		return [focus - width * scale * 0.45, year.y - height * scale * 0.8, width * scale, height * scale];
+	if (frame.chapterTwoShot === 'sample' || frame.chapterTwoShot === 'origin') {
+		const points = [layout.categoryPoints.mexican, layout.yearPoints['year-1970']];
+		if (frame.chapterTwoShot === 'origin') {
+			points.push(layout.categoryPoints['mexican-mexican-american-chicano'], layout.yearPoints['year-1980']);
+		}
+		const centerX = (Math.min(...points.map(({ x }) => x)) + Math.max(...points.map(({ x }) => x))) / 2;
+		const centerY = (points[0].y + points[1].y) / 2;
+		const scale = 0.82;
+		return [centerX - width * scale * 0.31, centerY - height * scale / 2, width * scale, height * scale];
 	}
 
 	const points = frame.relatedCategoryIds.map((id) => layout.categoryPoints[id]);

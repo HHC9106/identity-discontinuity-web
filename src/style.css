@@ -113,7 +113,7 @@ main, .topbar { width: min(1480px, 100% - 96px); margin-inline: auto; }
 .axis-caption-right { text-anchor: end; }
 .data-edge { fill: none; stroke-linecap: round; pointer-events: none; transition: opacity 180ms ease, stroke-width 180ms ease, stroke 650ms ease; }
 .edge-halo { fill: none; stroke-linecap: round; pointer-events: none; transition: opacity 220ms ease; }
-.edge-halo.chapter1-layered-halo { transition: opacity 780ms ease-out; }
+.edge-halo.chapter1-layered-halo, .data-edge.chapter-one-red-core { transition: opacity 950ms ease-out; }
 .edge-halo.chapter1-halo-receding { animation: chapter1-halo-recede var(--chapter-memory) ease-out forwards; }
 .edge-hit { stroke: transparent; stroke-width: var(--edge-hit-width, 12px); pointer-events: stroke; cursor: pointer; }
 .edge-hit:focus { outline: none; }
@@ -134,6 +134,10 @@ main, .topbar { width: min(1480px, 100% - 96px); margin-inline: auto; }
 .evidence-year-hit:focus-visible { stroke: var(--accent); stroke-width: 1; }
 .evidence-reference { cursor: pointer; }
 .evidence-reference:focus-visible rect { stroke: var(--accent); stroke-width: 1; }
+@media (orientation: landscape) and (max-height: 500px) {
+	.artwork-network-frame .mexican-context-selected .focus-evidence-command { position: absolute; top: 10px; right: 120px; max-width: calc(100% - 270px); text-align: right; }
+}
+
 .focus-evidence-command { pointer-events: auto; border: 0; border-bottom: 1px solid var(--accent); padding: 5px 0; background: transparent; color: var(--accent); font: 11px/1.3 "SFMono-Regular", Consolas, monospace; cursor: pointer; }
 .narrative-reveal .inactive-hit, .narrative-reveal .inactive-hit * { pointer-events: none; }
 .narrative-reveal :is([data-category-id], .year-layer > g) { transition: opacity 180ms ease; }
@@ -195,7 +199,6 @@ main, .topbar { width: min(1480px, 100% - 96px); margin-inline: auto; }
 .territorial-anchor-label { fill: #d3d8d1; font: 10px sans-serif; }
 .editorial-layer-label { fill: #b6b5a4; font: 10px "SFMono-Regular", Consolas, monospace; letter-spacing: 1px; }
 .speculative-layer { --future-light: #f3d397; }
-.speculative-branch { stroke: var(--future-light); stroke-width: 1.85; stroke-dasharray: 3 8; opacity: .55; filter: drop-shadow(0 0 2px var(--future-light)); }
 .speculative-layer ~ .year-layer [data-year-id="year-2050"] .year-label { fill: var(--future-label-color, var(--accent)); font-weight: 700; }
 .imagined-origin circle { fill: #e0cf9a; animation: imagined-point 340ms var(--branch-delay) ease-out both; }
 .imagined-origin line {
@@ -211,10 +214,8 @@ main, .topbar { width: min(1480px, 100% - 96px); margin-inline: auto; }
 	transform-origin: left center;
 	animation: narrative-growth var(--branch-draw) var(--branch-delay) ease-out both;
 }
-.speculative-label { fill: #e0cf9a; font-size: 9px; }
 .final-future-point { animation: reveal-future-point 220ms var(--future-reveal) ease-out both; }
 @keyframes reveal-future-point { from { opacity: 0; } to { opacity: 1; } }
-.speculative-extension-label { fill: var(--future-light); font-size: 16px; }
 @keyframes narrative-axis { 0%, 12% { opacity: .44; } 42%, 100% { opacity: .94; } }
 @keyframes narrative-growth { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @keyframes chapter1-halo-recede { from { opacity: var(--halo-opacity); } to { opacity: 0; } }
@@ -416,7 +417,7 @@ main, .topbar { width: min(1480px, 100% - 96px); margin-inline: auto; }
 	.territorial-arc.territorial-entering { animation: none; stroke-dasharray: none; stroke-dashoffset: 0; }
 	.imagined-origin circle, .imagined-origin line, .imagined-growth, .final-future-point { animation: none; }
 	[data-narrative-phase] .narrative-reveal [data-reveal-role] { transition: none; }
-	.category-node, .data-edge, .data-edge.chapter-two-spotlight, .edge-halo, .edge-halo.chapter1-layered-halo, .year-tick, .year-label { transition: none; }
+	.category-node, .data-edge, .data-edge.chapter-two-spotlight, .data-edge.chapter-one-red-core, .edge-halo, .edge-halo.chapter1-layered-halo, .year-tick, .year-label { transition: none; }
 	*, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
 	.opening-overlay, .montage-note, .montage-artifact { animation-duration: var(--reduced-motion-duration, .01ms) !important; animation-delay: 0ms !important; }
 }
@@ -433,4 +434,31 @@ main.artwork-viewport:has(.combined-opening) { width: 100vw; height: 100dvh; }
 		--future-label-color: #ffe2a6;
 		transform: translateY(15px);
 	}
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+	.chapter-territorial .territorial-anchor-label {
+		font-size: 15px;
+		font-weight: 600;
+		paint-order: stroke fill;
+		stroke: #111315;
+		stroke-width: 3px;
+	}
+	.chapter-territorial .category-label { paint-order: stroke fill; stroke: #111315; stroke-width: 2px; }
+}
+
+.origin-endpoint .category-label, .origin-endpoint .year-label {
+	fill: var(--accent);
+	font-size: 22px !important;
+	font-weight: 650;
+	paint-order: stroke fill;
+	stroke: #111315;
+	stroke-width: 3px;
+}
+.origin-endpoint :is(.category-node, .year-node) { fill: var(--accent); }
+@media (orientation: landscape) and (max-height: 500px) {
+	.territorial-anchor-label[data-island-label="Hawaii"] { translate: 12px -6px; text-anchor: start; }
+	.territorial-anchor-label[data-island-label="Northern Mariana"] { translate: -10px -7px; text-anchor: end; }
+	.territorial-anchor-label[data-island-label="American Samoa"] { translate: -8px 28px; text-anchor: end; }
+	.territorial-anchor-label[data-island-label="Other Pacific"] { translate: 10px 26px; text-anchor: start; }
 }

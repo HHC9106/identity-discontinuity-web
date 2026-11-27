@@ -2,9 +2,9 @@ export const openingCamera = {
 	centerX: 950,
 	centerY: 590,
 	closeWidth: 780,
-	pullbackStartMs: 7050,
-	pullbackEndMs: 10350,
-	finishMs: 10800,
+	pullbackStartMs: 9300,
+	pullbackEndMs: 13100,
+	finishMs: 15350,
 	edgeStaggerMs: 19,
 	edgeDurationMs: 3550,
 };
