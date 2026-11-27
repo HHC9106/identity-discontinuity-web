@@ -16,6 +16,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
+      - name: Checkout isolated 5218 candidate
+        uses: actions/checkout@v6
+        with:
+          ref: test/creator-review-5218
+          path: candidate
       - uses: actions/setup-node@v6
         with:
           node-version-file: .nvmrc
@@ -23,6 +28,11 @@ jobs:
       - run: npm ci --include=optional
       - run: npm run check
       - run: npm run build
+      - name: Build test page at /test/
+        working-directory: candidate
+        run: npm ci --include=optional && npm run check && npm run build -- --base=/identity-discontinuity-web/test/
+      - name: Add test page without changing public root
+        run: mkdir -p dist/test && cp -R candidate/dist/. dist/test/
       - name: Upload production output
         uses: actions/upload-pages-artifact@v4
         with:
