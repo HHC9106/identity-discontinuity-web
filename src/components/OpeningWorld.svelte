@@ -46,12 +46,14 @@
 			<title>{label}</title>
 		</image>
 	{/each}
+	<text class="classification-label" x={classification.x} y={classification.y - 9} aria-hidden="true">1930 · Color or race</text>
 </g>
 
 <style>
-	.archive-detail, .archive-occlusion, ellipse { animation-duration: 9100ms; animation-timing-function: ease-in-out; animation-fill-mode: both; }
+	.archive-detail, .archive-occlusion, .classification-label, ellipse { animation-duration: 9100ms; animation-timing-function: ease-in-out; animation-fill-mode: both; }
 	[data-detail='portrait'], [data-occlusion='portrait'] { animation-name: portrait; }
-	[data-detail='classification'], [data-occlusion='classification'] { animation-name: classification; }
+	[data-detail='classification'], [data-occlusion='classification'], .classification-label { animation-name: classification; }
+	.classification-label { fill: #eee8d9; stroke: #111315; stroke-width: 3px; paint-order: stroke fill; font: 500 14px/1 "SFMono-Regular", Consolas, monospace; }
 	[data-detail='street'] { animation-name: street; }
 	[data-detail='instructions'] { animation-name: question; }
 	.portrait-contrast { animation-name: portrait-contrast; }
