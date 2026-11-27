@@ -44,6 +44,7 @@
 	let pendingEvidenceIndex = 0;
 	let pageTurnAt = -Infinity;
 	let guidePause: ReturnType<typeof setTimeout>;
+	let guideOverviewReady = false;
 	const evidenceScroll = new Map<string, number>();
 	onDestroy(() => clearTimeout(guidePause));
 	let chapterThreeTitleRetiring = false;
@@ -109,6 +110,7 @@
 	$: chapterOneCameraEdge = chapter === 'chapter1' && cameraFrame && guideLocation(cameraFrame) === 'chinese-1930' ? chapterOneEmphasis.archiveEdgeId : undefined;
 	$: finalGuidedReading = phase === 'evidence' && chapter === 'chapter4' && evidenceIndex === frames.length - 1 && !evidenceFromFullNetwork;
 	$: entryDuration = chapter === 'opening' ? narrativeMotion.opening : chapter === 'chapter3' ? 6800 : chapterTiming[chapter].evidenceDelay;
+	$: keepReadingDuringReturn = chapter === 'chapter1' && phase === 'guide-return' && !guideOverviewReady;
 	$: networkPhase = phase === 'camera' || phase === 'evidence' || phase === 'return' || phase === 'guide-return' ? 'explore' : phase;
 
 	function guideLocation(item: typeof frame) {
@@ -211,6 +213,9 @@
 
 	async function finishCamera() {
 		if (phase === 'guide-return') {
+			guideOverviewReady = true;
+			await tick();
+			if (phase !== 'guide-return') return;
 			clearTimeout(guidePause);
 			guidePause = setTimeout(() => {
 				if (phase !== 'guide-return') return;
@@ -248,10 +253,11 @@
 		} else {
 			selectedEdgeId = '';
 			pendingEvidenceIndex = nextIndex;
+			guideOverviewReady = false;
 			phase = 'guide-return';
 			// A wide target may already be settled, in which case no new camera callback is due.
 			void tick().then(() => {
-				if (document.querySelector('.network-svg')?.getAttribute('viewBox') === '0 0 1920 1080') finishCamera();
+				if (chapter !== 'chapter1' && document.querySelector('.network-svg')?.getAttribute('viewBox') === '0 0 1920 1080') finishCamera();
 			});
 		}
 	}
@@ -381,15 +387,15 @@
 	data-mobile-presentation={mobilePresentation}
 	class:full-explore={chapter === 'opening' && phase === 'explore'}
 	class:combined-opening={useCombinedOpening && chapter === 'opening' && (phase === 'enter' || phase === 'overview')}
-	class:chapter-one-annotation-open={chapter === 'chapter1' && phase === 'evidence'}
+	class:chapter-one-annotation-open={chapter === 'chapter1' && (phase === 'evidence' || keepReadingDuringReturn)}
 	onkeydowncapture={trapOrientationPrompt}
 	style={`--chapter-enter:${activeTiming?.enter ?? narrativeMotion.enter}ms;--chapter-memory:${narrativeMotion.memory}ms;--red-start:${narrativeMotion.redStart}ms;--blue-start:${narrativeMotion.blueStart}ms;--line-growth:${narrativeMotion.lineGrowth}ms;--speculative-draw:${narrativeMotion.speculativeDraw}ms;--evidence-duration:${narrativeMotion.evidenceDuration}ms`}>
 	<div class="narrative-network" class:finale={phase === 'ending'} style={`--ending-fade-start:${endingMotion.fadeStartMs}ms;--ending-fade:${endingMotion.fadeMs}ms`} onanimationend={finishEnding} inert={phase !== 'explore' && !(chapter === 'opening' && openingHolding && phase === 'enter')}>
 		<NetworkStage {layoutPreset} artworkView={true} landscapeChapterOneReading={mobilePresentation === 'landscape-first'} {selectedEdgeId} onSelect={(id) => (selectedEdgeId = id)}
 			islandShot={chapter === 'chapter3' && phase === 'enter' ? islandShot : undefined}
-			cameraFrame={cameraFrame} {cameraDestination} cameraEdgeId={chapterOneCameraEdge} onCameraSettled={finishCamera} onOpeningHold={beginOpeningHold} onOpeningSettled={finishOpening} onOpeningAssetError={() => (openingAssetsFailed = true)}
+			cameraFrame={cameraFrame} {cameraDestination} cameraEdgeId={chapterOneCameraEdge} chapterOneGuideReturning={keepReadingDuringReturn} onCameraSettled={finishCamera} onOpeningHold={beginOpeningHold} onOpeningSettled={finishOpening} onOpeningAssetError={() => (openingAssetsFailed = true)}
 			openingCameraActive={useCombinedOpening && !reducedMotion && chapter === 'opening' && phase === 'enter'}
-			evidenceAssociation={phase === 'continue' || phase === 'overview' || phase === 'ending' || phase === 'enter' ? undefined : association} evidenceLocated={phase === 'camera' || phase === 'evidence' || phase === 'explore' || phase === 'line-focus'} evidenceExamining={phase === 'evidence'} evidenceTrace={phase === 'explore'} hideFocusPanel={evidenceFromFullNetwork} edgeEvidenceFrames={phase === 'explore' ? chapter === 'opening' ? allEvidenceFrames : frames : []} onEvidenceOpen={reopenEvidence}
+			evidenceAssociation={phase === 'continue' || phase === 'overview' || phase === 'ending' || phase === 'enter' ? undefined : association} evidenceLocated={phase === 'camera' || phase === 'evidence' || phase === 'explore' || phase === 'line-focus'} evidenceExamining={phase === 'evidence' || keepReadingDuringReturn} evidenceTrace={phase === 'explore'} hideFocusPanel={evidenceFromFullNetwork} edgeEvidenceFrames={phase === 'explore' ? chapter === 'opening' ? allEvidenceFrames : frames : []} onEvidenceOpen={reopenEvidence}
 			openingActive={chapter === 'opening' && phase === 'enter'}
 			openingHover={chapter === 'opening' && openingHolding && phase === 'enter' && !reducedMotion}
 			chapter={phase === 'overview' || phase === 'ending' || chapter === 'opening' ? undefined : phase === 'continue' && chapter !== 'chapter2' ? nextChapter(chapter) ?? chapter : chapter}
@@ -474,11 +480,11 @@
 				<h1>{copy.line}</h1>
 			</div>
 		{/if}
-	{:else if phase === 'camera' || phase === 'return' || phase === 'guide-return'}
+	{:else if phase === 'camera' || phase === 'return' || (phase === 'guide-return' && !keepReadingDuringReturn)}
 		<div class="camera-caption" class:chapter-two-context-caption={phase === 'camera' && frame?.chapterTwoShot === 'community'} aria-live="polite">{phase === 'return' || phase === 'guide-return' ? 'Returning to the chapter network' : frame?.chapterTwoShot === 'community' ? '1936 · A neighborhood in Los Angeles' : frame?.chapterTwoShot === 'absence' ? '1940 · a category leaves the form; the people remain' : frame?.label}</div>
-	{:else if phase === 'evidence' && chapter !== 'opening'}
+	{:else if (phase === 'evidence' || keepReadingDuringReturn) && chapter !== 'opening'}
 		{@const copy = chapterCopy[chapter]}
-		<div class="located-evidence" use:watchFinalReading={finalGuidedReading} tabindex="-1" bind:this={evidencePanel} class:territorial-context={chapter === 'chapter3'} class:chapter-two-evidence={chapter === 'chapter2'} class:chapter-two-photograph={chapter === 'chapter2' && frame.chapterTwoShot === 'community'} class:chapter-one-annotation={chapter === 'chapter1'} class:wong-annotation={chapter === 'chapter1' && frame.perspective === 'lived'} data-evidence-beat="hold" data-evidence-frame={frame.frameId}>
+		<div class="located-evidence" inert={keepReadingDuringReturn} use:watchFinalReading={finalGuidedReading} tabindex="-1" bind:this={evidencePanel} class:territorial-context={chapter === 'chapter3'} class:chapter-two-evidence={chapter === 'chapter2'} class:chapter-two-photograph={chapter === 'chapter2' && frame.chapterTwoShot === 'community'} class:chapter-one-annotation={chapter === 'chapter1'} class:wong-annotation={chapter === 'chapter1' && frame.perspective === 'lived'} data-evidence-beat="hold" data-evidence-frame={frame.frameId}>
 			{#key frame.frameId}
 				{#if chapter === 'chapter2'}{@render chapterTwoEvidence()}{:else}{@render evidenceBlock(copy)}{/if}
 			{/key}
@@ -516,6 +522,7 @@
 		{/if}
 		{/if}
 	{:else if chapter !== 'opening'}
+		{@const destination = nextChapter(chapter)}
 		{#if chapter !== 'chapter3'}
 			{@const copy = chapterCopy[chapter]}
 			<div class="narrative-caption chapter-live">
@@ -524,7 +531,15 @@
 				<button class="evidence-toggle quiet-action" onclick={() => reopenEvidence()}>Evidence + sources</button>
 			</div>
 		{/if}
-		<button class="narrative-action" bind:this={continueButton} onclick={advance}>Continue {@render chevron()}</button>
+		{#if destination && destination !== 'opening'}
+			{@const next = chapterCopy[destination]}
+			<div class="opening-handoff">
+				<button class="opening-next nga-navigation" aria-label={`${next.number} · ${next.title}`} bind:this={continueButton} onclick={advance}>
+					{@render chevron(false, true)}
+					<span class="opening-next-label" aria-hidden="true"><span class="nga-chapter-number">{next.number}</span>{next.title}</span>
+				</button>
+			</div>
+		{/if}
 	{/if}
 	{#if showOrientationPrompt}
 		<dialog open class="orientation-prompt" aria-modal="true" aria-labelledby="orientation-prompt-title">
@@ -670,16 +685,17 @@
 <style>
 	.narrative-stage, .narrative-network { position: absolute; inset: 0; }
 	.narrative-network[inert] { pointer-events: none; }
+	.narrative-stage[data-chapter="chapter1"] .narrative-network { contain: paint; }
 	.narrative-caption { position: absolute; z-index: 4; left: 8%; top: 5%; max-width: 80%; color: var(--paper); }
 	.narrative-caption h1, .narrative-caption h2 { margin: 4px 0; font: 400 clamp(18px, 3rem, 48px)/1.08 Georgia, serif; }
 	.narrative-caption p { margin: 0; color: var(--muted); font: 12px/1.35 "SFMono-Regular", Consolas, monospace; }
-	.chapter-three-title { top: auto; bottom: 7%; width: max-content; isolation: isolate; pointer-events: none; }
+	.chapter-three-title { top: auto; bottom: 15.5%; width: max-content; isolation: isolate; pointer-events: none; }
 	.chapter-three-title::before { content: ""; position: absolute; z-index: -1; inset: -10px -18px; background: radial-gradient(ellipse at 48% 52%, #111315f2 0%, #111315dd 58%, #11131500 80%); }
-	.chapter-three-title h1 { max-width: 29ch; text-wrap: balance; text-shadow: 0 1px 4px #111315, 0 0 9px #111315; }
+	.chapter-three-title h1 { font-size: clamp(22px, 3.25vw, 43px); max-width: 29ch; text-wrap: balance; text-shadow: 0 1px 4px #111315, 0 0 9px #111315; }
 	.chapter-three-enter { animation: chapter-three-intro var(--chapter-title-duration) ease both; }
 	.chapter-three-retiring { animation: chapter-three-fade 170ms ease-out reverse both; }
-	.chapter-three-settled { top: 5%; bottom: auto; animation: chapter-three-fade 190ms ease-out both; }
-	.chapter-three-settled h1 { max-width: min(24ch, 32vw); font-size: clamp(23px, 3.2vw, 40px); }
+	.chapter-three-settled { top: 2.5%; bottom: auto; animation: chapter-three-fade 190ms ease-out both; }
+	.chapter-three-settled h1 { max-width: min(24ch, 32vw); font-size: clamp(22px, 2.95vw, 37px); }
 	@keyframes chapter-three-intro { 0% { opacity: 0; } 12%, 100% { opacity: 1; } }
 	@keyframes chapter-three-fade { from { opacity: 0; } to { opacity: 1; } }
 	.chapter-enter { pointer-events: none; animation: chapter-title var(--chapter-title-duration, var(--chapter-enter)) ease both; }
@@ -841,8 +857,8 @@
 	.process-note h3 { margin: 0 0 8px; font: 400 18px/1.1 Georgia, serif; }
 	.process-note p { margin: 0 0 8px; color: #b7bfba; font: 10px/1.5 "SFMono-Regular", Consolas, monospace; }
 	.memory-pause { animation: hold-memory var(--chapter-memory) linear; }
-	.narrative-action, .return-action { border: 0; border-bottom: 1px solid currentColor; padding: 5px 0; color: var(--paper); background: transparent; cursor: pointer; pointer-events: auto; }
-	.narrative-action { position: absolute; z-index: 4; right: 4%; bottom: 3%; min-height: 44px; padding: 8px 0; }
+	.return-action { border: 0; border-bottom: 1px solid currentColor; padding: 5px 0; color: var(--paper); background: transparent; cursor: pointer; pointer-events: auto; }
+
 	.return-action { display: block; margin-top: 10px; font-size: 12px; }
 	@keyframes chapter-title { 0% { opacity: 0; } 15%, 66% { opacity: 1; } 100% { opacity: 0; } }
 	@keyframes hold-memory { from { opacity: 0; } to { opacity: 1; } }
@@ -855,7 +871,7 @@
 		.narrative-caption { top: 4%; left: 5%; max-width: 90%; }
 		.narrative-caption h1, .narrative-caption h2 { font-size: 18px; }
 		.narrative-caption p { font-size: 9px; }
-		.narrative-action { font-size: 12px; }
+
 		.chapter-menu { top: max(8px, env(safe-area-inset-top)); left: 4%; right: 4%; width: auto; padding: 7px 10px; }
 		.chapter-menu > p { margin-bottom: 4px; }
 		.chapter-selection { gap: 2px 12px; }
@@ -921,7 +937,6 @@
 	.evidence-actions { gap: 6px; }
 	.evidence-actions span { white-space: nowrap; font-size: 11px; }
 	:is(.chapter-selection, .chapter-menu-actions, .evidence-actions, .ending-caption) button,
-	.narrative-stage:not([data-narrative-phase="overview"]) .narrative-action,
 	.evidence-toggle, .line-focus-actions button {
 		position: relative;
 		min-height: 44px;
@@ -931,10 +946,10 @@
 		text-align: left;
 	}
 	:is(.evidence-actions, .ending-caption, .line-focus-actions) button,
-	.narrative-stage:not([data-narrative-phase="overview"]) .narrative-action, .evidence-toggle { border-bottom: 0; }
-	.narrative-stage:not([data-narrative-phase="overview"]) .narrative-action { position: absolute; }
+	.evidence-toggle { border-bottom: 0; }
+
 	:is(.chapter-selection, .chapter-menu-actions, .evidence-actions, .ending-caption, .line-focus-actions) button::before,
-	.narrative-stage:not([data-narrative-phase="overview"]) .narrative-action::before, .evidence-toggle::before {
+	.evidence-toggle::before {
 		content: "";
 		position: absolute;
 		top: 50%;
@@ -944,7 +959,7 @@
 		opacity: .58;
 	}
 	:is(.chapter-selection, .chapter-menu-actions, .evidence-actions, .ending-caption, .line-focus-actions) button::after,
-	.narrative-stage:not([data-narrative-phase="overview"]) .narrative-action::after, .evidence-toggle::after {
+	.evidence-toggle::after {
 		content: "";
 		position: absolute;
 		top: calc(50% - 2px);
@@ -956,25 +971,25 @@
 		background: transparent;
 	}
 	:is(.chapter-selection, .chapter-menu-actions, .evidence-actions, .ending-caption, .line-focus-actions) button,
-	.narrative-action, .evidence-toggle { -webkit-tap-highlight-color: transparent; }
+	.evidence-toggle { -webkit-tap-highlight-color: transparent; }
 	:is(.chapter-selection, .chapter-menu-actions, .evidence-actions, .ending-caption, .line-focus-actions) button:focus-visible,
-	.narrative-action:focus-visible, .evidence-toggle:focus-visible, .source-provenance summary:focus-visible,
+	.evidence-toggle:focus-visible, .source-provenance summary:focus-visible,
 	.chapter-two-source summary:focus-visible { outline: 2px solid var(--control-accent, var(--accent)); outline-offset: 2px; }
 	:is(.chapter-selection, .chapter-menu-actions, .evidence-actions, .ending-caption, .line-focus-actions) button:not(:disabled):is(:active, :focus-visible)::before,
-	.narrative-action:is(:active, :focus-visible)::before, .evidence-toggle:is(:active, :focus-visible)::before {
+	.evidence-toggle:is(:active, :focus-visible)::before {
 		opacity: 1;
 		border-color: var(--control-accent, var(--accent));
 		border-width: 2px;
 	}
 	:is(.chapter-selection, .chapter-menu-actions, .evidence-actions, .ending-caption, .line-focus-actions) button:not(:disabled):is(:active, :focus-visible)::after,
-	.narrative-action:is(:active, :focus-visible)::after, .evidence-toggle:is(:active, :focus-visible)::after {
+	.evidence-toggle:is(:active, :focus-visible)::after {
 		background: var(--control-accent, var(--accent));
 	}
 	@media (hover: hover) {
 		:is(.chapter-selection, .chapter-menu-actions, .evidence-actions, .ending-caption, .line-focus-actions) button:not(:disabled):hover::before,
-		.narrative-action:hover::before, .evidence-toggle:hover::before { opacity: 1; border-color: var(--control-accent, var(--accent)); }
+		.evidence-toggle:hover::before { opacity: 1; border-color: var(--control-accent, var(--accent)); }
 		:is(.chapter-selection, .chapter-menu-actions, .evidence-actions, .ending-caption, .line-focus-actions) button:not(:disabled):hover::after,
-		.narrative-action:hover::after, .evidence-toggle:hover::after { border-color: var(--control-accent, var(--accent)); }
+		.evidence-toggle:hover::after { border-color: var(--control-accent, var(--accent)); }
 	}
 	.chapter-evidence .evidence-status-line, .chapter-two-reading .evidence-status-line {
 		margin: 4px 0 8px;
@@ -1013,11 +1028,11 @@
 	.chapter-one-annotation:not(.wong-annotation) :global(.archive-image-trigger.field-detail) { min-height: 105px; }
 	@media (orientation: landscape) and (max-height: 500px) {
 		.opening-title { bottom: 13%; max-width: 60%; }
-		.chapter-three-title:not(.chapter-three-settled) { bottom: 14%; }
+		.chapter-three-title:not(.chapter-three-settled) { bottom: 15%; }
 		.chapter-three-title h1, [data-chapter="chapter4"] .chapter-enter h1 {
-			font-size: clamp(23px, 4vw, 32px);
+			font-size: clamp(22px, 3.65vw, 29px);
 		}
-		.chapter-three-settled h1 { font-size: 23px; }
+		.chapter-three-settled h1 { max-width: min(33ch, 49vw); font-size: 22px; }
 		[data-chapter="chapter4"] .chapter-enter { top: 4%; max-width: 72%; }
 		[data-chapter="chapter4"] .chapter-enter p:last-child { max-width: 34ch; }
 	}
@@ -1057,14 +1072,13 @@
 		.evidence-actions { gap: 3px; }
 	}
 
-	.narrative-caption.chapter-enter h1, .narrative-caption.chapter-live h2 { max-width: 31ch; font-size: clamp(23px, 3.35vw, 43px); text-wrap: balance; text-shadow: 0 1px 8px #111315, 0 0 14px #111315; }
-	.narrative-action { display: inline-flex; align-items: center; gap: 7px; }
-	.narrative-stage:not([data-narrative-phase="overview"]) .narrative-action::before,
-	.narrative-stage:not([data-narrative-phase="overview"]) .narrative-action::after,
+	.chapter-enter, .chapter-live { top: 1.8%; }
+	.narrative-caption.chapter-enter h1, .narrative-caption.chapter-live h2 { max-width: 34ch; font-size: clamp(22px, 3.05vw, 39px); text-wrap: balance; text-shadow: 0 1px 8px #111315, 0 0 14px #111315; }
+
 	.narrative-stage .evidence-toggle::before, .narrative-stage .evidence-toggle::after,
 	.chapter-menu .chapter-selection button::before, .chapter-menu .chapter-selection button::after,
 	.chapter-menu .chapter-menu-actions button::before, .chapter-menu .chapter-menu-actions button::after { content: none; }
-	.narrative-stage:not([data-narrative-phase="overview"]) .narrative-action, .narrative-stage .evidence-toggle,
+	.narrative-stage .evidence-toggle,
 	.chapter-menu .chapter-selection button, .chapter-menu .chapter-menu-actions button { padding-inline: 6px; }
 	.nga-navigation .chevron-opening { animation: opening-invitation 520ms ease-in-out both; }
 	@keyframes opening-invitation { 50% { transform: translateX(4px); } }
@@ -1087,7 +1101,8 @@
 	}
 	.narrative-stage[data-chapter]:not([data-chapter="opening"])[data-narrative-phase="explore"] :global(.category-focus-panel.focus-locked) { pointer-events: auto; }
 	@media (orientation: landscape) and (max-height: 500px) {
-		.narrative-caption.chapter-enter h1, .narrative-caption.chapter-live h2 { max-width: min(72vw, 55ch); font-size: 22px; }
+		.narrative-caption.chapter-enter h1, .narrative-caption.chapter-live h2 { max-width: min(72vw, 55ch); font-size: 21px; }
+		.chapter-enter { top: 3%; }
 		.chapter-live { top: 2.5%; }
 	}
 
