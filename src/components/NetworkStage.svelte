@@ -46,7 +46,35 @@
 	export let onOpeningHold: () => void = () => {};
 	export let onOpeningSettled: () => void = () => {};
 	export let onOpeningAssetError: () => void = () => {};
+	export let openingHandoffActive = false;
 	let openingViewport: CameraBox | undefined;
+	let handoffViewport: CameraBox | undefined;
+	let handoffResize: ResizeObserver | undefined;
+	$: watchOpeningHandoff(svg, openingHandoffActive);
+
+	function openingWideViewport(width: number, height: number): CameraBox {
+		const ratio = width / height || 16 / 9;
+		const naturalWidth = Math.max(1920, 1080 * ratio);
+		// Match the Opening control's 106px reserve and 24px graph gap.
+		const rightOfCenter = Math.max(width * 0.2, width / 2 - 130);
+		const wideWidth = Math.max(naturalWidth, 1920 * 0.41 * width / rightOfCenter);
+		const wideHeight = wideWidth / ratio;
+		return [(1920 - wideWidth) / 2, (1080 - wideHeight) / 2, wideWidth, wideHeight];
+	}
+
+	function watchOpeningHandoff(element: SVGSVGElement, active: boolean) {
+		handoffResize?.disconnect();
+		handoffViewport = undefined;
+		if (!active || !element) return;
+		const fit = () => {
+			const { width, height } = element.getBoundingClientRect();
+			handoffViewport = openingWideViewport(width, height);
+		};
+		fit();
+		handoffResize = new ResizeObserver(fit);
+		handoffResize.observe(element);
+	}
+	onDestroy(() => handoffResize?.disconnect());
 	$: openingCameraActive && svg ? runOpeningCamera(svg) : stopOpeningCamera();
 
 	function stopOpeningCamera() {
@@ -60,11 +88,9 @@
 		function update(now: number) {
 			const { width, height } = element.getBoundingClientRect();
 			const ratio = width / height || 16 / 9;
-			const wideWidth = Math.max(1920, 1080 * ratio);
-			const wideHeight = wideWidth / ratio;
 			const closeHeight = openingCamera.closeWidth / ratio;
 			const start = [openingCamera.centerX - openingCamera.closeWidth / 2, openingCamera.centerY - closeHeight / 2, openingCamera.closeWidth, closeHeight];
-			const end = [(1920 - wideWidth) / 2, (1080 - wideHeight) / 2, wideWidth, wideHeight];
+			const end = openingWideViewport(width, height);
 			const elapsed = now - started;
 			const progress = Math.min(1, Math.max(0, (elapsed - openingCamera.pullbackStartMs) / (openingCamera.pullbackEndMs - openingCamera.pullbackStartMs)));
 			const eased = progress * progress * (3 - 2 * progress);
@@ -394,7 +420,7 @@
 	class:chapter-territorial={chapter === 'chapter3'}
 	class:chapter-speculative={chapter === 'chapter4'}
 	data-opening-network={openingActive ? 'source-edges' : undefined}
-	viewBox={(openingViewport ?? cameraBox).join(' ')}
+	viewBox={(openingViewport ?? handoffViewport ?? cameraBox).join(' ')}
 	class:opening-close={openingCameraActive}
 	class:island-intro={chapter === 'chapter3' && islandShot === 'origins' && activeChapterEntering}
 	class:hawaii-reading={hawaiiReading}

@@ -372,7 +372,7 @@
 		<NetworkStage {layoutPreset} artworkView={true} landscapeChapterOneReading={mobilePresentation === 'landscape-first'} {selectedEdgeId} onSelect={(id) => (selectedEdgeId = id)}
 			chapterThreeRelayStarted={chapterThreeRelayStarted} islandShot={chapter === 'chapter3' && phase === 'enter' ? islandShot : undefined}
 			cameraFrame={cameraFrame} {cameraDestination} cameraEdgeId={chapterOneCameraEdge} chapterOneGuideReturning={chapter === 'chapter1' && keepReadingDuringReturn} outgoingFrame={keepReadingDuringReturn ? frame : undefined} onCameraSettled={finishCamera} onOpeningHold={beginOpeningHold} onOpeningSettled={finishOpening} onOpeningAssetError={() => (openingAssetsFailed = true)}
-			openingCameraActive={useCombinedOpening && !reducedMotion && chapter === 'opening' && phase === 'enter'}
+			openingHandoffActive={chapter === 'opening' && phase === 'overview' && openingComplete} openingCameraActive={useCombinedOpening && !reducedMotion && chapter === 'opening' && phase === 'enter'}
 			evidenceAssociation={phase === 'continue' || phase === 'overview' || phase === 'ending' || phase === 'enter' ? undefined : association} evidenceLocated={phase === 'camera' || phase === 'evidence' || phase === 'explore' || phase === 'line-focus'} evidenceExamining={phase === 'evidence' || keepReadingDuringReturn} evidenceTrace={phase === 'explore'} hideFocusPanel={evidenceFromFullNetwork} edgeEvidenceFrames={phase === 'explore' ? chapter === 'opening' ? allEvidenceFrames : frames : []} onEvidenceOpen={reopenEvidence}
 			openingActive={chapter === 'opening' && phase === 'enter'}
 			openingHover={chapter === 'opening' && openingHolding && phase === 'enter' && !reducedMotion}
@@ -654,6 +654,7 @@
 
 <style>
 	.narrative-stage, .narrative-network { position: absolute; inset: 0; }
+	.narrative-stage { container-type: size; }
 	.narrative-network[inert] { pointer-events: none; }
 	.narrative-stage[data-chapter="chapter1"] .narrative-network { contain: paint; }
 	.narrative-caption { position: absolute; z-index: 4; left: 8%; top: 5%; max-width: 80%; color: var(--paper); }
@@ -675,6 +676,14 @@
 	.opening-next { top: 50%; right: max(2%, env(safe-area-inset-right)); transform: translateY(-50%); display: flex; align-items: center; gap: 14px; padding: 0 12px; font: 32px/1 Georgia, serif; }
 	.opening-next-label, .opening-replay { font: 12px/1.3 "SFMono-Regular", Consolas, monospace; }
 	.opening-replay { left: max(4%, env(safe-area-inset-left)); bottom: max(2%, env(safe-area-inset-bottom)); padding: 0 10px; }
+	.opening-first-handoff .opening-next.nga-navigation {
+		left: min(calc(50% + min(41cqw, 72.889cqh) + 24px), calc(100% - 106px));
+		right: auto;
+		width: min(94px, calc(106px - env(safe-area-inset-right)));
+	}
+	@media (orientation: landscape) and (max-height: 500px) {
+		.opening-first-handoff .nga-navigation .opening-next-label { font-size: 12px; }
+	}
 	.opening-first-handoff .opening-next .opening-next-label { opacity: 0; animation: none; transition: opacity 350ms ease; }
 	.opening-first-handoff .opening-next.opening-hint-visible .opening-next-label,
 	.opening-first-handoff .opening-next:focus-visible .opening-next-label { opacity: 1; }
