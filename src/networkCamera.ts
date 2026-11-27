@@ -26,16 +26,17 @@ export function chapterOneLineCamera(layout: ReturnType<typeof createNetworkLayo
 	return [focusX - width / 2, focusY - height / 2, width, height];
 }
 
-export function chapterTwoLineCamera(layout: ReturnType<typeof createNetworkLayout>, position: number): CameraBox | undefined {
-	const edge = displayEdges.find(({ id }) => id === 'edge-mexican-year-1930');
+export function chapterTwoFocusEdge(shot: EvidenceFrame['chapterTwoShot']) {
+	if (shot === 'race' || shot === 'community') return 'edge-mexican-year-1930';
+	if (shot === 'sample') return 'edge-mexican-year-1970';
+	if (shot === 'origin') return 'edge-mexican-mexican-american-chicano-year-1980';
+}
+
+export function chapterTwoLineCamera(layout: ReturnType<typeof createNetworkLayout>, edgeId: string, target: CameraBox): CameraBox | undefined {
+	const edge = displayEdges.find(({ id }) => id === edgeId);
 	if (!edge) return undefined;
 	const category = layout.categoryPoints[edge.categoryId];
-	const year = layout.yearPoints[edge.yearId];
-	const width = layout.stage.width * 0.75;
-	const height = layout.stage.height * 0.75;
-	const focusX = category.x + (year.x - category.x) * position;
-	const focusY = category.y + (year.y - category.y) * position;
-	return [focusX - width * 0.3, focusY - height * 0.5, width, height];
+	return [category.x - target[2] * 0.34, category.y - target[3] * 0.32, target[2], target[3]];
 }
 
 export function evidenceCameraBox(layout: ReturnType<typeof createNetworkLayout>, frame?: EvidenceFrame, edgeId?: string): CameraBox {
