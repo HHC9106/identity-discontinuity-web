@@ -135,7 +135,6 @@ export const processCopy = {
 		'This 2026 web adaptation reuses the 2024 artwork’s Category–Year draw logic as a spatial, explorable composition. Source code inspection recovered 475 draw records and 161 unique script relationships; it did not verify those relationships against every Census schedule.',
 		'The prior exhibition’s 48 White/Black lines remain a separate layer. Chapter 3 retains the 2024 script’s five island anchors and seven Island→Category links; repeated route-year curves are consolidated visually while raw route records remain available. Neither those links nor the straight Category–Year edges are independently verified Census claims. Future branches remain speculative.',
 		'Chapter evidence pairs Census forms and instructions with a neighborhood photograph, immigration records, political documents and congressional testimony. Image credits and reproduction information accompany the evidence. The two petition reproductions come from the National Archives via DocsTeach.',
-		'Implementation was AI-assisted under the Creative Director’s artistic direction.',
 	],
 };
 

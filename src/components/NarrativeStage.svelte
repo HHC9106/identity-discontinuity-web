@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { evidenceReading, installationIntroduction, networkReading } from '../data/editorialPreview';
 	import { onDestroy, onMount, tick, type Snippet } from 'svelte';
 	import NetworkStage from './NetworkStage.svelte';
 	import ArchiveArtifact from './ArchiveArtifact.svelte';
@@ -28,7 +29,6 @@
 	let openingHintSeen = false;
 	let openingHintVisible = false;
 	let openingHintTimer: ReturnType<typeof setTimeout>;
-	const mappingProvenance = 'The network combines 161 lines from the 2024 p5 projection and 48 Black and White lines from the physical installation. The year-level historical crosswalk remains under review.';
 	let selectedEdgeId = '';
 	let evidenceFromFullNetwork = false;
 	const allEvidenceFrames = Object.values(evidenceFrames).flat();
@@ -405,7 +405,6 @@
 
 	{#if phase === 'overview'}
 		{#if openingComplete}
-			<p class="opening-network-intro">Who gets to define identity—ourselves, or the systems that count us?</p>
 			<div class="opening-handoff opening-first-handoff">
 				<button class="opening-next" class:nga-navigation={ngaNavigation} class:opening-hint-visible={openingHintVisible} aria-label={openingDestination} bind:this={openingNextButton} onclick={(event) => selectChapter('chapter1', event)}>
 					{#if ngaNavigation}{@render chevron(false, true)}{:else}<span class="opening-fallback-arrow" aria-hidden="true">→</span>{/if}
@@ -418,7 +417,7 @@
 		{#if !reducedMotion}
 			<div class="opening-title">
 				<h1>Identity Discontinuity</h1>
-				<p>Across more than two centuries, U.S. Census categories have drawn and redrawn the boundaries of identity.</p>
+				<p>What happens when the ways we identify ourselves do not fit the identities institutions assign to us?</p>
 			</div>
 		{/if}
 		{#if useCombinedOpening}
@@ -547,12 +546,10 @@
 		<section use:watchEvidenceScroll class="chapter-evidence chapter-two-reading" data-chapter-two-shot={shot} aria-label={frame.label}>
 			{#if shot === 'community'}
 				<h2>1936 · A neighborhood in Los Angeles</h2>
-				<p class="evidence-status-line">Photograph · no Census response shown</p>
 				<ArchiveArtifact {asset} evidenceDetail={frame} />
-				<p>Lange photographed a neighborhood near City Hall that her caption describes as condemned for the new Union Railroad station. The photograph records a place and a housing history.</p>
+				<p>{evidenceReading[frame.frameId]}</p>
 			{:else}
 				<h2>{selectedMexicanContext ? mexican1930Context.heading : frame.textHeading ?? (shot === 'sample' ? '1970 · Origin or descent' : '1980 · Spanish/Hispanic origin')}</h2>
-				<p class="evidence-status-line">{selectedMexicanContext ? mexican1930Context.caveat : 'Document wording · mappings under review'}</p>
 				<p class="chapter-two-scope">{shot === 'sample' ? 'Separate origin question · 5% population sample' : shot === 'origin' ? 'Separate origin question · asked of everyone' : 'Enumerator instructions · Color or Race'}</p>
 				{#if frame.showImage}<ArchiveArtifact {asset} evidenceDetail={frame} />{/if}
 				{#each frame.documentImages ?? [] as document (document.file)}
@@ -561,19 +558,13 @@
 						<figcaption>{document.caption}</figcaption>
 					</figure>
 				{/each}
-				<p>{frame.verifiedClaim}</p>
-				{#if frame.narrativeBridge}<p class="chapter-two-bridge">{frame.narrativeBridge}</p>{/if}
+				<p>{evidenceReading[frame.frameId]}</p>
 			{/if}
-			{#if shot === 'absence'}
-				<p class="chapter-two-graph-note">The 1930 line recedes in this reading state; its historical relationship remains. No Mexican race edge appears at 1940. The people did not disappear.</p>
-			{:else if shot === 'community'}
-				<p class="chapter-two-graph-note">The photograph supplies community context. The archive identifies no Census response for the people pictured.</p>
-			{:else if !selectedMexicanContext}
-				<p class="chapter-two-graph-note">The graph preserves source-derived endpoints; its full historical mapping remains under review. The document verifies the question wording. Color changes are interpretive.</p>
-			{/if}
+
 			<details class="chapter-two-source">
 				<summary>{@render sourceDisclosureLabel()}</summary>
-				{#if shot === 'community'}<p>The 1930 line locates the transition. The 1936 photograph is contextual, with no graph edge to 1936.</p>{/if}
+				{#if shot === 'community'}<p>The 1930 line locates the transition. The 1936 photograph is contextual, with no graph edge to 1936. The child is unnamed in the archive record.</p>{/if}
+				{#if selectedMexicanContext}<p>{mexican1930Context.caveat}</p>{:else if shot !== 'community' && shot !== 'absence'}<p>The document shows the question wording; the plotted mapping is drawn from the earlier artwork.</p>{/if}
 				{#if frame.showImage}<p>{asset.credit} · {asset.rightsBasis}</p>{/if}
 				{#each frame.documentImages ?? [] as document (document.file)}<p>{document.caption} · {document.rights}</p>{/each}
 				<a href={frame.sourceUrl} target="_blank" rel="noreferrer">Open source record ↗</a>
@@ -589,14 +580,10 @@
 		<p class="perspective-label">{frame.perspective === 'institutional' ? 'INSTITUTIONAL CLASSIFICATION' : frame.perspective === 'testimony' ? 'NAMED TESTIMONY / ARGUMENT' : frame.perspective === 'collective' ? 'COLLECTIVE POLITICAL EXPERIENCE' : 'LIVED PLACE / PERSON'}</p>
 		{#if association}<p class="association-label">{association.associationType === 'directEvidence' ? 'DOCUMENTARY WORDING' : 'HISTORICAL CONTEXT'} · {association.label}</p>{/if}
 		{#if frame.showImage}
-			{@render evidenceStatus()}
 			<ArchiveArtifact {asset} evidenceDetail={frame} />
 		{:else}
 			<svelte:element this={paperAnnotation ? 'h2' : 'p'} class="documentary-summary">{frame.textHeading ?? frame.label}</svelte:element>
-			{@render evidenceStatus()}
-			{#if !frame.documentImages || frame.frameId === 'wong-kim-ark-decision'}
-				<blockquote class="text-evidence">{frame.textBody ?? frame.verifiedClaim}</blockquote>
-			{/if}
+			{#if frame.textBody}<blockquote class="text-evidence">{frame.textBody}</blockquote>{/if}
 		{/if}
 		{#if frame.documentImages}
 			<div class="chapter-one-documents" class:departure-detail={frame.frameId === 'wong-kim-ark-return'}>
@@ -609,24 +596,29 @@
 					</figure>
 				{/each}
 			</div>
-			{#if frame.frameId !== 'wong-kim-ark-decision'}
-				<blockquote class="text-evidence">{frame.verifiedClaim}</blockquote>
-			{/if}
+
 		{/if}
 		{#if frame.visualBlocked}<p class="visual-blocked">VISUAL BLOCKED · {frame.visualBlocked}</p>{/if}
 		<div class="evidence-copy">
-			{#if frame.showImage || (!paperAnnotation && frame.textBody)}<p class="historical-evidence">{association?.verifiedClaim}</p>{/if}
-			{#if frame.narrativeBridge}<p class="narrative-bridge">{frame.narrativeBridge}</p>{/if}
+			<p class="historical-evidence">{evidenceReading[frame.frameId]}</p>
+			{#if frame.frameId === 'island-census-scope'}<p>Hawaiʻi is not one of these four Island Areas.</p>{/if}
 		</div>
 		{#if frame.frameId === '2000-multiple-races'}
 			<aside class="reading-note" aria-label="Civil-rights context">
-				<p>In 1997, Harold McDougall of the NAACP argued that racial data help civil-rights groups challenge discrimination. He urged caution about changes that might weaken those data.</p>
+				<p>{evidenceReading[mcdougallContext.frameId]}</p>
 				<p>{mcdougallContext.textCredit} {mcdougallContext.textStatus}</p>
 				<a href={mcdougallContext.sourceUrl} target="_blank" rel="noreferrer">Read the hearing record ↗</a>
 			</aside>
 		{/if}
 		<details class="source-provenance">
 			<summary>{@render sourceDisclosureLabel()}</summary>
+			{#if frame.frameId === 'hawaii-federal-census-1900'}
+				<p>The island curves are relationships from the earlier artwork. The chapter’s portrait, petitions, and letter provide political context without establishing a Census response or verifying a plotted connection.</p>
+			{:else if chapter === 'chapter1' && frame.associationType === 'contextual'}
+				<p>Shown here for historical context. It does not establish a response or verify the plotted connection.</p>
+			{:else if frame.associationType === 'directEvidence'}
+				<p>The document shows the question wording; the plotted mapping is drawn from the earlier artwork.</p>
+			{/if}
 			{#if frame.textCredit}<p>{frame.textCredit}</p>{/if}
 			{#if !frame.showImage && !frame.documentImages}<p>{frame.textStatus ?? 'Attributed source summary, not an image reproduction.'}</p>{/if}
 			{#each frame.documentImages ?? [] as document (document.file)}<p>{document.caption} · {document.rights}</p>{/each}
@@ -647,18 +639,17 @@
 
 {#snippet processDisclosure()}
 	<aside id="network-process" class="process-note" aria-label="Process, source status, and credits">
-		<h3>{processCopy.title}</h3>
-		<p>{mappingProvenance}</p>
+		<h3>From installation to visual essay</h3>
+		{#each installationIntroduction as paragraph}<p>{paragraph}</p>{/each}
+		<h3>How to read the network</h3>
+		<p>{networkReading}</p>
+		<h3>Technical note</h3>
 		{#each processCopy.paragraphs as paragraph (paragraph)}<p>{paragraph}</p>{/each}
 		<nav class="evidence-sources" aria-label="Historical sources">
 			<a href="https://www.archives.gov/research/census/1790" target="_blank" rel="noreferrer">Opening / NARA 1790 classification summary; no schedule image reproduced</a>
 			{#each Object.values(chapterCopy).flatMap((copy) => copy.sources) as source (source.url)}<a href={source.url} target="_blank" rel="noreferrer">{source.label} <span aria-hidden="true">↗</span></a>{/each}
 		</nav>
 	</aside>
-{/snippet}
-
-{#snippet evidenceStatus()}
-	<p class="evidence-status-line">{frame.perspective === 'testimony' ? 'Attributed testimony' : frame.associationType === 'directEvidence' ? 'Document wording' : 'Historical context'} · mappings under review</p>
 {/snippet}
 
 <style>
@@ -684,8 +675,6 @@
 	.opening-next { top: 50%; right: max(2%, env(safe-area-inset-right)); transform: translateY(-50%); display: flex; align-items: center; gap: 14px; padding: 0 12px; font: 32px/1 Georgia, serif; }
 	.opening-next-label, .opening-replay { font: 12px/1.3 "SFMono-Regular", Consolas, monospace; }
 	.opening-replay { left: max(4%, env(safe-area-inset-left)); bottom: max(2%, env(safe-area-inset-bottom)); padding: 0 10px; }
-	.opening-network-intro { position: absolute; z-index: 4; top: 3.5%; left: 6%; max-width: 87%; margin: 0; color: #d5d9d4; font: 400 clamp(15px, 2vw, 24px)/1.3 Georgia, serif; pointer-events: none; animation: opening-network-intro-in 750ms ease both; }
-	@keyframes opening-network-intro-in { from { opacity: 0; } to { opacity: 1; } }
 	.opening-first-handoff .opening-next .opening-next-label { opacity: 0; animation: none; transition: opacity 350ms ease; }
 	.opening-first-handoff .opening-next.opening-hint-visible .opening-next-label,
 	.opening-first-handoff .opening-next:focus-visible .opening-next-label { opacity: 1; }
@@ -693,7 +682,6 @@
 		.opening-first-handoff .opening-next:hover .opening-next-label { opacity: 1; }
 	}
 	@media (prefers-reduced-motion: reduce) {
-		.opening-network-intro { animation: none; }
 		.opening-first-handoff .opening-next .opening-next-label { transition: none; }
 	}
 	@media (orientation: landscape) and (max-height: 500px) {
@@ -790,7 +778,6 @@
 	.wong-annotation .chapter-one-documents { justify-items: center; margin: 20px 0; }
 	.wong-annotation .chapter-one-documents figure { width: min(100%, 280px); }
 	.wong-annotation .chapter-one-documents img { max-height: 46dvh; object-fit: contain; }
-	[data-chapter-one-frame="1930-birthplace"] .evidence-copy .narrative-bridge { border-left: 2px solid #967449; padding-left: 12px; font-size: 17px; }
 	.wong-annotation .departure-detail { margin: 8px 0; }
 	.wong-annotation .departure-detail figure { width: min(100%, 360px); }
 	.wong-annotation .departure-detail img { max-height: 23dvh; }
@@ -807,8 +794,6 @@
 	.chapter-two-reading { padding-right: 4px; color: #f2ead8; }
 	.chapter-two-reading h2 { margin: 0 0 8px; font: 400 clamp(21px, 2.3vw, 32px)/1.12 Georgia, serif; }
 	.chapter-two-reading p { margin: 8px 0; font: 15px/1.4 Georgia, serif; }
-	.chapter-two-reading .chapter-two-scope, .chapter-two-reading .chapter-two-graph-note, .chapter-two-source { color: #d0c6b0; font: 10px/1.45 "SFMono-Regular", Consolas, monospace; }
-	.chapter-two-reading .chapter-two-bridge { border-left: 1px solid #b29a78; padding-left: 9px; }
 	.chapter-two-instruction { margin: 12px 0; }
 	.chapter-two-instruction img { display: block; width: 100%; }
 	.chapter-two-instruction figcaption { margin-top: 5px; color: #d0c6b0; font: 10px/1.3 "SFMono-Regular", Consolas, monospace; }
@@ -832,7 +817,6 @@
 	.text-evidence { margin: 12px 0; font: 18px/1.5 Georgia, serif; color: var(--paper); }
 	.perspective-label { margin: 0 0 6px; color: #b6cbc5; font: 10px/1.4 "SFMono-Regular", Consolas, monospace; }
 	.visual-blocked { border-left: 1px solid #d6b473; padding-left: 8px; color: #d6b473; font: 10px/1.4 "SFMono-Regular", Consolas, monospace; }
-	.evidence-copy .narrative-bridge { border-top: 1px solid #56635f; padding-top: 8px; color: #d6e1dc; }
 	.association-label { color: var(--accent); margin: 0 0 8px; font: 9px/1.4 "SFMono-Regular", Consolas, monospace; }
 	.chapter-evidence { min-height: 0; overflow: auto; color: var(--paper); }
 	.evidence-sources { color: var(--accent); font: 8px/1.5 "SFMono-Regular", Consolas, monospace; }
@@ -880,7 +864,6 @@
 		.chapter-one-annotation .chapter-one-documents { margin-block: 7px; }
 		.wong-annotation .departure-detail { float: left; width: 42%; margin: 7px 12px 6px 0; }
 		.wong-annotation .departure-detail img { max-height: 25dvh; }
-		.wong-annotation .departure-detail + .text-evidence { font-size: 14px; }
 		.wong-annotation .source-provenance { clear: both; }
 		[data-chapter-one-frame="wong-kim-ark-decision"] .chapter-one-documents img { max-height: 32dvh; }
 	}
@@ -978,14 +961,6 @@
 		:is(.chapter-selection, .chapter-menu-actions, .evidence-actions, .ending-caption, .line-focus-actions) button:not(:disabled):hover::after,
 		.evidence-toggle:hover::after { border-color: var(--control-accent, var(--accent)); }
 	}
-	.chapter-evidence .evidence-status-line, .chapter-two-reading .evidence-status-line {
-		margin: 4px 0 8px;
-		font: 600 12px/1.45 "SFMono-Regular", Consolas, monospace;
-		color: #e4d6ae;
-	}
-	.chapter-one-annotation .evidence-status-line { color: #604719; }
-	.wong-annotation .evidence-status-line { color: #f3d397; }
-	.chapter-two-reading .chapter-two-scope, .chapter-two-reading .chapter-two-graph-note { font-size: 12px; }
 	.chapter-evidence .source-provenance, .chapter-evidence .chapter-two-source {
 		margin: 8px 0 0;
 		padding: 8px 0 0;
