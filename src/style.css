@@ -147,6 +147,15 @@ main, .topbar { width: min(1480px, 100% - 96px); margin-inline: auto; }
 .guided-edge-halo { stroke-width: 3.2; stroke-linecap: round; pointer-events: none; transition: opacity 180ms ease; }
 .chapter-two-edge-glow { stroke-width: 4.5; stroke-linecap: round; pointer-events: none; }
 .data-edge.chapter-two-spotlight { transition: opacity 650ms ease-out, stroke 450ms ease; }
+.chapter-one-drawing {
+	stroke-dasharray: 1 1;
+	animation: chapter-one-draw var(--line-draw) var(--line-delay) ease-out both;
+}
+@keyframes chapter-one-draw { from { stroke-dashoffset: -1; } to { stroke-dashoffset: 0; } }
+.edge-halo.chapter-one-drawing {
+	animation: chapter-one-draw var(--line-draw) var(--line-delay) ease-out both,
+		chapter-one-line-decay var(--line-decay) calc(var(--line-delay) + var(--line-draw)) ease-out both;
+}
 .chapter-one-decay { animation: chapter-one-line-decay var(--line-decay) calc(var(--line-delay) + var(--line-draw)) ease-out both; }
 .chapter-edge-growth { width: 0; animation: chapter-grow var(--line-draw) var(--line-delay) ease-out both; }
 @keyframes chapter-grow { to { width: var(--chapter-clip-width); } }

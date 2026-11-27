@@ -32,7 +32,7 @@ export const narrativeMotion = {
 	evidenceDuration: 2600,
 	territorialDraw: 1600,
 	territorialArcStartDelay: 1700,
-	territorialArcStagger: 470,
+	territorialArcStagger: 920,
 	territorialCategoryLineReveal: 700,
 	speculativeDraw: 1800,
 };
@@ -126,7 +126,6 @@ export const chapterCopy: Record<Exclude<Chapter, 'opening'>, ChapterEditorial> 
 	},
 };
 
-export const finalReading = { minimumMs: 30000, idleMs: 8000 };
 export const endingMotion = { branchStaggerMs: 64, branchDrawMs: 1900, fadeStartMs: 8150, fadeMs: 1400 };
 export const closingLine = 'The census can count us. Who gets to name us?';
 
