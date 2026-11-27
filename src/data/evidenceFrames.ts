@@ -27,7 +27,6 @@ export const mexican1930Context = {
 
 export const evidenceFrames: Record<string, EvidenceFrame[]> = {
 	chapter1: [
-		{ ...evidenceAssociations.chapter1, frameId: '1930-color', showImage: true, cameraComposition: 'year' },
 		{
 			...evidenceAssociations.chapter1,
 			frameId: '1930-enumerator-rules', showImage: false, cameraComposition: 'year',
@@ -55,6 +54,7 @@ export const evidenceFrames: Record<string, EvidenceFrame[]> = {
 			textCredit: 'U.S. Census Bureau, 1920 instructions §121 and 1930 instructions §§150–151.',
 			verifiedClaim: 'In 1920, enumerators distinguished “B” (Black) from “Mu” (the historical term “Mulatto”) under rules about ancestry. In 1930, they were told to combine the two under “Neg” and to use that code for people of mixed Black and White ancestry. The same 1930 race column assigned separate codes such as “Ch” and “Jp.”',
 		},
+		{ ...evidenceAssociations.chapter1, frameId: '1930-color', showImage: true, cameraComposition: 'year' },
 		{
 			...evidenceAssociations.chapter1,
 			frameId: '1930-birthplace', showImage: true, cameraComposition: 'year',

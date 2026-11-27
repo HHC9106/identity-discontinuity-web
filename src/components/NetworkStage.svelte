@@ -432,9 +432,9 @@
 				{@const crisp = chapterOneEffectActive && chapter1SourceEdge && edge.categoryId !== 'mixed-black'}
 				{@const color = diffuse ? (diffuseGradient ? `url(#diffuse-gradient-${edge.id})` : visual.diffuse) : crisp ? visual.crisp : category.color}
 				{@const baseOpacity = chapter === 'chapter1' && chapter1ExhibitionBlack ? 0.30 : role ? narrativeVisual[role] : effectMode === 'chapter1' ? (chapter1FocusEdge ? (diffuse ? visual.diffuseOpacity : visual.crispOpacity) : visual.chapter1ContextOpacity) : exhibitSupplement ? (edge.categoryId === 'black' ? 0.20 : 0.34) : visual.neutralOpacity}
-				{@const edgeOpacity = cameraEdgeId ? (lineFocusEdge ? 1 : baseOpacity * (diffuse ? chapterOneEmphasis.archiveRedCoreOpacity : chapterOneEmphasis.archiveContextOpacity)) : edgeEnabled && visualFocusLocked && (categoryFocusEdge || lineFocusEdge) ? 1 : !visualFocusLocked ? baseOpacity : inspectedEdge ? baseOpacity * 0.72 : inspectedCategoryId ? Math.min(baseOpacity, visual.categoryFocusContextOpacity) : baseOpacity}
+				{@const edgeOpacity = cameraEdgeId ? (lineFocusEdge ? 1 : evidenceExamining ? baseOpacity * (diffuse ? chapterOneEmphasis.archiveRedCoreOpacity : chapterOneEmphasis.archiveContextOpacity) : baseOpacity) : edgeEnabled && visualFocusLocked && (categoryFocusEdge || lineFocusEdge) ? 1 : !visualFocusLocked ? baseOpacity : inspectedEdge ? baseOpacity * 0.72 : inspectedCategoryId ? Math.min(baseOpacity, visual.categoryFocusContextOpacity) : baseOpacity}
 				{@const evidenceRelevant = Boolean(evidenceAssociation?.relatedYearIds.includes(edge.yearId) || evidenceAssociation?.relatedCategoryIds.includes(edge.categoryId))}
-				{@const activeHaloOpacity = (role ? narrativeVisual.currentHalo * visual.diffuseHaloOpacity * baseOpacity / narrativeVisual.current : visual.diffuseHaloOpacity) * (cameraEdgeId ? chapterOneEmphasis.archiveRedHaloOpacity : visualFocusLocked && inspected && !categoryFocusEdge && !lineFocusEdge ? 0.48 : 1)}
+				{@const activeHaloOpacity = (role ? narrativeVisual.currentHalo * visual.diffuseHaloOpacity * baseOpacity / narrativeVisual.current : visual.diffuseHaloOpacity) * (cameraEdgeId ? (evidenceExamining ? chapterOneEmphasis.archiveRedHaloOpacity : 1) : visualFocusLocked && inspected && !categoryFocusEdge && !lineFocusEdge ? 0.48 : 1)}
 				{@const haloOpacity = diffuse || chapterOneHaloReceding ? activeHaloOpacity : 0}
 				{@const chapter3LineDelay = islandArrivalByEdgeId.get(edge.id)}
 				{@const chapter3Growing = chapter === 'chapter3' && activeChapterEntering && !reducedMotion && chapter3LineDelay !== undefined}
@@ -500,7 +500,7 @@
 						y2={end.y}
 						stroke={color}
 						stroke-width={(lineFocusEdge || categoryFocusEdge) && visualFocusLocked || chapterTwoFocus || chapterTwoDisappearing || chapterTwoContextLine ? visual.selectedLineWidth : diffuse && chapter === 'chapter1' ? chapterOneEmphasis.redCoreWidth : role === 'current' && chapter !== 'chapter1' ? 1.17 : visual.dataLineWidth}
-						opacity={cameraFrame?.frameId === '1930-enumerator-rules' ? (edge.categoryId === 'mixed-black' ? Math.max(baseOpacity * .88, .38) : baseOpacity * .19) :
+						opacity={evidenceExamining && cameraFrame?.frameId === '1930-enumerator-rules' ? (edge.categoryId === 'mixed-black' ? Math.max(baseOpacity * .88, .38) : baseOpacity * .19) :
 						cameraFrame?.frameId === '1990-race-instructions' && edge.yearId !== 'year-1990' ? baseOpacity * .19 :
 						chapterTwoShot ? (chapterTwoFocus ? 1 : chapterTwoDisappearing ? 0 : chapterTwoContextLine ? 0.68 : chapterTwoShot === 'absence' ? role === 'current' ? baseOpacity * 0.28 : Math.max(baseOpacity * 0.5, 0.045) : baseOpacity * 0.12) : cameraEdgeId ? edgeOpacity : evidenceExamining && evidenceRelevant ? Math.max(edgeOpacity, baseOpacity) : evidenceExamining && !chapter1FocusEdge ? edgeOpacity * 0.35 : edgeOpacity}
 						clip-path={growing ? `url(#chapter-growth-${edge.id})` : undefined}

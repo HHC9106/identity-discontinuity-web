@@ -67,15 +67,15 @@ try {
 	assert.equal(evidenceFrames.chapter4[0].frameId, 'ryan-graham-1997');
 	const chapterOne = evidenceFrames.chapter1;
 	assert.deepEqual(chapterOne.map(({ frameId }) => frameId), [
-		'1930-color', '1930-enumerator-rules', '1930-birthplace', 'wong-kim-ark-return', 'wong-kim-ark-decision',
+		'1930-enumerator-rules', '1930-color', '1930-birthplace', 'wong-kim-ark-return', 'wong-kim-ark-decision',
 	]);
 	const selectedLine = 'edge-chinese-year-1930';
-	const archiveBox = evidenceCameraBox(layout, chapterOne[0], selectedLine);
+	const archiveBox = evidenceCameraBox(layout, chapterOne[1], selectedLine);
 	assert.notDeepEqual(archiveBox, evidenceCameraBox(layout));
-	for (const frame of [chapterOne[0], ...chapterOne.slice(2)]) assert.deepEqual(evidenceCameraBox(layout, frame, selectedLine), archiveBox);
-	assert.notDeepEqual(evidenceCameraBox(layout, chapterOne[1]), archiveBox);
-	assert.equal(chapterOne[1].associationType, 'contextual');
-	assert.deepEqual(chapterOne[1].relatedCategoryIds, ['mixed-black']);
+	for (const frame of chapterOne.slice(1)) assert.deepEqual(evidenceCameraBox(layout, frame, selectedLine), archiveBox);
+	assert.notDeepEqual(evidenceCameraBox(layout, chapterOne[0]), archiveBox);
+	assert.equal(chapterOne[0].associationType, 'contextual');
+	assert.deepEqual(chapterOne[0].relatedCategoryIds, ['mixed-black']);
 	assert.equal(evidenceFrames.chapter4.length, 3);
 	assert.equal(evidenceFrames.chapter4.at(-1).frameId, '2000-multiple-races');
 	for (const frame of chapterOne.slice(3)) {
@@ -85,7 +85,7 @@ try {
 		assert.equal(frame.documentImages.length, 1);
 		assert.equal(frame.rightsStatus, 'public-domain-marked');
 	}
-	assert.equal(chapterOne[1].documentImages.length, 2);
+	assert.equal(chapterOne[0].documentImages.length, 2);
 	for (const frame of chapterOne) {
 		for (const image of frame.documentImages ?? []) {
 			await access(new URL(`../public/archives/${image.file}`, import.meta.url));
