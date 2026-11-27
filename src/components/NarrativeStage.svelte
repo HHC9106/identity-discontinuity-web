@@ -102,7 +102,8 @@
 	}
 	$: frames = evidenceFrames[chapter] ?? [];
 	$: frame = frames[evidenceIndex];
-	$: association = chapter === 'opening' ? undefined : phase === 'explore' ? { ...evidenceAssociations[chapter], relatedYearIds: [...new Set(frames.flatMap((item) => item.relatedYearIds))], relatedCategoryIds: [...new Set(frames.flatMap((item) => item.relatedCategoryIds))] } : frame;
+	$: referenceFrames = chapter === 'chapter1' ? frames.filter((item) => item.associationType === 'directEvidence') : frames;
+	$: association = chapter === 'opening' ? undefined : phase === 'explore' ? { ...evidenceAssociations[chapter], relatedYearIds: [...new Set(referenceFrames.flatMap((item) => item.relatedYearIds))], relatedCategoryIds: [...new Set(referenceFrames.flatMap((item) => item.relatedCategoryIds))] } : frame;
 	$: cameraFrame = phase === 'camera' || phase === 'evidence' || phase === 'line-focus' ? frame : undefined;
 	$: cameraDestination = cameraFrame && frames.find(item => guideLocation(item) === guideLocation(cameraFrame)) || cameraFrame;
 	$: chapterOneCameraEdge = chapter === 'chapter1' && cameraFrame && guideLocation(cameraFrame) === 'chinese-1930' ? chapterOneEmphasis.archiveEdgeId : undefined;
@@ -384,7 +385,7 @@
 	onkeydowncapture={trapOrientationPrompt}
 	style={`--chapter-enter:${activeTiming?.enter ?? narrativeMotion.enter}ms;--chapter-memory:${narrativeMotion.memory}ms;--red-start:${narrativeMotion.redStart}ms;--blue-start:${narrativeMotion.blueStart}ms;--line-growth:${narrativeMotion.lineGrowth}ms;--speculative-draw:${narrativeMotion.speculativeDraw}ms;--evidence-duration:${narrativeMotion.evidenceDuration}ms`}>
 	<div class="narrative-network" class:finale={phase === 'ending'} style={`--ending-fade-start:${endingMotion.fadeStartMs}ms;--ending-fade:${endingMotion.fadeMs}ms`} onanimationend={finishEnding} inert={phase !== 'explore' && !(chapter === 'opening' && openingHolding && phase === 'enter')}>
-		<NetworkStage {layoutPreset} artworkView={true} {selectedEdgeId} onSelect={(id) => (selectedEdgeId = id)}
+		<NetworkStage {layoutPreset} artworkView={true} landscapeChapterOneReading={mobilePresentation === 'landscape-first'} {selectedEdgeId} onSelect={(id) => (selectedEdgeId = id)}
 			islandShot={chapter === 'chapter3' && phase === 'enter' ? islandShot : undefined}
 			cameraFrame={cameraFrame} {cameraDestination} cameraEdgeId={chapterOneCameraEdge} onCameraSettled={finishCamera} onOpeningHold={beginOpeningHold} onOpeningSettled={finishOpening} onOpeningAssetError={() => (openingAssetsFailed = true)}
 			openingCameraActive={useCombinedOpening && !reducedMotion && chapter === 'opening' && phase === 'enter'}
@@ -864,9 +865,10 @@
 		.process-note { left: 5%; bottom: 18%; width: 90%; max-height: 58%; }
 	}
 	@media (orientation: landscape) and (max-height: 500px) {
-		.narrative-stage[data-mobile-presentation="landscape-first"].chapter-one-annotation-open { display: grid; grid-template-columns: minmax(0, 0.95fr) minmax(300px, 1.05fr); grid-template-rows: minmax(0, 1fr); overflow: hidden; }
-		.narrative-stage[data-mobile-presentation="landscape-first"].chapter-one-annotation-open .narrative-network { position: relative; inset: auto; grid-column: 1; grid-row: 1; min-width: 0; min-height: 0; overflow: hidden; }
-		.narrative-stage[data-mobile-presentation="landscape-first"].chapter-one-annotation-open .located-evidence.chapter-one-annotation { position: relative; inset: auto; grid-column: 2; grid-row: 1; width: auto; height: 100%; min-width: 0; max-height: 100%; padding: 7px 10px; }
+		.narrative-stage[data-mobile-presentation="landscape-first"].chapter-one-annotation-open { display: block; overflow: hidden; }
+		.narrative-stage[data-mobile-presentation="landscape-first"][data-chapter="chapter1"] .narrative-network { position: absolute; inset: 0; height: auto; overflow: hidden; }
+		.narrative-stage[data-mobile-presentation="landscape-first"][data-chapter="chapter1"] .narrative-network :global(.network-svg) { width: 100%; height: 100%; }
+		.narrative-stage[data-mobile-presentation="landscape-first"].chapter-one-annotation-open .located-evidence.chapter-one-annotation { position: absolute; inset: 0 0 0 47.5%; width: auto; max-width: none; height: 100%; min-width: 0; max-height: 100%; padding: 7px 10px; }
 		.narrative-stage[data-mobile-presentation="landscape-first"].chapter-one-annotation-open .chapter-one-annotation .evidence-actions { margin-top: 3px; gap: 8px; }
 		.chapter-one-annotation .evidence-actions button { font-size: 13px; padding-block: 4px; }
 		.chapter-one-annotation .selected-edge-note { margin-bottom: 3px; }
