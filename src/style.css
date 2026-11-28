@@ -472,29 +472,36 @@ main.artwork-viewport:has(.combined-opening) { width: 100vw; height: 100dvh; }
 .island-intro :is(.edge-layer, .category-layer, .year-layer) { visibility: hidden; }
 .preview-edge { filter: brightness(1.28); }
 
-/* Dim only the original strokes. Anchors and their labels remain readable. */
-.chapter-territorial .edge-layer { transition: opacity 320ms ease; }
-.territorial-arc { transition: stroke-opacity 320ms ease; }
-.edge-layer.territorial-reading-lines { opacity: .28; }
-.territorial-reading-lines > .territorial-arc { stroke-opacity: .22; }
-
-.territorial-evidence-redraw {
-	fill: none;
-	stroke: color-mix(in srgb, var(--cue-color) 76%, #f2e9ff);
-	stroke-width: 2px;
-	stroke-linecap: round;
-	vector-effect: non-scaling-stroke;
-	opacity: .88;
-	stroke-dasharray: 1;
-	stroke-dashoffset: 1;
-	animation: territorial-evidence-redraw var(--cue-duration) var(--cue-delay) cubic-bezier(.35,.1,.3,1) both;
+/* Match the camera's smoothstep and leave the seven entrance animations intact. */
+.chapter-territorial {
+	--territorial-ease: cubic-bezier(.33333, 0, .66667, 1);
 }
-@keyframes territorial-evidence-redraw {
-	from { stroke-dashoffset: 1; opacity: 0; }
-	15% { opacity: .88; }
-	to { stroke-dashoffset: 0; opacity: .88; }
+.chapter-territorial .edge-layer,
+.chapter-territorial :is(.territorial-anchor, .territorial-anchor-label, .territorial-category .category-node) {
+	transition: opacity var(--territorial-transfer) var(--territorial-ease);
 }
+.chapter-territorial .territorial-arc {
+	transition: stroke-opacity var(--territorial-transfer) var(--territorial-ease),
+		stroke var(--territorial-transfer) var(--territorial-ease),
+		stroke-width var(--territorial-transfer) var(--territorial-ease);
+}
+.chapter-territorial .territorial-category .category-label {
+	transition: opacity var(--territorial-transfer) var(--territorial-ease),
+		fill var(--territorial-transfer) var(--territorial-ease);
+}
+.territorial-reading .edge-layer { opacity: .32; }
+.territorial-reading .territorial-arc:not(.territorial-emphasis) { stroke-opacity: .24; }
+.territorial-reading .territorial-arc.territorial-emphasis {
+	stroke: color-mix(in srgb, var(--arc-color) 72%, #f2e9ff);
+	stroke-width: 2.9;
+}
+.territorial-reading :is(.territorial-anchor, .territorial-anchor-label):not(.territorial-emphasis),
+.territorial-reading .territorial-category:not(.territorial-emphasis) :is(.category-node, .category-label) {
+	opacity: .53;
+}
+.territorial-reading .territorial-category.territorial-emphasis .category-label { fill: var(--accent); }
 @media (prefers-reduced-motion: reduce) {
-	.chapter-territorial .edge-layer, .territorial-arc { transition: none; }
-	.territorial-evidence-redraw { animation: none; stroke-dashoffset: 0; }
+	.chapter-territorial :is(.edge-layer, .territorial-arc, .territorial-anchor, .territorial-anchor-label, .territorial-category .category-node, .territorial-category .category-label) {
+		transition: none;
+	}
 }

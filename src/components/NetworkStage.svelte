@@ -14,7 +14,7 @@
 	import { createNetworkLayout, type LayoutPresetId } from '../layout';
 	import { motion, visual } from '../config/phase1';
 	import { chapterOneEmphasis, chapterTwoMotion, endingMotion, narrativeMotion, narrativeVisual, revealRole, type Chapter } from '../config/narrative';
-	import { chapterThreeEvidenceCues } from '../config/chapterThreeEvidenceCues';
+	import { chapterThreeEvidenceRoutes } from '../config/chapterThreeEvidenceCues';
 	import type { EvidenceAssociation } from '../data/evidenceAssociations';
 	import { mexican1930Context, type EvidenceFrame } from '../data/evidenceFrames';
 	import { landscapeReadingCamera, chapterOneLineCamera, chapterTwoFocusEdge, chapterTwoLineCamera, evidenceCameraBox, islandOpeningCamera, type CameraBox } from '../networkCamera';
@@ -119,8 +119,16 @@
 	export let cameraEdgeId: string | undefined = undefined;
 	export let chapterOneGuideReturning = false;
 	export let chapterThreeRelayStarted = false;
-	export let territorialCueFrame = '';
-	$: territorialCue = chapterThreeEvidenceCues[territorialCueFrame] ?? [];
+	$: territorialRoutes = chapter === 'chapter3' && cameraFrame ? chapterThreeEvidenceRoutes[cameraFrame.frameId] ?? [] : [];
+	$: emphasizedIslands = new Set(territorialRoutes.map(({ island }) => island));
+	$: emphasizedCategories = new Set(territorialRoutes.map(({ category }) => category));
+	const islandCategoryIds = new Set(sourceIslandCategoryLinks.map(({ categoryId }) => categoryId));
+
+	function evidenceCameraDuration(frame?: EvidenceFrame) {
+		if (frame?.cameraComposition === 'island-boundary') return 1300;
+		if (frame?.cameraComposition === 'year-comparison') return 800;
+		return 1100;
+	}
 	export let outgoingFrame: EvidenceFrame | undefined = undefined;
 	let chapterTwoCategoryApproach = false;
 	let chapterTwoAbsenceSettled = false;
@@ -171,7 +179,7 @@
 		const started = performance.now();
 		const samePosition = frame?.chapterTwoShot && start.every((value, index) => Math.abs(value - target[index]) < 0.01);
 		if (frame?.chapterTwoShot === 'absence') chapterTwoAbsenceCameraDelay = samePosition ? 0 : chapterTwoMotion.cameraMs;
-		const duration = chineseJourney ? categoryHoldEnd + chapterOneEmphasis.archiveCameraMs : chapterTwoJourney ? holdEnd + chapterTwoMotion.cameraMs : samePosition ? 0 : frame?.chapterTwoShot ? chapterTwoMotion.cameraMs : lineEntry ? chapterOneEmphasis.archiveCameraMs : shot === 'origins' ? 0 : shot === 'incoming' ? 2400 : shot === 'network' ? 1500 : frame?.cameraComposition === 'island-boundary' ? 1300 : frame?.cameraComposition === 'year-comparison' ? 800 : 1100;
+		const duration = chineseJourney ? categoryHoldEnd + chapterOneEmphasis.archiveCameraMs : chapterTwoJourney ? holdEnd + chapterTwoMotion.cameraMs : samePosition ? 0 : frame?.chapterTwoShot ? chapterTwoMotion.cameraMs : lineEntry ? chapterOneEmphasis.archiveCameraMs : shot === 'origins' ? 0 : shot === 'incoming' ? 2400 : shot === 'network' ? 1500 : evidenceCameraDuration(frame);
 		if (samePosition) {
 			cameraBox = target;
 			if (frame?.chapterTwoShot === 'absence') { chapterTwoAbsenceSettled = true; cameraSettleTimer = setTimeout(onCameraSettled, chapterTwoMotion.absenceDecayMs + chapterTwoMotion.absenceHoldMs); }
@@ -410,6 +418,8 @@
 	class:narrative-reveal={Boolean(chapter)}
 	class:chapter-color-shuffle={chapter === 'chapter2'}
 	class:chapter-territorial={chapter === 'chapter3'}
+	class:territorial-reading={territorialRoutes.length > 0}
+	style:--territorial-transfer={chapter === 'chapter3' ? evidenceCameraDuration(cameraDestination ?? cameraFrame) + 'ms' : undefined}
 	class:chapter-speculative={chapter === 'chapter4'}
 	data-opening-network={openingActive ? 'source-edges' : undefined}
 	viewBox={(openingViewport ?? handoffViewport ?? cameraBox).join(' ')}
@@ -447,7 +457,7 @@
 	{/if}
 
 	{#snippet edgeLayer(foreground: boolean)}
-	<g class="edge-layer" class:territorial-reading-lines={chapter === 'chapter3' && evidenceExamining} data-opening-plane={openingCameraActive ? (foreground ? 'front' : 'back') : undefined}>
+	<g class="edge-layer" data-opening-plane={openingCameraActive ? (foreground ? 'front' : 'back') : undefined}>
 		{#each activeEdges as edge, edgeIndex (edge.id)}
 			{#if foreground === (openingCameraActive && openingForegroundEdges.has(edge.id))}
 				{@const category = categoryById[edge.categoryId]}
@@ -582,7 +592,7 @@
 		{/if}
 
 	{#if chapter === 'chapter3' || ending}
-		<g class="territorial-layer" class:territorial-reading-lines={chapter === 'chapter3' && evidenceExamining} class:ending-trace={ending} aria-label="2024 source-derived Island-to-Category visual relationships; Census verification not asserted">
+		<g class="territorial-layer" class:ending-trace={ending} aria-label="2024 source-derived Island-to-Category visual relationships; Census verification not asserted">
 			{#each sourceIslandCategoryLinks as link, index (link.id)}
 				{@const category = categoryById[link.categoryId]}
 				{@const point = networkLayout.categoryPoints[link.categoryId]}
@@ -591,19 +601,12 @@
 				{@const control2X = link.anchor.x + (point.x - link.anchor.x) * 0.7}
 				{@const control2Y = link.anchor.y + (point.y - link.anchor.y) * 0.7 - 60}
 				{@const geometry = `M${link.anchor.x} ${link.anchor.y} C${control1X} ${control1Y}, ${control2X} ${control2Y}, ${point.x} ${point.y}`}
-				{@const redraw = territorialCue.find(cue => cue.island === link.islandLabel && cue.category === link.categoryId)}
-				<path class="territorial-arc" class:territorial-entering={chapterThreeRelayStarted && chapter === 'chapter3' && !reducedMotion} pathLength="1" data-island-label={link.islandLabel} data-linked-category-id={link.categoryId} data-category-year-edge-ids={link.categoryYearEdgeIds.join(' ')} data-source-record-count={link.rawDrawRecordIds.length} style={`--arc-delay:${territorialArcTimings[index].start}ms;--territorial-draw:${territorialArcTimings[index].duration}ms;--island-link-color:${category.color}`} d={geometry} aria-label={`${link.islandLabel} to ${category.label}; 2024 source visual mapping, Census relationship not independently verified`} />
-				{#if redraw}
-					{#key territorialCueFrame}
-						<path class="territorial-evidence-redraw" d={geometry} pathLength="1"
-							data-territorial-cue={territorialCueFrame} data-cue-island={link.islandLabel} data-cue-category={link.categoryId}
-							style:--cue-color={category.color} style:--cue-delay={redraw.delay + 'ms'} style:--cue-duration={redraw.duration + 'ms'} aria-hidden="true" />
-					{/key}
-				{/if}
+				{@const emphasized = territorialRoutes.some(route => route.island === link.islandLabel && route.category === link.categoryId)}
+				<path class="territorial-arc" class:territorial-emphasis={emphasized} class:territorial-entering={chapterThreeRelayStarted && chapter === 'chapter3' && !reducedMotion} pathLength="1" data-island-label={link.islandLabel} data-linked-category-id={link.categoryId} data-category-year-edge-ids={link.categoryYearEdgeIds.join(' ')} data-source-record-count={link.rawDrawRecordIds.length} style={`--arc-delay:${territorialArcTimings[index].start}ms;--territorial-draw:${territorialArcTimings[index].duration}ms;--island-link-color:${category.color}`} d={geometry} aria-label={`${link.islandLabel} to ${category.label}; 2024 source visual mapping, Census relationship not independently verified`} />
 			{/each}
 			{#each sourceIslandAnchors as anchor (anchor.id)}
-				<circle class="territorial-anchor" data-island-anchor-label={anchor.label} cx={anchor.x} cy={anchor.y} r="6" fill={anchor.color} />
-				<text class="territorial-anchor-label" data-island-label={anchor.label} x={anchor.x} y={anchor.y - 10} text-anchor="middle">{anchor.label}</text>
+				<circle class="territorial-anchor" class:territorial-emphasis={emphasizedIslands.has(anchor.label)} data-island-anchor-label={anchor.label} cx={anchor.x} cy={anchor.y} r="6" fill={anchor.color} />
+				<text class="territorial-anchor-label" class:territorial-emphasis={emphasizedIslands.has(anchor.label)} data-island-label={anchor.label} x={anchor.x} y={anchor.y - 10} text-anchor="middle">{anchor.label}</text>
 			{/each}
 			<text class="editorial-layer-label" x={networkLayout.stage.width - 24} y="72" text-anchor="end">2024 ISLAND → CATEGORY · CENSUS STATUS UNVERIFIED</text>
 		</g>
@@ -641,14 +644,14 @@
 			{@const role = chapter && chapter !== 'opening' ? chapterRole(emphasis, chapter) : undefined}
 			{@const categoryEnabled = activeInteractionEnabled && (!role || role === 'current')}
 			{@const originCategory = originReading && (category.id === 'mexican' || cameraFrame?.chapterTwoShot === 'origin' && category.id === 'mexican-mexican-american-chicano')}
-			<g data-category-id={category.id} class:origin-endpoint={originCategory} data-reveal-role={role} opacity={role ? narrativeVisual[role] : undefined} class:inactive-hit={!categoryEnabled} role="button" tabindex={categoryEnabled ? 0 : -1} aria-hidden={categoryEnabled ? undefined : true} aria-label={`Focus category ${category.label}`} aria-pressed={selectedCategoryId === category.id}
+			<g data-category-id={category.id} class:territorial-category={chapter === 'chapter3' && islandCategoryIds.has(category.id)} class:territorial-emphasis={emphasizedCategories.has(category.id)} class:origin-endpoint={originCategory} data-reveal-role={role} opacity={role ? narrativeVisual[role] : undefined} class:inactive-hit={!categoryEnabled} role="button" tabindex={categoryEnabled ? 0 : -1} aria-hidden={categoryEnabled ? undefined : true} aria-label={`Focus category ${category.label}`} aria-pressed={selectedCategoryId === category.id}
 				onfocus={(event) => previewKeyboard(event, { kind: 'category', id: category.id })}
 				onblur={() => (keyboardPreview = undefined)}
 				onclick={() => lock({ kind: 'category', id: category.id })}
 				onkeydown={(event) => activate(event, { kind: 'category', id: category.id })}>
 			<circle class="category-hit" cx={point.x} cy={point.y} r="11" aria-hidden="true" />
 			<circle class="category-node" class:diffuse-node={chapterOneEffectActive && (category.id === 'mixed-black' || category.id === 'black')} class:crisp-node={chapterOneEffectActive && phase2CategoryIds.has(category.id)} class:shuffle-node={chapter === 'chapter2' && role === 'current'} class:inspected-node={inspectedCategoryId === category.id || selectedCategoryId === category.id} class:line-endpoint={inspectedEdge?.categoryId === category.id} cx={point.x} cy={point.y} r={layoutPreset === 'A' ? 2.2 : 4} aria-hidden="true" style={`--source-category-color:${category.color}`} />
-			<text class="category-label" class:evidence-label={evidenceLocated && Boolean(evidenceAssociation?.relatedCategoryIds.includes(category.id))} class:reading-endpoint={evidenceLocated && readingEdge?.categoryId === category.id} class:inspected={inspectedCategoryId === category.id} x={point.x} y={labelY} text-anchor="middle" style={`font-size:${networkLayout.preset.categoryLabel.fontSize}px`}>
+			<text class="category-label" class:evidence-label={chapter !== 'chapter3' && evidenceLocated && Boolean(evidenceAssociation?.relatedCategoryIds.includes(category.id))} class:reading-endpoint={evidenceLocated && readingEdge?.categoryId === category.id} class:inspected={inspectedCategoryId === category.id} x={point.x} y={labelY} text-anchor="middle" style={`font-size:${networkLayout.preset.categoryLabel.fontSize}px`}>
 				{#each labelLines as line, index (index)}
 					<tspan x={point.x} dy={index === 0 ? 0 : networkLayout.preset.categoryLabel.lineStep}>{line}</tspan>
 				{/each}

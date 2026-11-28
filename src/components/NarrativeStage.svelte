@@ -42,7 +42,6 @@
 	let keyboardNavigation = false;
 	let showProcess = false;
 	let evidenceIndex = 0;
-	let territorialCueFrame = '';
 	let evidenceAction: HTMLButtonElement;
 	let evidenceBack: HTMLButtonElement;
 	let restoreBackFocus = false;
@@ -192,7 +191,6 @@
 	}
 
 	async function finishCamera() {
-		if (chapter === 'chapter3' && (phase === 'camera' || phase === 'evidence')) territorialCueFrame = frame.frameId;
 		if (phase === 'guide-return') {
 			guideOverviewReady = true;
 			await tick();
@@ -226,7 +224,6 @@
 		restoreBackFocus = direction < 0;
 		const sameLocation = guideLocation(frame) === guideLocation(frames[nextIndex]);
 		if (chapter === 'chapter3' || sameLocation) {
-			if (chapter === 'chapter3') territorialCueFrame = sameLocation ? frames[nextIndex].frameId : '';
 			evidenceIndex = nextIndex;
 			void tick().then(() => {
 				if (keyboardNavigation) (restoreBackFocus && !evidenceBack?.disabled ? evidenceBack : evidenceAction)?.focus({ preventScroll: true });
@@ -383,7 +380,7 @@
 	style={`--chapter-enter:${activeTiming?.enter ?? narrativeMotion.enter}ms;--chapter-memory:${narrativeMotion.memory}ms;--red-start:${narrativeMotion.redStart}ms;--blue-start:${narrativeMotion.blueStart}ms;--line-growth:${narrativeMotion.lineGrowth}ms;--speculative-draw:${narrativeMotion.speculativeDraw}ms;--evidence-duration:${narrativeMotion.evidenceDuration}ms`}>
 	<div class="narrative-network" class:finale={phase === 'ending'} style={`--ending-fade-start:${endingMotion.fadeStartMs}ms;--ending-fade:${endingMotion.fadeMs}ms`} onanimationend={finishEnding} inert={phase !== 'explore' && !(chapter === 'opening' && openingHolding && phase === 'enter')}>
 		<NetworkStage {layoutPreset} artworkView={true} landscapeChapterOneReading={mobilePresentation === 'landscape-first'} {selectedEdgeId} onSelect={(id) => (selectedEdgeId = id)}
-			chapterThreeRelayStarted={chapterThreeRelayStarted} territorialCueFrame={chapter === 'chapter3' && phase === 'evidence' ? territorialCueFrame : ''} islandShot={chapter === 'chapter3' && phase === 'enter' ? islandShot : undefined}
+			chapterThreeRelayStarted={chapterThreeRelayStarted} islandShot={chapter === 'chapter3' && phase === 'enter' ? islandShot : undefined}
 			cameraFrame={cameraFrame} {cameraDestination} cameraEdgeId={chapterOneCameraEdge} chapterOneGuideReturning={chapter === 'chapter1' && keepReadingDuringReturn} outgoingFrame={keepReadingDuringReturn ? frame : undefined} onCameraSettled={finishCamera} onOpeningHold={beginOpeningHold} onOpeningSettled={finishOpening} onOpeningAssetError={() => (openingAssetsFailed = true)}
 			openingHandoffActive={chapter === 'opening' && phase === 'overview' && openingComplete} openingCameraActive={useCombinedOpening && !reducedMotion && chapter === 'opening' && phase === 'enter'}
 			evidenceAssociation={phase === 'continue' || phase === 'overview' || phase === 'ending' || phase === 'enter' ? undefined : association} evidenceLocated={phase === 'camera' || phase === 'evidence' || phase === 'explore' || phase === 'line-focus'} evidenceExamining={phase === 'evidence' || keepReadingDuringReturn} evidenceTrace={phase === 'explore'} hideFocusPanel={evidenceFromFullNetwork} edgeEvidenceFrames={phase === 'explore' ? chapter === 'opening' ? allEvidenceFrames : frames : []} onEvidenceOpen={reopenEvidence}
