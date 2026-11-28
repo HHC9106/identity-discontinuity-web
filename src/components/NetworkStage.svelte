@@ -16,6 +16,7 @@
 	import { chapterOneEmphasis, chapterTwoMotion, endingMotion, narrativeMotion, narrativeVisual, revealRole, type Chapter } from '../config/narrative';
 	import { territorialArcTimings } from '../config/territorialMotion';
 	import { chapterThreeEvidenceRoutes } from '../config/chapterThreeEvidenceCues';
+	import { censusYearContext } from '../data/censusYearContext';
 	import type { EvidenceAssociation } from '../data/evidenceAssociations';
 	import { mexican1930Context, type EvidenceFrame } from '../data/evidenceFrames';
 	import { landscapeReadingCamera, chapterOneLineCamera, chapterTwoFocusEdge, chapterTwoLineCamera, evidenceCameraBox, islandOpeningCamera, type CameraBox } from '../networkCamera';
@@ -338,6 +339,7 @@
 	$: inspectedConnectedYears = inspectedCategoryEdges.slice().sort((left, right) => Number(yearById[left.yearId].year) - Number(yearById[right.yearId].year));
 	$: inspectedYearIds = new Set(inspectedEdge ? [inspectedEdge.yearId] : inspectedCategoryEdges.map(({ yearId }) => yearId));
 	$: panelCategory = inspectedEdge ? categoryById[inspectedEdge.categoryId] : inspectedCategory;
+	$: inspectedYearContext = inspectedEdge ? censusYearContext[Number(yearById[inspectedEdge.yearId].year)] : undefined;
 	$: focusedEdgeFrame = inspectedEdge && edgeEvidenceFrames.find((frame) =>
 		(inspectedEdge.id === chapterOneEmphasis.archiveEdgeId && frame.frameId === '1930-color') ||
 		frame.relatedEdgeIds.includes(inspectedEdge.id) ||
@@ -738,6 +740,9 @@
 			<span class="focus-panel-kicker">CATEGORY–YEAR RELATIONSHIP</span>
 			<h2>{panelCategory.label} · {yearById[inspectedEdge.yearId].year}</h2>
 			<p class="focus-panel-caveat">{mexicanContextSelected ? mexican1930Context.caveat : inspectedEdge.provenance === 'prior physical exhibition mapping' ? 'Prior-exhibition curatorial mapping · Year-level Census equivalence unverified.' : '2024 script-derived connection · Census classification not independently verified.'}</p>
+			{#if inspectedYearContext}
+				<p class="focus-panel-year-summary">{inspectedYearContext.summary}</p>
+			{/if}
 		{:else}
 		<span class="focus-panel-kicker">CATEGORY FOCUS · {inspectedCategoryEdges.length} CONNECTIONS</span>
 		<h2>{panelCategory.label}</h2>
@@ -754,12 +759,15 @@
 		</ol>
 		{/if}
 		</div>
+		{#if inspectedYearContext && selection}
+			<a class="focus-source-link" href={inspectedYearContext.sourceUrl} target="_blank" rel="noreferrer">View {inspectedYearContext.year} Census source ↗</a>
+		{/if}
 		{#if focusedEdgeFrame}
 			<button class="focus-evidence-command" onclick={() => onEvidenceOpen(focusedEdgeFrame?.frameId, inspectedEdge?.id)}>Document context: {mexicanContextSelected ? mexican1930Context.heading : focusedEdgeFrame.label}</button>
 		{:else if focusHasCategoryEvidence}
 			<button class="focus-evidence-command" onclick={() => onEvidenceOpen(inspectedCategoryId)}>Document context: {evidenceAssociation?.label}</button>
 		{:else if inspectedEdge}
-			<p class="focus-panel-caveat">No document linked to this connection.</p>
+			<p class="focus-panel-caveat">Year-level source above; this specific plotted connection has not been verified against it.</p>
 		{/if}
 	</section>
 {/if}
