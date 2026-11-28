@@ -13,6 +13,7 @@
 
 	export let layoutPreset: LayoutPresetId;
 	export let reducedMotion: boolean;
+	export let onMotionSettings: () => void = () => {};
 	export let mobilePresentation: 'landscape-first' | 'portrait-adaptation' = 'landscape-first';
 	export let mobilePrototype = false;
 	export let combinedOpening = false;
@@ -396,6 +397,7 @@
 </script>
 
 <div class="narrative-stage" data-chapter={chapter} data-narrative-phase={phase} data-evidence-frame={cameraFrame?.frameId}
+	class:motion-reduced={reducedMotion}
 	data-mobile-presentation={mobilePresentation}
 	class:compact-landscape={compactLandscape}
 	class:full-explore={chapter === 'opening' && phase === 'explore'}
@@ -459,6 +461,7 @@
 					<span class="opening-next-label" aria-hidden="true"><span class="nga-chapter-number">01</span>Nationality<br />vs Color</span>
 				</button>
 				<button class="opening-replay quiet-action" onclick={replay}>Replay opening</button>
+				<button class="opening-motion quiet-action" onclick={onMotionSettings}>Motion options</button>
 			</div>
 		{/if}
 	{:else if chapter === 'opening' && phase === 'enter'}
@@ -481,6 +484,7 @@
 			<div class="chapter-menu-actions">
 				<button aria-expanded={showProcess} aria-controls="network-process" onclick={() => (showProcess = !showProcess)}>{showProcess ? 'Close Sources & Method' : 'Sources & Method'}</button>
 				<button onclick={replay}>Replay opening</button>
+				<button onclick={onMotionSettings}>Motion options</button>
 			</div>
 			<p class="network-provenance">The network adapts the original installation. See Sources &amp; Method for how the lines were made and what they can—and cannot—show.</p>
 		</aside>
@@ -754,14 +758,13 @@
 		.opening-network-question { font-size: clamp(12px, calc(2.5px + 2.95cqh), 15px); }
 	}
 	@keyframes opening-network-question { from { opacity: 0; } to { opacity: 1; } }
-	@media (prefers-reduced-motion: reduce) {
-		.opening-network-question { animation: none; }
-	}
+	.motion-reduced .opening-network-question { animation: none; }
 	.opening-handoff { position: absolute; z-index: 4; inset: 0; pointer-events: none; }
 	.opening-handoff button { position: absolute; border: 0; min-height: 44px; background: #111315ed; color: var(--paper); cursor: pointer; pointer-events: auto; }
 	.opening-next { top: 50%; right: max(2%, env(safe-area-inset-right)); transform: translateY(-50%); display: flex; align-items: center; gap: 14px; padding: 0 12px; font: 32px/1 Georgia, serif; }
-	.opening-next-label, .opening-replay { font: 12px/1.3 "SFMono-Regular", Consolas, monospace; }
+	.opening-next-label, .opening-replay, .opening-motion { font: 12px/1.3 "SFMono-Regular", Consolas, monospace; }
 	.opening-replay { left: max(4%, env(safe-area-inset-left)); bottom: max(2%, env(safe-area-inset-bottom)); padding: 0 10px; }
+	.opening-motion { left: max(calc(4% + 120px), calc(env(safe-area-inset-left) + 120px)); bottom: max(2%, env(safe-area-inset-bottom)); padding: 0 10px; }
 	.opening-first-handoff .opening-next.nga-navigation {
 		left: min(calc(50% + min(41cqw, 72.889cqh) + 24px), calc(100% - 106px));
 		right: auto;
@@ -776,9 +779,7 @@
 	@media (hover: hover) and (pointer: fine) {
 		.opening-first-handoff .opening-next:hover .opening-next-label { opacity: 1; }
 	}
-	@media (prefers-reduced-motion: reduce) {
-		.opening-first-handoff .opening-next .opening-next-label { transition: none; }
-	}
+	.motion-reduced .opening-first-handoff .opening-next .opening-next-label { transition: none; }
 	@media (orientation: landscape) and (max-height: 500px) {
 		.opening-replay { bottom: env(safe-area-inset-bottom); background: transparent; }
 	}
@@ -810,9 +811,7 @@
 		.opening-next-label { text-shadow: 0 0 3px #111315, 0 0 8px #111315; animation: opening-destination-cue 2200ms ease-out both; }
 	}
 	@keyframes opening-destination-cue { 0%, 72% { opacity: 1; } 100% { opacity: 0; } }
-	@media (prefers-reduced-motion: reduce) {
-		.opening-next-label { animation-timing-function: steps(1, end); }
-	}
+	.motion-reduced .opening-next-label { animation-timing-function: steps(1, end); }
 	.chapter-menu { position: absolute; z-index: 4; top: 4%; right: 3%; width: min(440px, 34%); padding: 10px 14px 12px; border-left: 1px solid var(--accent); background: #111315e8; color: var(--paper); }
 	.chapter-menu > p { margin: 0 0 8px; color: var(--accent); font: 9px/1.4 "SFMono-Regular", Consolas, monospace; }
 	.chapter-menu > .network-provenance { margin: 8px 0 0; color: var(--muted); font-size: 11px; }
@@ -1096,7 +1095,7 @@
 		[data-chapter="chapter4"] .chapter-enter { top: 4%; max-width: 72%; }
 		[data-chapter="chapter4"] .chapter-enter p:last-child { max-width: 34ch; }
 	}
-	@media (prefers-reduced-motion: reduce) { .chapter-enter, .chapter-three-title, .memory-pause, .located-evidence.chapter-two-photograph, .finale { animation: none; opacity: 1; translate: none; } }
+	.motion-reduced :is(.chapter-enter, .chapter-three-title, .memory-pause, .located-evidence.chapter-two-photograph, .finale) { animation: none; opacity: 1; translate: none; }
 	.control-chevron { display: block; flex: 0 0 auto; }
 	.chevron-back { transform: scaleX(-1); }
 	.chevron-opening { width: 24px; height: 32px; }
@@ -1152,7 +1151,7 @@
 	.chapter-menu-exploring .chapter-selection button { border: 0; padding-inline: 0; }
 	.chapter-menu-exploring > .network-provenance { grid-column: 1; grid-row: 2; margin: 0; font-size: 11px; max-width: 680px; }
 	.chapter-menu-exploring .chapter-menu-actions { grid-column: 2; grid-row: 2; margin: 0; justify-self: end; }
-	@media (prefers-reduced-motion: reduce) { .nga-navigation .chevron-opening { animation: none; } }
+	.motion-reduced .nga-navigation .chevron-opening { animation: none; }
 
 	.narrative-stage[data-chapter]:not([data-chapter="opening"])[data-narrative-phase="explore"] :global(.category-focus-panel) {
 		top: auto;

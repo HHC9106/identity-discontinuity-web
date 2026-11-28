@@ -25,6 +25,12 @@
 	let selectedEdgeId = '';
 	let diffuseGradient = false;
 	let reducedMotion = false;
+	let systemReducedMotion = false;
+	let motionReady = false;
+	let motionPromptOpen = false;
+	let motionChoice: 'animated' | 'reduced' | null = null;
+	let motionRun = 0;
+	let disableFiltersForDiagnosis = false;
 	let sceneMessage = 'Full source-derived network · historically unverified';
 
 	$: selectedEdge = edges.find((edge) => edge.id === selectedEdgeId);
@@ -40,7 +46,8 @@
 		const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
 		const narrowLayout = window.matchMedia('(max-width: 800px)');
 		const updatePreference = () => {
-			reducedMotion = preference.matches;
+			systemReducedMotion = preference.matches;
+			reducedMotion = motionChoice === 'reduced' || (motionChoice === null && systemReducedMotion);
 			if (reducedMotion && scene === 'opening') finishOpening();
 		};
 		const updateLayout = () => {
@@ -54,7 +61,14 @@
 		ngaNavigation = query.get('navigation') !== 'classic';
 		mobilePresentation = query.get('mobile') === 'portrait' ? 'portrait-adaptation' : 'landscape-first';
 		mobilePrototype = query.get('mobile') === 'landscape' || query.get('mobile') === 'portrait';
+		disableFiltersForDiagnosis = query.get('diagnosticFilters') === 'off';
+		try {
+			const saved = window.localStorage.getItem('identity-motion-choice');
+			motionChoice = saved === 'animated' || saved === 'reduced' ? saved : null;
+		} catch { /* Storage can be unavailable in private browsing. */ }
 		updatePreference();
+		motionPromptOpen = systemReducedMotion && motionChoice === null;
+		motionReady = true;
 		updateLayout();
 		preference.addEventListener?.('change', updatePreference);
 		narrowLayout.addEventListener?.('change', updateLayout);
@@ -63,6 +77,23 @@
 			narrowLayout.removeEventListener?.('change', updateLayout);
 		};
 	});
+
+	function openMotionSettings() {
+		motionPromptOpen = true;
+	}
+
+	function focusMotionChoice(node: HTMLButtonElement) {
+		node.focus({ preventScroll: true });
+	}
+
+	function chooseMotion(choice: 'animated' | 'reduced') {
+		const changed = motionChoice !== choice;
+		motionChoice = choice;
+		reducedMotion = choice === 'reduced';
+		motionPromptOpen = false;
+		try { window.localStorage.setItem('identity-motion-choice', choice); } catch { /* Keep the choice for this visit. */ }
+		if (changed) motionRun += 1;
+	}
 
 	function chooseLayout(preset: LayoutPresetId) {
 		layoutManuallySelected = true;
@@ -128,7 +159,7 @@
 	</div>
 {/snippet}
 
-	<div class="app-shell" class:artwork-mode={viewMode === 'artwork'} style={`--phase1-background:${visual.background};--phase1-paper:${visual.foreground};--phase1-muted:${visual.muted};--phase1-grid:${visual.grid};--phase1-red:${visual.diffuse};--phase1-blue:${visual.crisp};--phase1-accent:${visual.accent};--phase1-line-width:${visual.dataLineWidth}px;--phase1-selected-line-width:${visual.selectedLineWidth}px;--phase1-halo-width:${visual.diffuseHaloWidth}px;--phase1-blur:${visual.diffuseBlur}px;--network-mobile-width:${activeLayout.mobileCanvasWidth}px;--edge-hit-width:${activeLayout.edgeHitWidth}px;--edge-hit-width-mobile:${activeLayout.mobileEdgeHitWidth}px;--archive-overlay-inset-top:${activeLayout.reserved.archiveOverlayInset.top * 100}%;--archive-overlay-inset-right:${activeLayout.reserved.archiveOverlayInset.right * 100}%;--archive-overlay-inset-bottom:${activeLayout.reserved.archiveOverlayInset.bottom * 100}%;--archive-overlay-inset-left:${activeLayout.reserved.archiveOverlayInset.left * 100}%;--reduced-motion-duration:${motion.reducedMotionDurationMs}ms`}>
+	<div class="app-shell" class:artwork-mode={viewMode === 'artwork'} class:motion-reduced={reducedMotion} class:diagnostic-no-filters={disableFiltersForDiagnosis} style={`--phase1-background:${visual.background};--phase1-paper:${visual.foreground};--phase1-muted:${visual.muted};--phase1-grid:${visual.grid};--phase1-red:${visual.diffuse};--phase1-blue:${visual.crisp};--phase1-accent:${visual.accent};--phase1-line-width:${visual.dataLineWidth}px;--phase1-selected-line-width:${visual.selectedLineWidth}px;--phase1-halo-width:${visual.diffuseHaloWidth}px;--phase1-blur:${visual.diffuseBlur}px;--network-mobile-width:${activeLayout.mobileCanvasWidth}px;--edge-hit-width:${activeLayout.edgeHitWidth}px;--edge-hit-width-mobile:${activeLayout.mobileEdgeHitWidth}px;--archive-overlay-inset-top:${activeLayout.reserved.archiveOverlayInset.top * 100}%;--archive-overlay-inset-right:${activeLayout.reserved.archiveOverlayInset.right * 100}%;--archive-overlay-inset-bottom:${activeLayout.reserved.archiveOverlayInset.bottom * 100}%;--archive-overlay-inset-left:${activeLayout.reserved.archiveOverlayInset.left * 100}%;--reduced-motion-duration:${motion.reducedMotionDurationMs}ms`}>
 	{#if viewMode === 'review'}
 	<header class="topbar">
 		<a class="wordmark" href="#top" aria-label="Identity Discontinuity home">
@@ -277,7 +308,24 @@
 	{:else}
 		<main class="artwork-viewport" data-mobile-presentation={mobilePresentation} aria-label="Artwork View · full Category-Year network">
 			<div class="artwork-network-frame">
-				<NarrativeStage {layoutPreset} {reducedMotion} {mobilePresentation} {mobilePrototype} {combinedOpening} {ngaNavigation} opening={openingMontage} />
+				{#if motionReady && !motionPromptOpen}
+					{#key motionRun}
+						<NarrativeStage {layoutPreset} {reducedMotion} {mobilePresentation} {mobilePrototype} {combinedOpening} {ngaNavigation} onMotionSettings={openMotionSettings} opening={openingMontage} />
+					{/key}
+				{/if}
+				{#if motionPromptOpen}
+					<div class="motion-choice" role="dialog" aria-modal="true" aria-labelledby="motion-choice-title" aria-describedby="motion-choice-description">
+						<div class="motion-choice-inner">
+							<p class="motion-choice-kicker">IDENTITY DISCONTINUITY · MOTION</p>
+							<h2 id="motion-choice-title">Choose how to experience the network</h2>
+							<p id="motion-choice-description">Motion reveals how the lines and archival fragments enter the story. You can change this choice later.</p>
+							<div class="motion-choice-actions">
+								<button use:focusMotionChoice onclick={() => chooseMotion('animated')}>Watch animated version</button>
+								<button onclick={() => chooseMotion('reduced')}>Continue with reduced motion</button>
+							</div>
+						</div>
+					</div>
+				{/if}
 			</div>
 		</main>
 	{/if}
