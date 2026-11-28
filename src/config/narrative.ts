@@ -58,7 +58,7 @@ export const chapterTiming = {
 	chapter1: { enter: 8800, movementSettled: 5350 },
 	chapter2: { enter: 7400, movementSettled: chapterTwoMotion.flickerSettleMs },
 	chapter3: { enter: 7800 },
-	chapter4: { enter: 4700, movementSettled: 2000 },
+	chapter4: { enter: 4000, movementSettled: 1250 },
 } satisfies Record<Exclude<Chapter, 'opening'>, { enter: number; movementSettled?: number }>;
 
 export interface NarrativeSource {

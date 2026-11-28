@@ -66,13 +66,18 @@
 		clearTimeout(reducedQuestionHold);
 		clearTimeout(openingControlsTimer);
 		clearTimeout(openingHintTimer);
+		clearTimeout(chapterFourEntryTimer);
 	});
 	let chapterThreeTitleRetiring = false;
 	let chapterThreeRelayStarted = false;
 	let chapterThreeEntryFocus = false;
+	let chapterFourEntryFocus = false;
+	let chapterFourEntryTimer: ReturnType<typeof setTimeout>;
+	let chapterFourEntryRun = '';
 	$: if (chapter !== 'chapter3') chapterThreeRelayStarted = false;
 	else if (phase === 'enter') chapterThreeRelayStarted = !reducedMotion;
 	$: if (reducedMotion) chapterThreeTitleRetiring = false;
+	$: prepareChapterFourEntry(chapter, phase, reducedMotion);
 	let annotationCloseButton: HTMLButtonElement;
 	let reopenAnnotationButton: HTMLButtonElement;
 	let orientationContinueButton: HTMLButtonElement;
@@ -124,6 +129,18 @@
 	});
 	$: prepareIslandShots(chapter, phase, reducedMotion);
 	onDestroy(() => islandTimers.forEach(clearTimeout));
+
+	function prepareChapterFourEntry(current: Chapter, state: Phase, reduced: boolean) {
+		const key = `${current}:${state}:${reduced}`;
+		if (key === chapterFourEntryRun) return;
+		chapterFourEntryRun = key;
+		clearTimeout(chapterFourEntryTimer);
+		chapterFourEntryFocus = current === 'chapter4' && state === 'enter' && reduced;
+		if (current === 'chapter4' && state === 'enter' && !reduced) {
+			// Establish the 1990 focus while the full network is still stationary.
+			chapterFourEntryTimer = setTimeout(() => chapterFourEntryFocus = true, 650);
+		}
+	}
 
 	function prepareIslandShots(current: Chapter, state: Phase, reduced: boolean) {
 		const key = `${current}:${state}:${reduced}`;
@@ -465,7 +482,7 @@
 			chapterThreeRelayStarted={chapterThreeRelayStarted} chapterThreePreviewFrame={chapter === 'chapter3' && phase === 'enter' && chapterThreeEntryFocus ? frames[0] : undefined} islandShot={chapter === 'chapter3' && phase === 'enter' ? islandShot : undefined}
 			cameraFrame={cameraFrame} {cameraDestination} cameraEdgeId={chapterOneCameraEdge} chapterOneGuideReturning={chapter === 'chapter1' && keepReadingDuringReturn} outgoingFrame={keepReadingDuringReturn || chapter === 'chapter2' && phase === 'guide-return' ? frame : undefined} onCameraSettled={finishCamera} onOpeningHold={beginOpeningHold} onOpeningSettled={finishOpening} onOpeningAssetError={() => (openingAssetsFailed = true)}
 			openingHandoffActive={chapter === 'opening' && phase === 'overview' && openingComplete} onOpeningNetworkCenter={(x, y) => (openingNetworkCenter = { x, y })} openingCameraActive={useCombinedOpening && !reducedMotion && chapter === 'opening' && phase === 'enter'}
-			evidenceAssociation={phase === 'continue' || phase === 'overview' || phase === 'ending' || phase === 'enter' ? undefined : association} evidenceLocated={chapterFourGuide || phase === 'camera' || phase === 'evidence' || phase === 'explore' || phase === 'line-focus'} evidenceExamining={phase === 'evidence' || keepReadingDuringReturn} evidenceTrace={phase === 'explore'} hideFocusPanel={evidenceFromFullNetwork} edgeEvidenceFrames={phase === 'explore' ? chapter === 'opening' ? allEvidenceFrames : frames : []} onEvidenceOpen={reopenEvidence}
+			evidenceAssociation={phase === 'continue' || phase === 'overview' || phase === 'ending' || phase === 'enter' && !chapterFourEntryFocus ? undefined : association} evidenceLocated={chapterFourEntryFocus || chapterFourGuide || phase === 'camera' || phase === 'evidence' || phase === 'explore' || phase === 'line-focus'} evidenceExamining={phase === 'evidence' || keepReadingDuringReturn} evidenceTrace={phase === 'explore'} hideFocusPanel={evidenceFromFullNetwork} edgeEvidenceFrames={phase === 'explore' ? chapter === 'opening' ? allEvidenceFrames : frames : []} onEvidenceOpen={reopenEvidence}
 			openingActive={chapter === 'opening' && phase === 'enter'}
 			openingHover={chapter === 'opening' && openingHolding && phase === 'enter' && !reducedMotion}
 			chapter={phase === 'overview' || phase === 'ending' || chapter === 'opening' ? undefined : phase === 'continue' && chapter !== 'chapter2' ? nextChapter(chapter) ?? chapter : chapter}
