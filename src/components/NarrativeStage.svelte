@@ -4,6 +4,7 @@
 	import NetworkStage from './NetworkStage.svelte';
 	import ArchiveArtifact from './ArchiveArtifact.svelte';
 	import { chapterCopy, chapterOneEmphasis, chapterTiming, closingLine, endingMotion, narrativeMotion, nextChapter, processCopy, type Chapter, type ChapterEditorial } from '../config/narrative';
+	import { territorialEvidenceEntryMs } from '../config/territorialMotion';
 	import { archiveAssets } from '../data/archiveAssets';
 	import type { LayoutPresetId } from '../layout';
 	import { evidenceAssociations } from '../data/evidenceAssociations';
@@ -131,7 +132,7 @@
 	$: cameraDestination = cameraFrame && frames.find(item => guideLocation(item) === guideLocation(cameraFrame)) || cameraFrame;
 	$: chapterOneCameraEdge = chapter === 'chapter1' && cameraFrame && guideLocation(cameraFrame) === 'chinese-1930' ? chapterOneEmphasis.archiveEdgeId : undefined;
 	$: finalGuidedReading = phase === 'evidence' && chapter === 'chapter4' && evidenceIndex === frames.length - 1 && !evidenceFromFullNetwork;
-	$: entryDuration = chapter === 'opening' ? narrativeMotion.opening : chapter === 'chapter3' ? 6800 : chapterTiming[chapter].evidenceDelay;
+	$: entryDuration = chapter === 'opening' ? narrativeMotion.opening : chapter === 'chapter3' ? territorialEvidenceEntryMs : chapterTiming[chapter].evidenceDelay;
 	$: keepReadingDuringReturn = chapter !== 'opening' && chapter !== 'chapter4' && phase === 'guide-return' && !guideOverviewReady;
 	$: networkPhase = phase === 'camera' || phase === 'evidence' || phase === 'return' || phase === 'guide-return' ? 'explore' : phase;
 
@@ -396,7 +397,7 @@
 	<div class="narrative-network" class:finale={phase === 'ending'} style={`--ending-fade-start:${endingMotion.fadeStartMs}ms;--ending-fade:${endingMotion.fadeMs}ms`} onanimationend={finishEnding} inert={phase !== 'explore' && !(chapter === 'opening' && openingHolding && phase === 'enter')}>
 		<NetworkStage {layoutPreset} artworkView={true} landscapeChapterOneReading={mobilePresentation === 'landscape-first'} {selectedEdgeId} onSelect={(id) => (selectedEdgeId = id)}
 			chapterThreeRelayStarted={chapterThreeRelayStarted} islandShot={chapter === 'chapter3' && phase === 'enter' ? islandShot : undefined}
-			cameraFrame={cameraFrame} {cameraDestination} cameraEdgeId={chapterOneCameraEdge} chapterOneGuideReturning={chapter === 'chapter1' && keepReadingDuringReturn} outgoingFrame={keepReadingDuringReturn ? frame : undefined} onCameraSettled={finishCamera} onOpeningHold={beginOpeningHold} onOpeningSettled={finishOpening} onOpeningAssetError={() => (openingAssetsFailed = true)}
+			cameraFrame={cameraFrame} {cameraDestination} cameraEdgeId={chapterOneCameraEdge} chapterOneGuideReturning={chapter === 'chapter1' && keepReadingDuringReturn} outgoingFrame={keepReadingDuringReturn || chapter === 'chapter2' && phase === 'guide-return' ? frame : undefined} onCameraSettled={finishCamera} onOpeningHold={beginOpeningHold} onOpeningSettled={finishOpening} onOpeningAssetError={() => (openingAssetsFailed = true)}
 			openingHandoffActive={chapter === 'opening' && phase === 'overview' && openingComplete} openingCameraActive={useCombinedOpening && !reducedMotion && chapter === 'opening' && phase === 'enter'}
 			evidenceAssociation={phase === 'continue' || phase === 'overview' || phase === 'ending' || phase === 'enter' ? undefined : association} evidenceLocated={phase === 'camera' || phase === 'evidence' || phase === 'explore' || phase === 'line-focus'} evidenceExamining={phase === 'evidence' || keepReadingDuringReturn} evidenceTrace={phase === 'explore'} hideFocusPanel={evidenceFromFullNetwork} edgeEvidenceFrames={phase === 'explore' ? chapter === 'opening' ? allEvidenceFrames : frames : []} onEvidenceOpen={reopenEvidence}
 			openingActive={chapter === 'opening' && phase === 'enter'}
@@ -712,8 +713,10 @@
 		position: absolute;
 		z-index: 3;
 		inset-inline: max(12px, env(safe-area-inset-left)) max(12px, env(safe-area-inset-right));
-		top: max(3.2%, env(safe-area-inset-top));
-		width: min(47ch, 76%);
+		top: 44%;
+		transform: translateY(-50%);
+		width: min(47ch, 66%);
+		isolation: isolate;
 		margin: 0 auto;
 		color: var(--paper);
 		font: 400 clamp(14px, calc(3px + 3.6cqh), 26px)/1.15 Georgia, serif;
@@ -721,6 +724,13 @@
 		text-wrap: balance;
 		pointer-events: none;
 		animation: opening-network-question var(--opening-question-fade) ease-out both;
+	}
+	.opening-network-question::before {
+		content: '';
+		position: absolute;
+		z-index: -1;
+		inset: -1.45em -2.1em;
+		background: radial-gradient(ellipse at center, rgb(0 0 0 / .72) 38%, rgb(0 0 0 / .52) 57%, transparent 75%);
 	}
 	@keyframes opening-network-question { from { opacity: 0; } to { opacity: 1; } }
 	@media (prefers-reduced-motion: reduce) {
