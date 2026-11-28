@@ -308,7 +308,12 @@
 	const imaginedCategoryCount = 64;
 	const imaginedBranchStaggerMs = endingMotion.branchStaggerMs;
 	const imaginedBranchDrawMs = endingMotion.branchDrawMs;
-	const futureRevealMs = 0;
+	// On small screens, let the camera settle before the speculative strokes begin.
+	// A shorter draw and wider stagger keep fewer strokes repainting at once.
+	const mobileFutureStartMs = 1200;
+	const mobileBranchStaggerMs = 80;
+	const mobileBranchDrawMs = 1200;
+	$: futureRevealMs = lightweightEnding && !reducedMotion ? mobileFutureStartMs : 0;
 	const imaginedCategories = Array.from({ length: imaginedCategoryCount }, (_, index) => index);
 	const diffuseGlowWidths = [8, 7, 6, 5, 4, 3, 2];
 	const chapterOneGlowWidths = [8, 5.5, 3];
@@ -674,7 +679,7 @@
 					{@const x = networkLayout.stage.width * (slots.start + (slots.end - slots.start) * position)}
 					{@const y = networkLayout.categoryPoints.other.y}
 					{@const angle = Math.atan2(future.y - y, future.x - x) * 180 / Math.PI}
-					<g class="imagined-origin" style={`--branch-delay:${index * imaginedBranchStaggerMs}ms;--branch-draw:${imaginedBranchDrawMs}ms`}>
+					<g class="imagined-origin" style={`--branch-delay:${lightweightEnding ? mobileFutureStartMs + index * mobileBranchStaggerMs : index * imaginedBranchStaggerMs}ms;--branch-draw:${lightweightEnding ? mobileBranchDrawMs : imaginedBranchDrawMs}ms`}>
 						<circle cx={x} cy={y} r="2.8" />
 						{#if !lightweightEnding}
 							<clipPath id={`imagined-growth-${index}`} transform={`translate(${x} ${y}) rotate(${angle})`}>
