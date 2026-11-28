@@ -42,7 +42,6 @@ export const chapterTwoMotion = {
 	lineLeadMs: 380,
 	lineGrowthEndMs: 4250,
 	flickerSettleMs: 6550,
-	stillnessMs: 850,
 	cameraMs: 1350,
 	categoryApproachMs: 850,
 	categoryHoldMs: 500,
@@ -52,12 +51,15 @@ export const chapterTwoMotion = {
 	absenceHoldMs: 1900,
 };
 
-export const chapterTiming: Record<Exclude<Chapter, 'opening'>, { enter: number; evidenceDelay: number }> = {
-	chapter1: { enter: 8800, evidenceDelay: 6100 },
-	chapter2: { enter: 7400, evidenceDelay: chapterTwoMotion.flickerSettleMs + chapterTwoMotion.stillnessMs },
-	chapter3: { enter: 7800, evidenceDelay: 5000 },
-	chapter4: { enter: 4700, evidenceDelay: 1900 },
-};
+export const chapterQuestionHoldMs = 2750;
+export const chapterFourWideHoldMs = 1450; // Includes the 240 ms emphasis transfer.
+
+export const chapterTiming = {
+	chapter1: { enter: 8800, movementSettled: 5350 },
+	chapter2: { enter: 7400, movementSettled: chapterTwoMotion.flickerSettleMs },
+	chapter3: { enter: 7800 },
+	chapter4: { enter: 4700, movementSettled: 2000 },
+} satisfies Record<Exclude<Chapter, 'opening'>, { enter: number; movementSettled?: number }>;
 
 export interface NarrativeSource {
 	label: string;

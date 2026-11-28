@@ -12,7 +12,6 @@ export const territorialArcTimings = sourceIslandCategoryLinks.map((link, index)
 	return { start, arrival, duration: (arrival - start) / arrivalFraction };
 });
 
-const settledHoldMs = 450;
-export const territorialEvidenceEntryMs = Math.max(0, ...territorialArcTimings.map(({ start, arrival, duration }) =>
+export const territorialRelaySettledMs = Math.max(0, ...territorialArcTimings.map(({ start, arrival, duration }) =>
 	Math.max(start + duration, arrival + narrativeMotion.territorialCategoryLineReveal),
-)) + settledHoldMs;
+));

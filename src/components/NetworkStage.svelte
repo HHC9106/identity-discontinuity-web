@@ -163,6 +163,10 @@
 	$: territorialRoutes = chapter === 'chapter3' && cameraFrame ? chapterThreeEvidenceRoutes[cameraFrame.frameId] ?? [] : [];
 	$: emphasizedIslands = new Set(territorialRoutes.map(({ island }) => island));
 	$: emphasizedCategories = new Set(territorialRoutes.map(({ category }) => category));
+	$: territorialEdgeIds = new Set(sourceIslandCategoryLinks
+		.filter(link => territorialRoutes.some(route => route.island === link.islandLabel && route.category === link.categoryId))
+		.flatMap(link => link.categoryYearEdgeIds));
+	$: chapterFourReading = chapter === 'chapter4' && evidenceLocated && !evidenceTrace;
 	const islandCategoryIds = new Set(sourceIslandCategoryLinks.map(({ categoryId }) => categoryId));
 
 	function evidenceCameraDuration(frame?: EvidenceFrame) {
@@ -310,7 +314,7 @@
 	let svg: SVGSVGElement;
 	let selectedCategoryId = '';
 	let networkLayout = createNetworkLayout(categories.map(({ id }) => id), years, layoutPreset);
-	$: chapterVisualKey = chapter === 'chapter2' && narrativePhase === 'continue' ? 'chapter2:continue' : chapter === 'chapter1' || chapter === 'chapter2' || chapter === 'chapter3' ? chapter : `${chapter ?? 'network'}:${narrativePhase ?? 'review'}:${openingActive}:${openingCameraActive}`;
+	$: chapterVisualKey = chapter === 'chapter2' && narrativePhase === 'continue' ? 'chapter2:continue' : chapter && chapter !== 'opening' ? chapter : `${chapter ?? 'network'}:${narrativePhase ?? 'review'}:${openingActive}:${openingCameraActive}`;
 	$: activeInteractionEnabled = narrativePhase ? narrativePhase === 'explore' || narrativePhase === 'line-focus' || narrativePhase === 'ending' : interactionEnabled;
 	$: activeChapterEntering = narrativePhase ? narrativePhase === 'enter' : chapterEntering;
 	$: chapterOneEffectActive = chapter === 'chapter1' || effectMode === 'chapter1';
@@ -510,6 +514,7 @@
 				{@const chapterOneGrowing = !reducedMotion && activeChapterEntering && chapter === 'chapter1' && role === 'current'}
 				{@const baseOpacity = chapter === 'chapter1' && chapter1ExhibitionBlack ? (chapterOneGrowing ? 0.50 : 0.42) : role ? narrativeVisual[role] : effectMode === 'chapter1' ? (chapter1FocusEdge ? (diffuse ? visual.diffuseOpacity : visual.crispOpacity) : visual.chapter1ContextOpacity) : exhibitSupplement ? (edge.categoryId === 'black' ? 0.20 : 0.34) : visual.neutralOpacity}
 				{@const edgeOpacity = cameraEdgeId ? (lineFocusEdge ? 1 : evidenceExamining ? baseOpacity * (chapter1ExhibitionBlack ? 0.74 : diffuse ? chapterOneEmphasis.archiveRedCoreOpacity : chapterOneEmphasis.archiveContextOpacity) : baseOpacity) : edgeEnabled && visualFocusLocked && (categoryFocusEdge || lineFocusEdge) ? 1 : !visualFocusLocked ? baseOpacity : inspectedEdge ? baseOpacity * 0.72 : inspectedCategoryId ? Math.min(baseOpacity, visual.categoryFocusContextOpacity) : baseOpacity}
+				{@const territorialEdge = territorialEdgeIds.has(edge.id)}
 				{@const evidenceRelevant = Boolean(evidenceAssociation?.relatedYearIds.includes(edge.yearId) || evidenceAssociation?.relatedCategoryIds.includes(edge.categoryId))}
 				{@const activeHaloOpacity = (role ? narrativeVisual.currentHalo * visual.diffuseHaloOpacity * baseOpacity / narrativeVisual.current : visual.diffuseHaloOpacity) * (cameraEdgeId ? (evidenceExamining ? chapterOneEmphasis.archiveRedHaloOpacity : 1) : visualFocusLocked && inspected && !categoryFocusEdge && !lineFocusEdge ? 0.48 : 1)}
 				{@const haloOpacity = diffuse || chapterOneHaloReceding ? activeHaloOpacity : 0}
@@ -544,10 +549,10 @@
 						<line class="edge-halo" class:chapter-one-drawing={chapterOneGrowing && diffuse} pathLength={chapterOneGrowing && diffuse ? 1 : undefined} class:chapter-one-decay={chapterOneGrowing && diffuse} class:chapter1-layered-halo={diffuse && chapter === 'chapter1'} class:chapter1-halo-receding={chapterOneHaloReceding} data-reveal-role={role} data-chapter1-halo={diffuse ? 'active' : chapterOneHaloReceding ? 'receding' : 'inactive'} data-glow-width={glowWidth} style={chapterOneHaloReceding ? `--halo-opacity:${layerOpacity};--chapter-memory:${narrativeMotion.memory}ms` : chapterOneGrowing && diffuse ? `${lineTiming};--line-decay:1250ms;--line-peak:${Math.min(1, layerOpacity * 1.1)};--line-rest:${layerOpacity}` : undefined} x1={start.x} y1={start.y} x2={end.x} y2={end.y} stroke={diffuseGradient && chapterOneEffectActive ? color : visual.diffuse} stroke-width={glowWidth * visual.diffuseHaloWidth / 8 * (chapter === 'chapter1' ? 0.9 : 1)} filter={glowIndex === 0 && !(chapter === 'chapter1' && diffuse) ? 'url(#diffuse-halo)' : undefined} opacity={layerOpacity} clip-path={growing ? `url(#chapter-growth-${edge.id})` : undefined} aria-hidden="true" />
 					{/each}
 				{/if}
-				<g class:active-line-glow={chapter === 'chapter4' && role === 'current' && !evidenceExamining} color={color}>
+				<g class:active-line-glow={chapter === 'chapter4' && role === 'current' && !chapterFourReading} color={color}>
 					{#if chapter === 'chapter2' && (chapterTwoFocus || chapterTwoContextLine || originComparison || role === 'current') || chapter === 'chapter3' && role === 'current'}
 						<line class="guided-edge-halo" x1={start.x} y1={start.y} x2={end.x} y2={end.y}
-							stroke={color} opacity={chapterTwoFocus || chapterTwoContextLine ? .25 : chapterTwoShot ? 0 : chapter === 'chapter3' && evidenceExamining ? .09 : .17}
+							stroke={color} opacity={chapterTwoFocus || chapterTwoContextLine ? .25 : chapterTwoShot ? 0 : territorialRoutes.length ? (territorialEdge ? .22 : .035) : .17}
 							clip-path={growing ? `url(#chapter-growth-${edge.id})` : undefined} aria-hidden="true" />
 					{/if}
 					{#if chapterTwoGrowing}
@@ -584,7 +589,8 @@
 						stroke={color}
 						stroke-width={(lineFocusEdge || categoryFocusEdge) && visualFocusLocked || chapterTwoFocus || chapterTwoDisappearing || chapterTwoContextLine || originComparison ? visual.selectedLineWidth : diffuse && chapter === 'chapter1' ? chapterOneEmphasis.redCoreWidth : role === 'current' && chapter !== 'chapter1' ? 1.17 : visual.dataLineWidth}
 						opacity={chapter === 'chapter1' && evidenceExamining && evidenceAssociation?.relatedCategoryIds.includes('mixed-black') ? (edge.categoryId === 'mixed-black' ? Math.max(baseOpacity * .88, .38) : baseOpacity * (chapter1ExhibitionBlack ? .52 : chapterOneGuideReturning && role === 'current' ? .49 : .19)) :
-						cameraFrame?.frameId === '1990-race-instructions' && edge.yearId !== 'year-1990' ? baseOpacity * .19 :
+						territorialRoutes.length ? (territorialEdge ? Math.max(baseOpacity, .82) : baseOpacity * .23) :
+						chapterFourReading ? (evidenceRelevant ? Math.max(baseOpacity, .81) : baseOpacity * .18) :
 						chapterTwoShot ? (chapterTwoFocus ? 1 : originComparison ? .22 : chapterTwoDisappearing ? 0 : chapterTwoContextLine ? 1 : chapterTwoShot === 'absence' ? role === 'current' ? baseOpacity * 0.28 : Math.max(baseOpacity * 0.5, 0.045) : baseOpacity * (role === 'current' ? 0.28 : 0.12)) : cameraEdgeId ? edgeOpacity : evidenceExamining && evidenceRelevant ? Math.max(edgeOpacity, baseOpacity) : evidenceExamining && !chapter1FocusEdge ? edgeOpacity * 0.35 : edgeOpacity}
 						clip-path={growing ? `url(#chapter-growth-${edge.id})` : undefined}
 						aria-hidden="true"
@@ -709,7 +715,7 @@
 			</g>
 		{/each}
 	</g>
-	{#if evidenceAssociation?.associationType === 'directEvidence' && evidenceLocated && !cameraFrame?.chapterTwoShot && chapter !== 'chapter3'}
+	{#if evidenceAssociation?.associationType === 'directEvidence' && evidenceLocated && !cameraFrame?.chapterTwoShot && chapter !== 'chapter3' && (!chapterFourReading || cameraFrame)}
 		<g class="evidence-reference-layer" aria-label="Document references; not verified graph edges">
 			{#each [...evidenceAssociation.relatedYearIds, ...evidenceAssociation.relatedCategoryIds] as referenceId (referenceId)}
 				{@const point = networkLayout.yearPoints[referenceId] ?? networkLayout.categoryPoints[referenceId]}

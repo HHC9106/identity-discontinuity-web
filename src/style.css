@@ -490,7 +490,7 @@ main.artwork-viewport:has(.combined-opening) { width: 100vw; height: 100dvh; }
 .chapter-territorial {
 	--territorial-ease: cubic-bezier(.33333, 0, .66667, 1);
 }
-.chapter-territorial .edge-layer,
+.chapter-territorial :is(.data-edge, .guided-edge-halo),
 .chapter-territorial :is(.territorial-anchor, .territorial-anchor-label, .territorial-category .category-node) {
 	transition: opacity var(--territorial-transfer) var(--territorial-ease);
 }
@@ -503,7 +503,9 @@ main.artwork-viewport:has(.combined-opening) { width: 100vw; height: 100dvh; }
 	transition: opacity var(--territorial-transfer) var(--territorial-ease),
 		fill var(--territorial-transfer) var(--territorial-ease);
 }
-.territorial-reading .edge-layer { opacity: .32; }
+.chapter-speculative .data-edge { transition: opacity 240ms ease; }
+.chapter-speculative .year-label { transition: fill 240ms ease; }
+.motion-reduced .chapter-speculative :is(.data-edge, .year-label) { transition: none; }
 .territorial-reading .territorial-arc:not(.territorial-emphasis) { stroke-opacity: .24; }
 .territorial-reading .territorial-arc.territorial-emphasis {
 	stroke: color-mix(in srgb, var(--arc-color) 72%, #f2e9ff);
@@ -515,7 +517,7 @@ main.artwork-viewport:has(.combined-opening) { width: 100vw; height: 100dvh; }
 }
 .territorial-reading .territorial-category.territorial-emphasis .category-label { fill: var(--accent); }
 .motion-reduced {
-	.chapter-territorial :is(.edge-layer, .territorial-arc, .territorial-anchor, .territorial-anchor-label, .territorial-category .category-node, .territorial-category .category-label) {
+	.chapter-territorial :is(.data-edge, .guided-edge-halo, .territorial-arc, .territorial-anchor, .territorial-anchor-label, .territorial-category .category-node, .territorial-category .category-label) {
 		transition: none;
 	}
 }

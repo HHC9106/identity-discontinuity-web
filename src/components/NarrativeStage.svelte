@@ -3,8 +3,8 @@
 	import { onDestroy, onMount, tick, type Snippet } from 'svelte';
 	import NetworkStage from './NetworkStage.svelte';
 	import ArchiveArtifact from './ArchiveArtifact.svelte';
-	import { chapterCopy, chapterOneEmphasis, chapterTiming, closingLine, endingMotion, narrativeMotion, nextChapter, processCopy, type Chapter, type ChapterEditorial } from '../config/narrative';
-	import { territorialEvidenceEntryMs } from '../config/territorialMotion';
+	import { chapterCopy, chapterFourWideHoldMs, chapterOneEmphasis, chapterQuestionHoldMs, chapterTiming, closingLine, endingMotion, narrativeMotion, nextChapter, processCopy, type Chapter, type ChapterEditorial } from '../config/narrative';
+	import { territorialRelaySettledMs } from '../config/territorialMotion';
 	import { archiveAssets } from '../data/archiveAssets';
 	import type { LayoutPresetId } from '../layout';
 	import { evidenceAssociations } from '../data/evidenceAssociations';
@@ -57,10 +57,12 @@
 	let pendingEvidenceIndex = 0;
 	let pageTurnAt = -Infinity;
 	let guidePause: ReturnType<typeof setTimeout>;
+	let reducedQuestionHold: ReturnType<typeof setTimeout>;
 	let guideOverviewReady = false;
 	const evidenceScroll = new Map<string, number>();
 	onDestroy(() => {
 		clearTimeout(guidePause);
+		clearTimeout(reducedQuestionHold);
 		clearTimeout(openingControlsTimer);
 		clearTimeout(openingHintTimer);
 	});
@@ -134,12 +136,13 @@
 	$: frames = evidenceFrames[chapter] ?? [];
 	$: frame = frames[evidenceIndex];
 	$: referenceFrames = chapter === 'chapter1' ? frames.filter((item) => item.associationType === 'directEvidence') : frames;
-	$: association = chapter === 'opening' ? undefined : phase === 'explore' ? { ...evidenceAssociations[chapter], relatedYearIds: [...new Set(referenceFrames.flatMap((item) => item.relatedYearIds))], relatedCategoryIds: [...new Set(referenceFrames.flatMap((item) => item.relatedCategoryIds))] } : frame;
+	$: chapterFourGuide = chapter === 'chapter4' && phase === 'guide-return';
+	$: association = chapterFourGuide && guideOverviewReady ? frames[pendingEvidenceIndex] : chapter === 'opening' ? undefined : phase === 'explore' ? { ...evidenceAssociations[chapter], relatedYearIds: [...new Set(referenceFrames.flatMap((item) => item.relatedYearIds))], relatedCategoryIds: [...new Set(referenceFrames.flatMap((item) => item.relatedCategoryIds))] } : frame;
 	$: cameraFrame = phase === 'camera' || phase === 'evidence' || phase === 'line-focus' ? frame : undefined;
 	$: cameraDestination = cameraFrame && frames.find(item => guideLocation(item) === guideLocation(cameraFrame)) || cameraFrame;
 	$: chapterOneCameraEdge = chapter === 'chapter1' && cameraFrame && guideLocation(cameraFrame) === 'chinese-1930' ? chapterOneEmphasis.archiveEdgeId : undefined;
 	$: finalGuidedReading = phase === 'evidence' && chapter === 'chapter4' && evidenceIndex === frames.length - 1 && !evidenceFromFullNetwork;
-	$: entryDuration = chapter === 'opening' ? narrativeMotion.opening : chapter === 'chapter3' ? territorialEvidenceEntryMs : chapterTiming[chapter].evidenceDelay;
+	$: entryDuration = chapter === 'opening' ? narrativeMotion.opening : (chapter === 'chapter3' ? territorialRelaySettledMs : chapterTiming[chapter].movementSettled) + chapterQuestionHoldMs;
 	$: keepReadingDuringReturn = chapter !== 'opening' && chapter !== 'chapter4' && phase === 'guide-return' && !guideOverviewReady;
 	$: networkPhase = phase === 'camera' || phase === 'evidence' || phase === 'return' || phase === 'guide-return' ? 'explore' : phase;
 
@@ -206,6 +209,7 @@
 
 	async function finishCamera() {
 		if (phase === 'guide-return') {
+			if (guideOverviewReady) return;
 			guideOverviewReady = true;
 			await tick();
 			if (phase !== 'guide-return') return;
@@ -214,7 +218,7 @@
 				if (phase !== 'guide-return') return;
 				evidenceIndex = pendingEvidenceIndex;
 				phase = 'camera';
-			}, reducedMotion ? 0 : 400);
+			}, reducedMotion ? 0 : chapter === 'chapter4' ? chapterFourWideHoldMs : 400);
 			return;
 		}
 		if (phase !== 'camera' && phase !== 'return') return;
@@ -261,14 +265,18 @@
 		phase = 'return';
 	}
 	$: activeTiming = chapter === 'opening' ? undefined : chapterTiming[chapter];
-	$: if (reducedMotion) settleWithoutMotion(chapter, phase);
+	$: settleWithoutMotion(chapter, phase, reducedMotion);
 
-	async function settleWithoutMotion(current: Chapter, state: Phase) {
+	async function settleWithoutMotion(current: Chapter, state: Phase, reduced: boolean) {
+		clearTimeout(reducedQuestionHold);
+		if (!reduced) return;
 		await tick();
-		if (!reducedMotion) return;
+		if (!reducedMotion || current !== chapter || state !== phase) return;
 		if (phase === 'continue') finishContinue();
 		if (phase === 'enter' && current === 'opening') finishOpening();
-		if (phase === 'enter') finishEnter();
+		if (state === 'enter' && current !== 'opening' && phase === 'enter') {
+			reducedQuestionHold = setTimeout(finishEnter, chapterQuestionHoldMs);
+		}
 		if (state === 'camera' || state === 'return' || state === 'guide-return') finishCamera();
 	}
 
@@ -410,7 +418,7 @@
 			chapterThreeRelayStarted={chapterThreeRelayStarted} islandShot={chapter === 'chapter3' && phase === 'enter' ? islandShot : undefined}
 			cameraFrame={cameraFrame} {cameraDestination} cameraEdgeId={chapterOneCameraEdge} chapterOneGuideReturning={chapter === 'chapter1' && keepReadingDuringReturn} outgoingFrame={keepReadingDuringReturn || chapter === 'chapter2' && phase === 'guide-return' ? frame : undefined} onCameraSettled={finishCamera} onOpeningHold={beginOpeningHold} onOpeningSettled={finishOpening} onOpeningAssetError={() => (openingAssetsFailed = true)}
 			openingHandoffActive={chapter === 'opening' && phase === 'overview' && openingComplete} onOpeningNetworkCenter={(x, y) => (openingNetworkCenter = { x, y })} openingCameraActive={useCombinedOpening && !reducedMotion && chapter === 'opening' && phase === 'enter'}
-			evidenceAssociation={phase === 'continue' || phase === 'overview' || phase === 'ending' || phase === 'enter' ? undefined : association} evidenceLocated={phase === 'camera' || phase === 'evidence' || phase === 'explore' || phase === 'line-focus'} evidenceExamining={phase === 'evidence' || keepReadingDuringReturn} evidenceTrace={phase === 'explore'} hideFocusPanel={evidenceFromFullNetwork} edgeEvidenceFrames={phase === 'explore' ? chapter === 'opening' ? allEvidenceFrames : frames : []} onEvidenceOpen={reopenEvidence}
+			evidenceAssociation={phase === 'continue' || phase === 'overview' || phase === 'ending' || phase === 'enter' ? undefined : association} evidenceLocated={chapterFourGuide || phase === 'camera' || phase === 'evidence' || phase === 'explore' || phase === 'line-focus'} evidenceExamining={phase === 'evidence' || keepReadingDuringReturn} evidenceTrace={phase === 'explore'} hideFocusPanel={evidenceFromFullNetwork} edgeEvidenceFrames={phase === 'explore' ? chapter === 'opening' ? allEvidenceFrames : frames : []} onEvidenceOpen={reopenEvidence}
 			openingActive={chapter === 'opening' && phase === 'enter'}
 			openingHover={chapter === 'opening' && openingHolding && phase === 'enter' && !reducedMotion}
 			chapter={phase === 'overview' || phase === 'ending' || chapter === 'opening' ? undefined : phase === 'continue' && chapter !== 'chapter2' ? nextChapter(chapter) ?? chapter : chapter}
@@ -950,7 +958,7 @@
 	.return-action { border: 0; border-bottom: 1px solid currentColor; padding: 5px 0; color: var(--paper); background: transparent; cursor: pointer; pointer-events: auto; }
 
 	.return-action { display: block; margin-top: 10px; font-size: 12px; }
-	@keyframes chapter-title { 0% { opacity: 0; } 15%, 66% { opacity: 1; } 100% { opacity: 0; } }
+	@keyframes chapter-title { 0% { opacity: 0; } 15%, 100% { opacity: 1; } }
 	@keyframes hold-memory { from { opacity: 0; } to { opacity: 1; } }
 	@media (max-width: 800px) {
 		.orientation-prompt { padding: 9%; }
