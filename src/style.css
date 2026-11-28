@@ -31,6 +31,7 @@ button:focus-visible, select:focus-visible, a:focus-visible, .edge-hit:focus-vis
 .app-shell.artwork-mode { display: grid; place-items: center; width: 100vw; height: 100vh; min-height: 0; overflow: hidden; }
 main.artwork-viewport { position: relative; width: min(100vw, 177.7778vh); height: min(100vh, 56.25vw); aspect-ratio: 16 / 9; margin: 0; overflow: hidden; background: #111315; }
 @media (orientation: landscape) and (max-height: 500px) {
+	.app-shell.artwork-mode { height: 100dvh; }
 	main.artwork-viewport[data-mobile-presentation="landscape-first"] { width: 100vw; height: 100dvh; aspect-ratio: auto; }
 }
 .artwork-network-frame { position: absolute; inset: 0; overflow: hidden; background-color: #121617; background-image: linear-gradient(#b8c2c206 1px, transparent 1px), linear-gradient(90deg, #b8c2c206 1px, transparent 1px); background-size: 40px 40px; }

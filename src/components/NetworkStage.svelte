@@ -16,7 +16,7 @@
 	import { chapterOneEmphasis, chapterTwoMotion, endingMotion, narrativeMotion, narrativeVisual, revealRole, type Chapter } from '../config/narrative';
 	import type { EvidenceAssociation } from '../data/evidenceAssociations';
 	import { mexican1930Context, type EvidenceFrame } from '../data/evidenceFrames';
-	import { chapterOneLineCamera, chapterTwoFocusEdge, chapterTwoLineCamera, evidenceCameraBox, islandOpeningCamera, type CameraBox } from '../networkCamera';
+	import { landscapeReadingCamera, chapterOneLineCamera, chapterTwoFocusEdge, chapterTwoLineCamera, evidenceCameraBox, islandOpeningCamera, type CameraBox } from '../networkCamera';
 
 	// Whole source edges assigned once for the Opening. These crossings avoid the portrait's
 	// face and inscription, the 1930 heading, and the 2000 question.
@@ -122,6 +122,7 @@
 	let chapterTwoCategoryApproach = false;
 	let chapterTwoAbsenceSettled = false;
 	$: readingFrame = cameraFrame ?? outgoingFrame;
+	$: readingEdge = cameraEdgeId ? displayEdges.find(({ id }) => id === cameraEdgeId) : undefined;
 	export let islandShot: 'origins' | 'incoming' | 'network' | undefined = undefined;
 	export let onCameraSettled: () => void = () => {};
 	let cameraBox: CameraBox = [0, 0, 1920, 1080];
@@ -137,22 +138,11 @@
 	});
 
 	function moveCamera(layout: typeof networkLayout, frame: EvidenceFrame | undefined, reduced: boolean, shot?: 'origins' | 'incoming' | 'network', speculativeFuture = false, edgeId?: string) {
-		const target = shot ? islandOpeningCamera(layout, shot) : speculativeFuture && !frame ? [0, 0, 2380, layout.stage.height] as CameraBox : evidenceCameraBox(layout, frame, edgeId);
-		// Preserve the reading composition while the panel overlays a stable, full-size SVG.
-		if (svg && landscapeChapterOneReading && (edgeId === chapterOneEmphasis.archiveEdgeId || frame?.frameId === '1930-enumerator-rules')
-			&& window.matchMedia('(orientation: landscape) and (max-height: 500px)').matches) {
-			const { width, height } = svg.getBoundingClientRect();
-			const graphOpening = width * 0.475; // The panel begins at 47.5% in NarrativeStage.
-			const readingScale = Math.min(graphOpening / target[2], height / target[3]);
-			const fullScale = Math.min(width / target[2], height / target[3]);
-			if (readingScale > 0) {
-				const scale = fullScale / readingScale;
-				target[0] += (width - graphOpening) / (2 * readingScale) - target[2] * (scale - 1) / 2;
-				target[1] -= target[3] * (scale - 1) / 2;
-				target[2] *= scale;
-				target[3] *= scale;
-			}
-		}
+		const desktopTarget = shot ? islandOpeningCamera(layout, shot) : speculativeFuture && !frame ? [0, 0, 2380, layout.stage.height] as CameraBox : evidenceCameraBox(layout, frame, edgeId);
+		const mobileReading = svg && frame && landscapeChapterOneReading && window.matchMedia('(orientation: landscape) and (max-height: 500px)').matches;
+		const target = mobileReading
+			? landscapeReadingCamera(layout, frame, desktopTarget, svg.clientWidth, svg.clientHeight, edgeId)
+			: desktopTarget;
 		const key = `${shot ?? edgeId ?? frame?.chapterTwoShot ?? frame?.frameId ?? 'wide'}:${target.join(' ')}:${reduced}`;
 		if (key === cameraTargetKey) return;
 		cameraTargetKey = key;
@@ -170,7 +160,7 @@
 		const chineseJourney = edgeId === chapterOneEmphasis.archiveEdgeId;
 		const categoryHoldEnd = chapterOneEmphasis.archiveCategoryApproachMs + chapterOneEmphasis.archiveCategoryHoldMs;
 		const targetLine = chapterTwoFocusEdge(frame?.chapterTwoShot);
-		const lineEntry = edgeId ? chapterOneLineCamera(layout, edgeId, 0.02) : targetLine ? chapterTwoLineCamera(layout, targetLine, target) : undefined;
+		const lineEntry = edgeId ? chapterOneLineCamera(layout, edgeId, 0.02) : targetLine ? chapterTwoLineCamera(layout, targetLine, desktopTarget) : undefined;
 		const chapterTwoJourney = Boolean(targetLine && lineEntry);
 		const approachMs = chapterTwoJourney ? chapterTwoMotion.categoryApproachMs : chapterOneEmphasis.archiveCategoryApproachMs;
 		const holdEnd = chapterTwoJourney ? approachMs + chapterTwoMotion.categoryHoldMs : categoryHoldEnd;
@@ -648,7 +638,7 @@
 				onkeydown={(event) => activate(event, { kind: 'category', id: category.id })}>
 			<circle class="category-hit" cx={point.x} cy={point.y} r="11" aria-hidden="true" />
 			<circle class="category-node" class:diffuse-node={chapterOneEffectActive && (category.id === 'mixed-black' || category.id === 'black')} class:crisp-node={chapterOneEffectActive && phase2CategoryIds.has(category.id)} class:shuffle-node={chapter === 'chapter2' && role === 'current'} class:inspected-node={inspectedCategoryId === category.id || selectedCategoryId === category.id} class:line-endpoint={inspectedEdge?.categoryId === category.id} cx={point.x} cy={point.y} r={layoutPreset === 'A' ? 2.2 : 4} aria-hidden="true" style={`--source-category-color:${category.color}`} />
-			<text class="category-label" class:evidence-label={evidenceLocated && Boolean(evidenceAssociation?.relatedCategoryIds.includes(category.id))} class:inspected={inspectedCategoryId === category.id} x={point.x} y={labelY} text-anchor="middle" style={`font-size:${networkLayout.preset.categoryLabel.fontSize}px`}>
+			<text class="category-label" class:evidence-label={evidenceLocated && Boolean(evidenceAssociation?.relatedCategoryIds.includes(category.id))} class:reading-endpoint={evidenceLocated && readingEdge?.categoryId === category.id} class:inspected={inspectedCategoryId === category.id} x={point.x} y={labelY} text-anchor="middle" style={`font-size:${networkLayout.preset.categoryLabel.fontSize}px`}>
 				{#each labelLines as line, index (index)}
 					<tspan x={point.x} dy={index === 0 ? 0 : networkLayout.preset.categoryLabel.lineStep}>{line}</tspan>
 				{/each}

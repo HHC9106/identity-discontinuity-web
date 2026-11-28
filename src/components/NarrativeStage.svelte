@@ -63,6 +63,7 @@
 	let reopenAnnotationButton: HTMLButtonElement;
 	let orientationContinueButton: HTMLButtonElement;
 	let isPortrait = false;
+	let compactLandscape = false;
 	let continuedInPortrait = false;
 	let orientationReturnFocus: HTMLElement | null = null;
 	let orientationQuery: MediaQueryList;
@@ -86,6 +87,8 @@
 	}
 	onMount(() => {
 		orientationQuery = window.matchMedia('(orientation: portrait)');
+		const compactQuery = window.matchMedia('(orientation: landscape) and (max-height: 500px)');
+		const updateCompact = () => (compactLandscape = compactQuery.matches && mobilePresentation === 'landscape-first');
 		const updateOrientation = () => {
 			if (orientationQuery.matches && mobilePresentation === 'landscape-first' && !continuedInPortrait) {
 				orientationReturnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -93,9 +96,14 @@
 			isPortrait = orientationQuery.matches;
 		};
 		updateOrientation();
+		updateCompact();
+		compactQuery.addEventListener('change', updateCompact);
 		orientationQuery.addEventListener?.('change', updateOrientation);
 		void tick().then(() => { phase = 'enter'; });
-		return () => orientationQuery.removeEventListener?.('change', updateOrientation);
+		return () => {
+			orientationQuery.removeEventListener?.('change', updateOrientation);
+			compactQuery.removeEventListener('change', updateCompact);
+		};
 	});
 	$: prepareIslandShots(chapter, phase, reducedMotion);
 	onDestroy(() => islandTimers.forEach(clearTimeout));
@@ -199,7 +207,7 @@
 		chapterThreeTitleRetiring = chapter === 'chapter3' && phase === 'return' && !reducedMotion;
 		phase = phase === 'return' ? 'explore' : 'evidence';
 		await tick();
-		if (evidenceFromFullNetwork) annotationCloseButton?.focus({ preventScroll: true });
+		if (evidenceFromFullNetwork) (annotationCloseButton ?? evidenceAction)?.focus({ preventScroll: true });
 		else if (keyboardNavigation) {
 			(phase === 'evidence' ? (restoreBackFocus && !evidenceBack?.disabled ? evidenceBack : evidenceAction ?? annotationCloseButton) : continueButton)?.focus({ preventScroll: true });
 		}
@@ -363,6 +371,7 @@
 
 <div class="narrative-stage" data-chapter={chapter} data-narrative-phase={phase} data-evidence-frame={cameraFrame?.frameId}
 	data-mobile-presentation={mobilePresentation}
+	class:compact-landscape={compactLandscape}
 	class:full-explore={chapter === 'opening' && phase === 'explore'}
 	class:combined-opening={useCombinedOpening && chapter === 'opening' && (phase === 'enter' || phase === 'overview')}
 	class:chapter-one-annotation-open={chapter === 'chapter1' && (phase === 'evidence' || keepReadingDuringReturn)}
@@ -384,7 +393,14 @@
 		{/if}
 	</div>
 
-	{#if chapter === 'chapter3' && (phase === 'enter' || phase === 'camera' || phase === 'return' || phase === 'guide-return' || phase === 'explore')}
+	{#if compactLandscape && chapter !== 'opening' && (phase === 'camera' || phase === 'evidence' || phase === 'guide-return' || phase === 'return')}
+		<div class="mobile-reading-heading">
+			<p>{chapterCopy[chapter].number} · {chapterCopy[chapter].title}</p>
+			<h2>{chapterCopy[chapter].line}</h2>
+		</div>
+	{/if}
+
+	{#if chapter === 'chapter3' && (!compactLandscape || phase === 'enter' || phase === 'explore') && (phase === 'enter' || phase === 'camera' || phase === 'return' || phase === 'guide-return' || phase === 'explore')}
 		<div class="narrative-caption chapter-three-title"
 			class:chapter-three-enter={phase === 'enter'}
 			class:chapter-three-retiring={chapterThreeTitleRetiring}
@@ -468,14 +484,16 @@
 			<nav class="evidence-actions" aria-label="Evidence sequence">
 			{#if evidenceFromFullNetwork}
 				<span>{focusedEvidenceLabel}</span>
-				<button class="quiet-action" bind:this={annotationCloseButton} onclick={() => { phase = 'line-focus'; void tick().then(() => reopenAnnotationButton?.focus({ preventScroll: true })); }}>Close evidence</button>
-				<button class="quiet-action" onclick={returnToFullNetwork}>Return to network</button>
+				{#if !compactLandscape}
+					<button class="quiet-action" bind:this={annotationCloseButton} onclick={() => { phase = 'line-focus'; void tick().then(() => reopenAnnotationButton?.focus({ preventScroll: true })); }}>Close evidence</button>
+				{/if}
+				<button class="quiet-action" bind:this={evidenceAction} onclick={returnToFullNetwork}>Return to network</button>
 			{:else}
 				<button type="button" class="directional-action" bind:this={evidenceBack} onclick={(event) => changeEvidence(-1, event)} disabled={evidenceIndex === 0}>{@render chevron(true)} Back</button>
 				<span class="evidence-count" aria-live="polite" aria-atomic="true" aria-label={`Evidence ${evidenceIndex + 1} of ${frames.length}: ${frame.label}`}>{evidenceIndex + 1} / {frames.length}</span>
-				{#if evidenceIndex < frames.length - 1}<button class="directional-action" bind:this={evidenceAction} onclick={(event) => changeEvidence(1, event)}>Next {@render chevron()}</button>
-				{:else if finalGuidedReading}<button class="directional-action" bind:this={evidenceAction} onclick={startEnding}>Next · Ending {@render chevron()}</button>
-				{:else}<button class="quiet-action" bind:this={evidenceAction} onclick={explore}>Return to chapter network</button>{/if}
+				{#if evidenceIndex < frames.length - 1}<button class="directional-action evidence-primary" bind:this={evidenceAction} onclick={(event) => changeEvidence(1, event)}>Next {@render chevron()}</button>
+				{:else if finalGuidedReading}<button class="directional-action evidence-primary" bind:this={evidenceAction} onclick={startEnding}>Next · Ending {@render chevron()}</button>
+				{:else}<button class="quiet-action evidence-primary" bind:this={evidenceAction} onclick={explore}>Return to chapter network</button>{/if}
 			{/if}
 			</nav>
 		</div>
@@ -1079,4 +1097,61 @@
 		.chapter-live { top: 2.5%; }
 	}
 
+
+	.narrative-stage.compact-landscape[data-mobile-presentation="landscape-first"] .located-evidence[data-evidence-beat] {
+		inset: max(8px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) 50%;
+		width: auto;
+		min-width: 0;
+		height: auto;
+		max-height: none;
+		padding: 9px 12px;
+	}
+	.compact-landscape .chapter-evidence {
+		overscroll-behavior: contain;
+		touch-action: pan-y;
+		scroll-padding-block: 6px;
+	}
+	.compact-landscape .chapter-evidence :is(.evidence-copy p, .historical-evidence, .text-evidence, .chapter-two-source p) { font-size: 15px; line-height: 1.4; }
+	.compact-landscape .chapter-evidence :is(.source-provenance, .chapter-two-source) summary { font-size: 13px; }
+	.compact-landscape .located-evidence .evidence-actions button { min-width: 54px; padding-inline: 8px; font-size: 13px; }
+	.compact-landscape .evidence-actions .evidence-primary {
+		border-bottom: 0;
+		background: #e7d7ad;
+		color: #211e16;
+	}
+	.compact-landscape .evidence-actions .evidence-primary:active { background: #ccbb92; color: #211e16; }
+	.mobile-reading-heading {
+		position: absolute;
+		z-index: 3;
+		top: max(8px, env(safe-area-inset-top));
+		left: max(14px, env(safe-area-inset-left));
+		right: 52%;
+		pointer-events: none;
+		text-shadow: 0 1px 5px #111315, 0 1px 12px #111315;
+	}
+	.mobile-reading-heading p { margin: 0 0 3px; color: var(--muted); font: 11px/1.25 "SFMono-Regular", Consolas, monospace; }
+	.mobile-reading-heading h2 { margin: 0; max-width: 34ch; font: 400 17px/1.15 Georgia, serif; text-wrap: balance; }
+	.compact-landscape .camera-caption { top: max(18px, env(safe-area-inset-top)); right: max(18px, env(safe-area-inset-right)); color: var(--paper); font-size: 13px; }
+	.compact-landscape :global(.category-label:is(.evidence-label, .reading-endpoint)),
+	.compact-landscape :global(.year-label.evidence-label),
+	.compact-landscape :global(.origin-endpoint :is(.category-label, .year-label)) {
+		font-size: 32px !important;
+		font-weight: 650;
+		paint-order: stroke;
+		stroke: #111315;
+		stroke-width: 4;
+	}
+	/* Separate adjacent reading labels while their nodes and ticks stay fixed. */
+	.compact-landscape:has([data-evidence-frame="1980-origin-field"]) :global([data-year-id="year-1980"] .year-label),
+	.compact-landscape:has([data-evidence-frame="1930-enumerator-rules"]) :global([data-year-id="year-1930"] .year-label) {
+		transform: translateY(35px);
+	}
+	.compact-landscape:has([data-evidence-frame="island-census-scope"]) :global([data-category-id="guamanian-or-chamorro"] .category-label) {
+		transform: translateY(-35px);
+	}
+	.compact-landscape .opening-skip { right: max(18px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom)); min-height: 44px; }
+	.compact-landscape .opening-replay { left: max(18px, env(safe-area-inset-left)); bottom: max(8px, env(safe-area-inset-bottom)); }
+	.compact-landscape .opening-handoff .opening-next { right: max(12px, env(safe-area-inset-right)); }
+	.compact-landscape .narrative-caption:is(.chapter-enter, .chapter-live, .chapter-three-settled) { left: max(18px, env(safe-area-inset-left)); }
+	.compact-landscape .chapter-menu-exploring { left: max(18px, env(safe-area-inset-left)); right: max(18px, env(safe-area-inset-right)); }
 </style>

@@ -39,6 +39,39 @@ export function chapterTwoLineCamera(layout: ReturnType<typeof createNetworkLayo
 	return [category.x - target[2] * 0.34, category.y - target[3] * 0.32, target[2], target[3]];
 }
 
+// Frame the referenced endpoints in the left half of the landscape reading layout.
+export function landscapeReadingCamera(
+	layout: ReturnType<typeof createNetworkLayout>, frame: EvidenceFrame, desktop: CameraBox,
+	viewportWidth: number, viewportHeight: number, edgeId?: string,
+): CameraBox {
+	const edge = displayEdges.find(({ id }) => id === (edgeId ?? chapterTwoFocusEdge(frame.chapterTwoShot)));
+	const categoryIds = new Set([...frame.relatedCategoryIds, ...(edge ? [edge.categoryId] : [])]);
+	const yearIds = new Set([...(frame.cameraYearIds ?? frame.relatedYearIds), ...(edge ? [edge.yearId] : [])]);
+	if (frame.chapterTwoShot === 'absence') yearIds.add('year-1930');
+	if (frame.chapterTwoShot === 'origin') categoryIds.add('mexican');
+	const points = [
+		...Array.from(categoryIds, id => layout.categoryPoints[id]),
+		...Array.from(yearIds, id => layout.yearPoints[id]),
+	];
+	if (frame.cameraComposition === 'island-boundary') {
+		points.push(...sourceIslandCategoryLinks.filter(link => categoryIds.has(link.categoryId)).map(link => link.anchor));
+	}
+	if (!points.length) return desktop;
+
+	const left = Math.min(...points.map(({ x }) => x));
+	const right = Math.max(...points.map(({ x }) => x));
+	const top = Math.min(...points.map(({ y }) => y));
+	const bottom = Math.max(...points.map(({ y }) => y));
+	const graphWidth = viewportWidth / 2 - 48;
+	const graphHeight = viewportHeight - 122;
+	const scale = Math.min(graphWidth / Math.max(right - left + 280, 620), graphHeight / Math.max(bottom - top + 185, 530));
+	if (!(scale > 0)) return desktop;
+	const width = viewportWidth / scale;
+	const height = viewportHeight / scale;
+	const visibleCenterY = (76 + viewportHeight - 46) / 2;
+	return [(left + right) / 2 - width / 4, (top + bottom) / 2 - visibleCenterY / scale, width, height];
+}
+
 export function evidenceCameraBox(layout: ReturnType<typeof createNetworkLayout>, frame?: EvidenceFrame, edgeId?: string): CameraBox {
 	const { width, height } = layout.stage;
 	if (!frame) return [0, 0, width, height];
