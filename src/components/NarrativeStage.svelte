@@ -23,7 +23,11 @@
 	type Phase = 'overview' | 'enter' | 'camera' | 'evidence' | 'guide-return' | 'return' | 'explore' | 'line-focus' | 'continue' | 'ending';
 	let chapter: Chapter = 'opening';
 	let phase: Phase = 'overview';
+	const openingQuestion = 'What happens when the ways we identify ourselves do not fit the identities institutions assign to us?';
+	const openingQuestionFadeMs = 560;
 	let openingComplete = false;
+	let openingControlsReady = false;
+	let openingControlsTimer: ReturnType<typeof setTimeout>;
 	let openingHolding = false;
 	const openingDestination = `Enter Chapter ${Number(chapterCopy.chapter1.number)} · ${chapterCopy.chapter1.title}`;
 	let openingHintSeen = false;
@@ -52,6 +56,7 @@
 	const evidenceScroll = new Map<string, number>();
 	onDestroy(() => {
 		clearTimeout(guidePause);
+		clearTimeout(openingControlsTimer);
 		clearTimeout(openingHintTimer);
 	});
 	let chapterThreeTitleRetiring = false;
@@ -288,15 +293,23 @@
 
 	function finishOpening() {
 		if (chapter !== 'opening' || phase !== 'enter') return;
+		const restoreFocus = keyboardNavigation || document.activeElement?.classList.contains('opening-skip');
 		openingComplete = true;
+		chapter = 'opening';
+		phase = 'overview';
+		if (reducedMotion) revealOpeningControls(restoreFocus);
+		else openingControlsTimer = setTimeout(() => revealOpeningControls(restoreFocus), openingQuestionFadeMs);
+	}
+
+	function revealOpeningControls(restoreFocus: boolean | undefined) {
+		if (chapter !== 'opening' || phase !== 'overview') return;
+		openingControlsReady = true;
 		if (!openingHintSeen) {
 			openingHintSeen = true;
 			openingHintVisible = true;
 			openingHintTimer = setTimeout(() => openingHintVisible = false, 2100);
 		}
-		chapter = 'opening';
-		phase = 'overview';
-		if (keyboardNavigation || document.activeElement?.classList.contains('opening-skip')) void tick().then(() => openingNextButton?.focus());
+		if (restoreFocus) void tick().then(() => openingNextButton?.focus({ preventScroll: true }));
 	}
 
 	function selectChapter(nextChapter: typeof chapterChoices[number], event: MouseEvent) {
@@ -358,7 +371,9 @@
 		evidenceScroll.clear();
 		keyboardNavigation = event.detail === 0;
 		openingComplete = false;
+		openingControlsReady = false;
 		openingHintVisible = false;
+		clearTimeout(openingControlsTimer);
 		clearTimeout(openingHintTimer);
 		openingHolding = false;
 		selectedEdgeId = '';
@@ -422,6 +437,9 @@
 
 	{#if phase === 'overview'}
 		{#if openingComplete}
+			<p class="opening-network-question" style:--opening-question-fade={openingQuestionFadeMs + 'ms'}>{openingQuestion}</p>
+		{/if}
+		{#if openingControlsReady}
 			<div class="opening-handoff opening-first-handoff">
 				<button class="opening-next" class:nga-navigation={ngaNavigation} class:opening-hint-visible={openingHintVisible} aria-label={openingDestination} bind:this={openingNextButton} onclick={(event) => selectChapter('chapter1', event)}>
 					{#if ngaNavigation}{@render chevron(false, true)}{:else}<span class="opening-fallback-arrow" aria-hidden="true">→</span>{/if}
@@ -434,7 +452,7 @@
 		{#if !reducedMotion}
 			<div class="opening-title">
 				<h1>Identity Discontinuity</h1>
-				<p>What happens when the ways we identify ourselves do not fit the identities institutions assign to us?</p>
+				<p>{openingQuestion}</p>
 			</div>
 		{/if}
 		{#if useCombinedOpening}
@@ -690,6 +708,24 @@
 	@keyframes chapter-three-fade { from { opacity: 0; } to { opacity: 1; } }
 	.chapter-enter { pointer-events: none; animation: chapter-title var(--chapter-title-duration, var(--chapter-enter)) ease both; }
 	.chapter-live { pointer-events: none; }
+	.opening-network-question {
+		position: absolute;
+		z-index: 3;
+		inset-inline: max(12px, env(safe-area-inset-left)) max(12px, env(safe-area-inset-right));
+		top: max(3.2%, env(safe-area-inset-top));
+		width: min(47ch, 76%);
+		margin: 0 auto;
+		color: var(--paper);
+		font: 400 clamp(14px, calc(3px + 3.6cqh), 26px)/1.15 Georgia, serif;
+		text-align: center;
+		text-wrap: balance;
+		pointer-events: none;
+		animation: opening-network-question var(--opening-question-fade) ease-out both;
+	}
+	@keyframes opening-network-question { from { opacity: 0; } to { opacity: 1; } }
+	@media (prefers-reduced-motion: reduce) {
+		.opening-network-question { animation: none; }
+	}
 	.opening-handoff { position: absolute; z-index: 4; inset: 0; pointer-events: none; }
 	.opening-handoff button { position: absolute; border: 0; min-height: 44px; background: #111315ed; color: var(--paper); cursor: pointer; pointer-events: auto; }
 	.opening-next { top: 50%; right: max(2%, env(safe-area-inset-right)); transform: translateY(-50%); display: flex; align-items: center; gap: 14px; padding: 0 12px; font: 32px/1 Georgia, serif; }
