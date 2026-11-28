@@ -419,6 +419,7 @@
 	class:motion-reduced={reducedMotion}
 	data-mobile-presentation={mobilePresentation}
 	class:compact-landscape={compactLandscape}
+	class:lightweight-mobile-graphics={compactLandscape || isPortrait}
 	class:full-explore={chapter === 'opening' && phase === 'explore'}
 	class:combined-opening={useCombinedOpening && chapter === 'opening' && (phase === 'enter' || phase === 'overview')}
 	class:chapter-one-annotation-open={chapter === 'chapter1' && (phase === 'evidence' || keepReadingDuringReturn)}
@@ -426,6 +427,7 @@
 	style={`--chapter-enter:${activeTiming?.enter ?? narrativeMotion.enter}ms;--chapter-memory:${narrativeMotion.memory}ms;--red-start:${narrativeMotion.redStart}ms;--blue-start:${narrativeMotion.blueStart}ms;--line-growth:${narrativeMotion.lineGrowth}ms;--speculative-draw:${narrativeMotion.speculativeDraw}ms;--evidence-duration:${narrativeMotion.evidenceDuration}ms`}>
 	<div class="narrative-network" class:finale={phase === 'ending'} style={`--ending-fade-start:${endingMotion.fadeStartMs}ms;--ending-fade:${endingMotion.fadeMs}ms`} onanimationend={finishEnding} inert={phase !== 'explore' && !(chapter === 'opening' && openingHolding && phase === 'enter')}>
 		<NetworkStage {layoutPreset} artworkView={true} landscapeChapterOneReading={mobilePresentation === 'landscape-first'} {selectedEdgeId} onSelect={(id) => (selectedEdgeId = id)}
+			lightweightChapterTwo={compactLandscape || isPortrait}
 			indianNamingCueActive={chapter === 'chapter2' && phase === 'evidence' && frame?.frameId === '1930-mexican-rule' && indianNamingCueActive}
 			chapterThreeRelayStarted={chapterThreeRelayStarted} islandShot={chapter === 'chapter3' && phase === 'enter' ? islandShot : undefined}
 			cameraFrame={cameraFrame} {cameraDestination} cameraEdgeId={chapterOneCameraEdge} chapterOneGuideReturning={chapter === 'chapter1' && keepReadingDuringReturn} outgoingFrame={keepReadingDuringReturn || chapter === 'chapter2' && phase === 'guide-return' ? frame : undefined} onCameraSettled={finishCamera} onOpeningHold={beginOpeningHold} onOpeningSettled={finishOpening} onOpeningAssetError={() => (openingAssetsFailed = true)}

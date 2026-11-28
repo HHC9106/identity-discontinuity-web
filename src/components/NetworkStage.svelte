@@ -161,6 +161,7 @@
 	export let cameraEdgeId: string | undefined = undefined;
 	export let chapterOneGuideReturning = false;
 	export let chapterThreeRelayStarted = false;
+	export let lightweightChapterTwo = false;
 	export let indianNamingCueActive = false;
 	$: territorialRoutes = chapter === 'chapter3' && cameraFrame ? chapterThreeEvidenceRoutes[cameraFrame.frameId] ?? [] : [];
 	$: emphasizedIslands = new Set(territorialRoutes.map(({ island }) => island));
@@ -531,6 +532,7 @@
 				{@const indianNamingRest = .82}
 				{@const originComparison = originReading && (edge.id === chapterTwoFocusEdge('sample') || edge.id === chapterTwoFocusEdge('origin'))}
 				{@const chapterTwoGrowing = !reducedMotion && activeChapterEntering && chapter === 'chapter2' && role === 'current'}
+				{@const chapterTwoDirectDraw = chapterTwoGrowing && lightweightChapterTwo}
 				{@const timingSeed = (category.order * 29 + year.order * 17) % 101}
 				{@const chapterTwoCategoryOrigin = chapterTwoGrowing && edge.id === 'edge-mexican-year-1930'}
 				{@const chapterTwoLineDelay = chapterTwoCategoryOrigin ? chapterTwoMotion.lineLeadMs : chapterTwoMotion.lineLeadMs + year.order * chapterTwoMotion.yearStepMs + timingSeed * 3}
@@ -541,7 +543,7 @@
 				{@const pulseColor = categoryById[phase3CategoryIds[(phase3CategoryIds.indexOf(edge.categoryId) + 1 + timingSeed % Math.max(1, phase3CategoryIds.length - 1)) % phase3CategoryIds.length]]?.color ?? color}
 				{@const pulseTiming = chapterTwoGrowing ? `--pulse-start:${pulseStart}ms;--pulse-duration:${pulseEnd - pulseStart}ms;--glow-peak:${0.34 + timingSeed / 620};--pulse-color:${pulseColor};--rest-color:${color}` : undefined}
 				{@const clipWidth = Math.hypot(end.x - start.x, end.y - start.y) + (openingActive ? 56 : 16)}
-				{@const growing = !reducedMotion && (openingActive && !openingCameraActive || chapterTwoGrowing || chapter3Growing)}
+				{@const growing = !reducedMotion && (openingActive && !openingCameraActive || chapterTwoGrowing && !chapterTwoDirectDraw || chapter3Growing)}
 				{#if growing}
 					<clipPath id={`chapter-growth-${edge.id}`} transform={`translate(${chapterOneGrowing || chapterTwoGrowing && !chapterTwoCategoryOrigin ? end.x : start.x} ${chapterOneGrowing || chapterTwoGrowing && !chapterTwoCategoryOrigin ? end.y : start.y}) rotate(${Math.atan2(end.y - start.y, end.x - start.x) * 180 / Math.PI + (chapterOneGrowing || chapterTwoGrowing && !chapterTwoCategoryOrigin ? 180 : 0)})`}>
 						<rect class={openingActive ? 'opening-edge-growth' : 'chapter-edge-growth'} data-opening-edge-id={openingActive ? edge.id : undefined} data-growth-origin={chapterOneGrowing ? 'year' : chapter3Growing ? 'category' : chapterTwoGrowing ? chapterTwoCategoryOrigin ? 'category' : 'year' : undefined} style={openingActive ? `--opening-edge-delay:${edgeIndex * motion.openingEdgeStaggerMs}ms;--opening-edge-duration:${motion.openingEdgeDurationMs}ms` : chapter3Growing ? `--line-delay:${chapter3LineDelay}ms;--line-draw:${narrativeMotion.territorialCategoryLineReveal}ms;--chapter-clip-width:${clipWidth}px` : `${lineTiming};--chapter-clip-width:${clipWidth}px`} x={openingActive ? -28 : -8} y={openingActive ? -28 : -8} width={clipWidth} height={openingActive ? 56 : 16} />
@@ -556,27 +558,30 @@
 				{/if}
 				<g class:active-line-glow={chapter === 'chapter4' && role === 'current' && !chapterFourReading} color={color}>
 					{#if chapter === 'chapter2' && (chapterTwoFocus || chapterTwoContextLine || originComparison || role === 'current' || indianNamingLine) || chapter === 'chapter3' && role === 'current'}
-						<line class="guided-edge-halo" class:indian-naming-halo={indianNamingLine && !reducedMotion} x1={start.x} y1={start.y} x2={end.x} y2={end.y}
+						<line class="guided-edge-halo" class:chapter-two-direct-draw={chapterTwoDirectDraw} class:indian-naming-halo={indianNamingLine && !reducedMotion} x1={start.x} y1={start.y} x2={end.x} y2={end.y}
+							pathLength={chapterTwoDirectDraw ? 1 : undefined} style={chapterTwoDirectDraw ? `${lineTiming};--draw-from:${chapterTwoCategoryOrigin ? 1 : -1}` : undefined}
 							stroke={color} opacity={indianNamingLine ? .19 : chapterTwoFocus || chapterTwoContextLine ? .25 : chapterTwoShot ? 0 : territorialRoutes.length ? (territorialEdge ? .22 : .035) : .17}
 							clip-path={growing ? `url(#chapter-growth-${edge.id})` : undefined} aria-hidden="true" />
 					{/if}
 					{#if chapterTwoGrowing}
-						<line class="chapter-two-edge-glow" style={pulseTiming}
+						<line class="chapter-two-edge-glow" class:chapter-two-direct-draw={chapterTwoDirectDraw} pathLength={chapterTwoDirectDraw ? 1 : undefined} style={`${pulseTiming};${chapterTwoDirectDraw ? `${lineTiming};--draw-from:${chapterTwoCategoryOrigin ? 1 : -1}` : ''}`}
 							x1={start.x} y1={start.y} x2={end.x} y2={end.y} stroke={color}
-							clip-path={`url(#chapter-growth-${edge.id})`} aria-hidden="true" />
+							clip-path={growing ? `url(#chapter-growth-${edge.id})` : undefined} aria-hidden="true" />
 					{/if}
 					<line
 						class="data-edge"
 						class:chapter-one-decay={chapterTwoGrowing}
 						class:chapter-one-drawing={chapterOneGrowing}
 						class:opening-edge-stroke={openingCameraActive}
-						pathLength={chapterOneGrowing || openingCameraActive ? 1 : undefined}
+						pathLength={chapterOneGrowing || openingCameraActive || chapterTwoDirectDraw ? 1 : undefined}
 						class:chapter-two-spotlight={Boolean(chapterTwoShot)}
 						class:indian-naming-line={indianNamingLine && !reducedMotion}
 						style:--naming-original-color={indianNamingLine ? color : undefined}
 						style:--naming-start-opacity={indianNamingLine ? .26 : undefined}
 						style:--naming-rest-opacity={indianNamingLine ? indianNamingRest : undefined}
 						class:chapter-two-pulse={chapterTwoGrowing}
+						class:chapter-two-direct-draw={chapterTwoDirectDraw}
+						style:--draw-from={chapterTwoDirectDraw ? chapterTwoCategoryOrigin ? 1 : -1 : undefined}
 						class:chapter-two-disappearing={chapterTwoDisappearing && !reducedMotion}
 						data-chapter-two-focus={chapterTwoFocus ? chapterTwoShot : undefined}
 						data-source-edge-id={edge.id}

@@ -184,6 +184,21 @@ main, .topbar { width: min(1480px, 100% - 96px); margin-inline: auto; }
 		chapter-two-pulse var(--pulse-duration) var(--pulse-start) ease-in-out both;
 }
 .chapter-two-edge-glow { animation: chapter-two-glow var(--pulse-duration) var(--pulse-start) ease-in-out both; }
+.lightweight-mobile-graphics .chapter-color-shuffle .shuffle-node { filter: none; stroke: var(--source-category-color); stroke-width: 2.4; }
+.chapter-two-direct-draw { stroke-dasharray: 1 1; }
+.guided-edge-halo.chapter-two-direct-draw {
+	animation: chapter-two-direct-draw var(--line-draw) var(--line-delay) ease-out both;
+}
+.chapter-two-edge-glow.chapter-two-direct-draw {
+	animation: chapter-two-direct-draw var(--line-draw) var(--line-delay) ease-out both,
+		chapter-two-glow var(--pulse-duration) var(--pulse-start) ease-in-out both;
+}
+.data-edge.chapter-two-pulse.chapter-one-decay.chapter-two-direct-draw {
+	animation: chapter-two-direct-draw var(--line-draw) var(--line-delay) ease-out both,
+		chapter-one-line-decay var(--line-decay) calc(var(--line-delay) + var(--line-draw)) ease-out both,
+		chapter-two-pulse var(--pulse-duration) var(--pulse-start) ease-in-out both;
+}
+@keyframes chapter-two-direct-draw { from { stroke-dashoffset: var(--draw-from); } to { stroke-dashoffset: 0; } }
 @keyframes chapter-two-pulse {
 	0%, 100% { stroke: var(--rest-color); }
 	13%, 39%, 64%, 85% { stroke: color-mix(in srgb, var(--pulse-color) 88%, #c6d1d5); }
