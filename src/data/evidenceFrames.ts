@@ -199,7 +199,6 @@ for (const frame of evidenceFrames.chapter3.slice(2)) {
 const ryan = evidenceFrames.chapter4.find(({ frameId }) => frameId === 'ryan-graham-1997')!;
 ryan.perspective = 'testimony';
 ryan.narrativeBridge = 'The 1990 instructions require one racial circle. Graham\'s self-description exposes the cost of choosing: the institution\'s reporting unit and the speaker\'s identity do not coincide. His perspective is testimony, not a universal account of multiracial people or an official policy conclusion.';
-evidenceFrames.chapter4.splice(0, 0, evidenceFrames.chapter4.splice(1, 1)[0]);
 export const mcdougallContext: EvidenceFrame = {
 	...ryan, frameId: 'mcdougall-civil-rights-1997', label: 'Harold McDougall / civil-rights data',
 	textHeading: 'What the count protects', textBody: undefined,

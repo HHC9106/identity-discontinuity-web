@@ -161,7 +161,32 @@
 		if (item.chapterTwoShot === 'race' || item.chapterTwoShot === 'community') return 'mexican-1930';
 		if (item.chapterTwoShot === 'sample' || item.chapterTwoShot === 'origin') return 'mexican-origin-comparison';
 		if (['hawaiian-petition-1897', 'hawaiian-womens-petition-1897', 'hawaiian-political-context', 'hawaiian-letter-1898'].includes(item.frameId)) return 'hawaiian-context';
+		if (chapter === 'chapter4' && ['ryan-graham-1997', '2000-multiple-races'].includes(item.frameId)) return 'year-2000';
 		return item.frameId;
+	}
+
+	function alignChapterRow(row: HTMLElement) {
+		const stage = row.closest<HTMLElement>('.narrative-stage');
+		const graph = stage?.querySelector<SVGSVGElement>('.network-svg');
+		if (!stage || !graph) return;
+		let scheduled = 0;
+		const update = () => {
+			scheduled = 0;
+			const first = graph.querySelector<SVGCircleElement>('[data-year-id="year-1790"] .year-node');
+			const last = graph.querySelector<SVGCircleElement>('[data-year-id="year-2020"] .year-node');
+			if (!first || !last) return;
+			const bounds = stage.getBoundingClientRect();
+			const start = first.getBoundingClientRect();
+			const end = last.getBoundingClientRect();
+			row.style.left = `${Math.max(12, start.left + start.width / 2 - bounds.left)}px`;
+			row.style.right = `${Math.max(12, bounds.right - end.left - end.width / 2)}px`;
+		};
+		const queue = () => { if (!scheduled) scheduled = requestAnimationFrame(update); };
+		const observer = new ResizeObserver(queue);
+		observer.observe(stage);
+		observer.observe(graph);
+		queue();
+		return { destroy() { observer.disconnect(); cancelAnimationFrame(scheduled); } };
 	}
 
 	function startEnding(event: MouseEvent) {
@@ -516,7 +541,7 @@
 				<button onclick={onMotionSettings}>Motion options</button>
 			</div>
 		</aside>
-		<div class="explore-chapter-row">{@render chapterNavigation()}</div>
+		<div class="explore-chapter-row" use:alignChapterRow>{@render chapterNavigation()}</div>
 		{#if showProcess}{@render processDisclosure()}{/if}
 		{/if}
 	{:else if phase === 'line-focus' && evidenceFromFullNetwork}
@@ -1202,20 +1227,19 @@
 	.chapter-menu-exploring > .network-provenance { margin: 0; max-width: 62ch; color: var(--muted); font: 11px/1.45 "SFMono-Regular", Consolas, monospace; text-align: right; }
 	.chapter-menu-exploring .chapter-menu-actions { margin: 0; justify-content: flex-end; }
 	.explore-chapter-row { position: absolute; z-index: 4; left: 4%; right: 4%; bottom: max(12px, env(safe-area-inset-bottom)); pointer-events: auto; }
-	.explore-chapter-row .chapter-selection { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
-	.explore-chapter-row .chapter-selection button { display: flex; align-items: center; gap: 7px; min-height: 36px; border: 0; padding: 4px 0; white-space: nowrap; overflow-wrap: normal; }
+	.explore-chapter-row .chapter-selection { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+	.explore-chapter-row .chapter-selection button { display: flex; flex: 0 0 auto; align-items: center; gap: 7px; min-height: 36px; border: 0; padding: 4px 0; white-space: nowrap; overflow-wrap: normal; }
 	@media (max-width: 900px) {
 		.chapter-menu-exploring { width: min(520px, 88%); }
 		.chapter-menu-exploring > .network-provenance { max-width: none; font-size: 9px; }
 		.chapter-menu-exploring .chapter-menu-actions button { min-height: 36px; padding: 4px 3px; font-size: 10px; }
 		.explore-chapter-row { overflow-x: auto; scrollbar-width: thin; }
-		.explore-chapter-row .chapter-selection { grid-template-columns: repeat(4, minmax(175px, 1fr)); }
-		.explore-chapter-row .chapter-selection button { min-height: 36px; padding: 4px 0; font-size: 10px; }
+		.explore-chapter-row .chapter-selection button { min-height: 36px; padding: 4px 0; font-size: 9px; }
 	}
 	@media (max-width: 500px) {
 		.chapter-menu-exploring { left: 4%; width: auto; }
 		.chapter-menu-exploring > .network-provenance { font-size: 9px; }
-		.explore-chapter-row .chapter-selection { grid-template-columns: repeat(4, minmax(160px, 1fr)); }
+		.explore-chapter-row .chapter-selection { min-width: 640px; }
 	}
 	.motion-reduced .nga-navigation .chevron-opening { animation: none; }
 

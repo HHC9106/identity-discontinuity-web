@@ -69,7 +69,9 @@ try {
 	const petition = evidenceFrames.chapter3.find(({ frameId }) => frameId === 'hawaiian-petition-1897');
 	assert(petition.showImage && petition.rightsStatus === 'public-domain-marked');
 	assert.equal(evidenceFrames.chapter3[0].frameId, 'hawaii-federal-census-1900');
-	assert.equal(evidenceFrames.chapter4[0].frameId, 'ryan-graham-1997');
+	assert.deepEqual(evidenceFrames.chapter4.map(({ frameId }) => frameId), [
+		'1990-race-instructions', 'ryan-graham-1997', '2000-multiple-races',
+	]);
 	const chapterOne = evidenceFrames.chapter1;
 	assert.deepEqual(chapterOne.map(({ frameId }) => frameId), [
 		'1930-enumerator-rules', '1930-color', '1930-birthplace', 'wong-kim-ark-return', 'wong-kim-ark-decision',
