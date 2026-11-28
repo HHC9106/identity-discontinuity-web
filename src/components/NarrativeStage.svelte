@@ -75,12 +75,15 @@
 	let orientationReturnFocus: HTMLElement | null = null;
 	let orientationQuery: MediaQueryList;
 	let orientationPromptWasOpen = false;
+	let openingMountReady = false;
 	const chapterChoices = ['chapter1', 'chapter2', 'chapter3', 'chapter4'] as const;
 	$: visibleChapterChoices = mobilePrototype ? ['chapter1'] as const : chapterChoices;
 	let islandShot: 'origins' | 'incoming' | 'network' = 'network';
 	let islandTimers: ReturnType<typeof setTimeout>[] = [];
 	let islandRun = '';
 	$: showOrientationPrompt = mobilePresentation === 'landscape-first' && isPortrait && !continuedInPortrait;
+	// Give the montage its full first play after the orientation prompt clears.
+	$: if (openingMountReady && !showOrientationPrompt && chapter === 'opening' && phase === 'overview' && !openingComplete) phase = 'enter';
 	$: if (showOrientationPrompt && !orientationPromptWasOpen) {
 		orientationPromptWasOpen = true;
 		void tick().then(() => orientationContinueButton?.focus({ preventScroll: true }));
@@ -106,7 +109,7 @@
 		updateCompact();
 		compactQuery.addEventListener('change', updateCompact);
 		orientationQuery.addEventListener?.('change', updateOrientation);
-		void tick().then(() => { phase = 'enter'; });
+		openingMountReady = true;
 		return () => {
 			orientationQuery.removeEventListener?.('change', updateOrientation);
 			compactQuery.removeEventListener('change', updateCompact);

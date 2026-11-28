@@ -79,34 +79,56 @@
 	onDestroy(() => handoffResize?.disconnect());
 	$: openingCameraActive && svg ? runOpeningCamera(svg) : stopOpeningCamera();
 
+	let openingRequest = 0;
+	let openingTimer: ReturnType<typeof setTimeout>;
+	let openingResize: ResizeObserver | undefined;
+
 	function stopOpeningCamera() {
 		cancelAnimationFrame(openingRequest);
+		clearTimeout(openingTimer);
+		openingResize?.disconnect();
+		openingResize = undefined;
 		openingViewport = undefined;
 	}
 
 	function runOpeningCamera(element: SVGSVGElement) {
 		const started = performance.now();
-		let holding = false;
-		function update(now: number) {
-			const { width, height } = element.getBoundingClientRect();
-			const ratio = width / height || 16 / 9;
-			const closeHeight = openingCamera.closeWidth / ratio;
-			const start = [openingCamera.centerX - openingCamera.closeWidth / 2, openingCamera.centerY - closeHeight / 2, openingCamera.closeWidth, closeHeight];
-			const end = openingWideViewport(width, height);
-			const elapsed = now - started;
+		let start: CameraBox;
+		let end: CameraBox;
+
+		function renderAt(elapsed: number) {
 			const progress = Math.min(1, Math.max(0, (elapsed - openingCamera.pullbackStartMs) / (openingCamera.pullbackEndMs - openingCamera.pullbackStartMs)));
 			const eased = progress * progress * (3 - 2 * progress);
 			openingViewport = start.map((value, index) => value + (end[index] - value) * eased) as CameraBox;
-			if (progress === 1 && !holding) {
-				holding = true;
-				onOpeningHold();
-			}
-			if (elapsed < openingCamera.finishMs) openingRequest = requestAnimationFrame(update);
-			else onOpeningSettled();
 		}
-		update(started);
+
+		function fit() {
+			const { width, height } = element.getBoundingClientRect();
+			const closeHeight = openingCamera.closeWidth / (width / height || 16 / 9);
+			start = [openingCamera.centerX - openingCamera.closeWidth / 2, openingCamera.centerY - closeHeight / 2, openingCamera.closeWidth, closeHeight];
+			end = openingWideViewport(width, height);
+			renderAt(performance.now() - started);
+		}
+
+		function pullback(now: number) {
+			const elapsed = now - started;
+			renderAt(elapsed);
+			if (elapsed < openingCamera.pullbackEndMs) {
+				openingRequest = requestAnimationFrame(pullback);
+				return;
+			}
+			onOpeningHold();
+			openingTimer = setTimeout(onOpeningSettled, openingCamera.finishMs - openingCamera.pullbackEndMs);
+		}
+
+		fit();
+		openingResize = new ResizeObserver(fit);
+		openingResize.observe(element);
+		openingTimer = setTimeout(() => {
+			openingRequest = requestAnimationFrame(pullback);
+		}, openingCamera.pullbackStartMs);
 	}
-	let openingRequest = 0;
+
 	export let evidenceAssociation: EvidenceAssociation | undefined = undefined;
 	export let evidenceLocated = false;
 	export let evidenceExamining = false;
@@ -491,10 +513,10 @@
 				{@const pulseColor = categoryById[phase3CategoryIds[(phase3CategoryIds.indexOf(edge.categoryId) + 1 + timingSeed % Math.max(1, phase3CategoryIds.length - 1)) % phase3CategoryIds.length]]?.color ?? color}
 				{@const pulseTiming = chapterTwoGrowing ? `--pulse-start:${pulseStart}ms;--pulse-duration:${pulseEnd - pulseStart}ms;--glow-peak:${0.34 + timingSeed / 620};--pulse-color:${pulseColor};--rest-color:${color}` : undefined}
 				{@const clipWidth = Math.hypot(end.x - start.x, end.y - start.y) + (openingActive ? 56 : 16)}
-				{@const growing = !reducedMotion && (openingActive || chapterTwoGrowing || chapter3Growing)}
+				{@const growing = !reducedMotion && (openingActive && !openingCameraActive || chapterTwoGrowing || chapter3Growing)}
 				{#if growing}
 					<clipPath id={`chapter-growth-${edge.id}`} transform={`translate(${chapterOneGrowing || chapterTwoGrowing && !chapterTwoCategoryOrigin ? end.x : start.x} ${chapterOneGrowing || chapterTwoGrowing && !chapterTwoCategoryOrigin ? end.y : start.y}) rotate(${Math.atan2(end.y - start.y, end.x - start.x) * 180 / Math.PI + (chapterOneGrowing || chapterTwoGrowing && !chapterTwoCategoryOrigin ? 180 : 0)})`}>
-						<rect class={openingActive ? 'opening-edge-growth' : 'chapter-edge-growth'} data-opening-edge-id={openingActive ? edge.id : undefined} data-growth-origin={chapterOneGrowing ? 'year' : chapter3Growing ? 'category' : chapterTwoGrowing ? chapterTwoCategoryOrigin ? 'category' : 'year' : undefined} style={openingCameraActive ? openingLineTiming(edgeIndex, edges.length) : openingActive ? `--opening-edge-delay:${edgeIndex * motion.openingEdgeStaggerMs}ms;--opening-edge-duration:${motion.openingEdgeDurationMs}ms` : chapter3Growing ? `--line-delay:${chapter3LineDelay}ms;--line-draw:${narrativeMotion.territorialCategoryLineReveal}ms;--chapter-clip-width:${clipWidth}px` : `${lineTiming};--chapter-clip-width:${clipWidth}px`} x={openingActive ? -28 : -8} y={openingActive ? -28 : -8} width={clipWidth} height={openingActive ? 56 : 16} />
+						<rect class={openingActive ? 'opening-edge-growth' : 'chapter-edge-growth'} data-opening-edge-id={openingActive ? edge.id : undefined} data-growth-origin={chapterOneGrowing ? 'year' : chapter3Growing ? 'category' : chapterTwoGrowing ? chapterTwoCategoryOrigin ? 'category' : 'year' : undefined} style={openingActive ? `--opening-edge-delay:${edgeIndex * motion.openingEdgeStaggerMs}ms;--opening-edge-duration:${motion.openingEdgeDurationMs}ms` : chapter3Growing ? `--line-delay:${chapter3LineDelay}ms;--line-draw:${narrativeMotion.territorialCategoryLineReveal}ms;--chapter-clip-width:${clipWidth}px` : `${lineTiming};--chapter-clip-width:${clipWidth}px`} x={openingActive ? -28 : -8} y={openingActive ? -28 : -8} width={clipWidth} height={openingActive ? 56 : 16} />
 					</clipPath>
 				{/if}
 				{#if diffuseHaloEligible && (diffuse || chapterOneHaloReceding) && !(chapter === 'chapter1' && exhibitSupplement)}
@@ -519,7 +541,8 @@
 						class="data-edge"
 						class:chapter-one-decay={chapterTwoGrowing}
 						class:chapter-one-drawing={chapterOneGrowing}
-						pathLength={chapterOneGrowing ? 1 : undefined}
+						class:opening-edge-stroke={openingCameraActive}
+						pathLength={chapterOneGrowing || openingCameraActive ? 1 : undefined}
 						class:chapter-two-spotlight={Boolean(chapterTwoShot)}
 						class:chapter-two-pulse={chapterTwoGrowing}
 						class:chapter-two-disappearing={chapterTwoDisappearing && !reducedMotion}
@@ -534,7 +557,7 @@
 						class:crisp-edge={crisp}
 						class:category-focus-edge={categoryFocusEdge}
 						class:exhibition-edge={exhibitSupplement}
-						style={chapterTwoDisappearing ? `--absence-camera:${chapterTwoAbsenceCameraDelay}ms;--absence-decay:${chapterTwoMotion.absenceDecayMs}ms` :
+						style={openingCameraActive ? openingLineTiming(edgeIndex, edges.length) : chapterTwoDisappearing ? `--absence-camera:${chapterTwoAbsenceCameraDelay}ms;--absence-decay:${chapterTwoMotion.absenceDecayMs}ms` :
 							lineTiming ? `${lineTiming};--line-peak:${chapterOneGrowing && diffuse ? .79 : 1};--line-rest:${chapterTwoGrowing || diffuse ? baseOpacity : baseOpacity * (0.64 + timingSeed / 550)}${pulseTiming ? `;${pulseTiming}` : ''}` : undefined}
 						x1={start.x}
 						y1={start.y}

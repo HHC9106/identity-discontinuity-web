@@ -20,9 +20,6 @@
 			<stop offset=".55" stop-color="#111315" stop-opacity=".56" />
 			<stop offset="1" stop-color="#111315" stop-opacity="0" />
 		</radialGradient>
-		<filter id="opening-paper-feather" x="-15%" y="-15%" width="130%" height="130%">
-			<feGaussianBlur stdDeviation="5" />
-		</filter>
 	</defs>
 	<ellipse class="portrait-contrast" cx="698" cy="512" rx="124" ry="115"
 		fill="url(#opening-local-contrast)" aria-hidden="true" />
@@ -38,7 +35,7 @@
 			<!-- The inset backing absorbs rear traces with the same fade as its scan. -->
 			<rect class="archive-occlusion" data-occlusion={id}
 				x={x + 9} y={y + 9} width={width - 18} height={height - 18}
-				fill="#111315" fill-opacity=".86" filter="url(#opening-paper-feather)" aria-hidden="true" />
+				rx="5" fill="#111315" fill-opacity=".86" aria-hidden="true" />
 		{/if}
 		<image class="archive-detail" data-detail={id}
 			{href} onerror={onAssetError}
