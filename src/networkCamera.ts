@@ -53,6 +53,10 @@ export function landscapeReadingCamera(
 		...Array.from(categoryIds, id => layout.categoryPoints[id]),
 		...Array.from(yearIds, id => layout.yearPoints[id]),
 	];
+	if (frame.frameId === 'hawaii-federal-census-1900') {
+		const hawaiianRoute = sourceIslandCategoryLinks.find(link => link.islandLabel === 'Hawaii' && link.categoryId === 'hawaiian');
+		if (hawaiianRoute) points.push(hawaiianRoute.anchor, layout.categoryPoints.hawaiian);
+	}
 	if (frame.cameraComposition === 'island-boundary') {
 		points.push(...sourceIslandCategoryLinks.filter(link => categoryIds.has(link.categoryId)).map(link => link.anchor));
 	}
@@ -75,6 +79,17 @@ export function landscapeReadingCamera(
 export function evidenceCameraBox(layout: ReturnType<typeof createNetworkLayout>, frame?: EvidenceFrame, edgeId?: string): CameraBox {
 	const { width, height } = layout.stage;
 	if (!frame) return [0, 0, width, height];
+	if (frame.frameId === 'hawaii-federal-census-1900') {
+		const year = layout.yearPoints['year-1900'];
+		const route = sourceIslandCategoryLinks.find(link => link.islandLabel === 'Hawaii' && link.categoryId === 'hawaiian');
+		if (route) {
+			const category = layout.categoryPoints.hawaiian;
+			const cameraWidth = width * .91;
+			const cameraHeight = height * .91;
+			const focusX = (Math.min(year.x, route.anchor.x, category.x) + Math.max(year.x, route.anchor.x, category.x)) / 2;
+			return [focusX - cameraWidth * .34, (route.anchor.y + year.y - cameraHeight) / 2, cameraWidth, cameraHeight];
+		}
+	}
 	if (frame.frameId === '1930-enumerator-rules') {
 		const category = layout.categoryPoints['mixed-black'];
 		const year = layout.yearPoints['year-1920'];

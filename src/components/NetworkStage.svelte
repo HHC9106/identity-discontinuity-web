@@ -447,7 +447,7 @@
 	{/if}
 
 	{#snippet edgeLayer(foreground: boolean)}
-	<g class="edge-layer" data-opening-plane={openingCameraActive ? (foreground ? 'front' : 'back') : undefined}>
+	<g class="edge-layer" class:territorial-reading-lines={chapter === 'chapter3' && evidenceExamining} data-opening-plane={openingCameraActive ? (foreground ? 'front' : 'back') : undefined}>
 		{#each activeEdges as edge, edgeIndex (edge.id)}
 			{#if foreground === (openingCameraActive && openingForegroundEdges.has(edge.id))}
 				{@const category = categoryById[edge.categoryId]}
@@ -582,7 +582,7 @@
 		{/if}
 
 	{#if chapter === 'chapter3' || ending}
-		<g class="territorial-layer" class:ending-trace={ending} aria-label="2024 source-derived Island-to-Category visual relationships; Census verification not asserted">
+		<g class="territorial-layer" class:territorial-reading-lines={chapter === 'chapter3' && evidenceExamining} class:ending-trace={ending} aria-label="2024 source-derived Island-to-Category visual relationships; Census verification not asserted">
 			{#each sourceIslandCategoryLinks as link, index (link.id)}
 				{@const category = categoryById[link.categoryId]}
 				{@const point = networkLayout.categoryPoints[link.categoryId]}
@@ -590,7 +590,16 @@
 				{@const control1Y = link.anchor.y + (point.y - link.anchor.y) * 0.3 - 60}
 				{@const control2X = link.anchor.x + (point.x - link.anchor.x) * 0.7}
 				{@const control2Y = link.anchor.y + (point.y - link.anchor.y) * 0.7 - 60}
-				<path class="territorial-arc" class:territorial-entering={chapterThreeRelayStarted && chapter === 'chapter3' && !reducedMotion} pathLength="1" data-island-label={link.islandLabel} data-linked-category-id={link.categoryId} data-category-year-edge-ids={link.categoryYearEdgeIds.join(' ')} data-source-record-count={link.rawDrawRecordIds.length} style={`--arc-delay:${territorialArcTimings[index].start}ms;--territorial-draw:${territorialArcTimings[index].duration}ms;--island-link-color:${category.color}`} d={`M${link.anchor.x} ${link.anchor.y} C${control1X} ${control1Y}, ${control2X} ${control2Y}, ${point.x} ${point.y}`} aria-label={`${link.islandLabel} to ${category.label}; 2024 source visual mapping, Census relationship not independently verified`} />
+				{@const geometry = `M${link.anchor.x} ${link.anchor.y} C${control1X} ${control1Y}, ${control2X} ${control2Y}, ${point.x} ${point.y}`}
+				{@const redraw = territorialCue.find(cue => cue.island === link.islandLabel && cue.category === link.categoryId)}
+				<path class="territorial-arc" class:territorial-entering={chapterThreeRelayStarted && chapter === 'chapter3' && !reducedMotion} pathLength="1" data-island-label={link.islandLabel} data-linked-category-id={link.categoryId} data-category-year-edge-ids={link.categoryYearEdgeIds.join(' ')} data-source-record-count={link.rawDrawRecordIds.length} style={`--arc-delay:${territorialArcTimings[index].start}ms;--territorial-draw:${territorialArcTimings[index].duration}ms;--island-link-color:${category.color}`} d={geometry} aria-label={`${link.islandLabel} to ${category.label}; 2024 source visual mapping, Census relationship not independently verified`} />
+				{#if redraw}
+					{#key territorialCueFrame}
+						<path class="territorial-evidence-redraw" d={geometry} pathLength="1"
+							data-territorial-cue={territorialCueFrame} data-cue-island={link.islandLabel} data-cue-category={link.categoryId}
+							style:--cue-color={category.color} style:--cue-delay={redraw.delay + 'ms'} style:--cue-duration={redraw.duration + 'ms'} aria-hidden="true" />
+					{/key}
+				{/if}
 			{/each}
 			{#each sourceIslandAnchors as anchor (anchor.id)}
 				<circle class="territorial-anchor" data-island-anchor-label={anchor.label} cx={anchor.x} cy={anchor.y} r="6" fill={anchor.color} />
@@ -666,22 +675,6 @@
 			</g>
 		{/each}
 	</g>
-	{#if territorialCue.length}
-		{#key territorialCueFrame}
-			<g class="territorial-evidence-cues" data-territorial-cue={territorialCueFrame} aria-hidden="true" pointer-events="none">
-				{#each territorialCue as cue, index}
-					{@const point = cue.anchor ? sourceIslandAnchors.find(({ label }) => label === cue.anchor)
-						: cue.category ? networkLayout.categoryPoints[cue.category]
-						: cue.year ? networkLayout.yearPoints[cue.year] : undefined}
-					{#if point}
-						<circle class="territorial-evidence-cue" data-cue-target={cue.anchor ?? cue.category ?? cue.year}
-							cx={point.x} cy={point.y} r={cue.anchor ? 10 : 8} style:--cue-delay={(index * 110) + 'ms'} />
-					{/if}
-				{/each}
-			</g>
-		{/key}
-	{/if}
-
 	{#if evidenceAssociation?.associationType === 'directEvidence' && evidenceLocated && !cameraFrame?.chapterTwoShot && chapter !== 'chapter3'}
 		<g class="evidence-reference-layer" aria-label="Document references; not verified graph edges">
 			{#each [...evidenceAssociation.relatedYearIds, ...evidenceAssociation.relatedCategoryIds] as referenceId (referenceId)}
