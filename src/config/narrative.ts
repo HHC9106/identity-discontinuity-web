@@ -32,7 +32,7 @@ export const narrativeMotion = {
 	evidenceDuration: 2600,
 	territorialDraw: 1600,
 	territorialArcStartDelay: 1700,
-	territorialArcStagger: 470,
+	territorialArcStagger: 920,
 	territorialCategoryLineReveal: 700,
 	speculativeDraw: 1800,
 };
@@ -41,21 +41,25 @@ export const chapterTwoMotion = {
 	yearStepMs: 130,
 	lineLeadMs: 380,
 	lineGrowthEndMs: 4250,
-	flickerSettleMs: 6950,
-	stillnessMs: 450,
+	flickerSettleMs: 6550,
 	cameraMs: 1350,
+	categoryApproachMs: 850,
+	categoryHoldMs: 500,
 	raceSettleMs: 420,
 	communityContextMs: 750,
 	absenceDecayMs: 1050,
 	absenceHoldMs: 1900,
 };
 
-export const chapterTiming: Record<Exclude<Chapter, 'opening'>, { enter: number; evidenceDelay: number }> = {
-	chapter1: { enter: 8800, evidenceDelay: 6100 },
-	chapter2: { enter: 7400, evidenceDelay: chapterTwoMotion.flickerSettleMs + chapterTwoMotion.stillnessMs },
-	chapter3: { enter: 7800, evidenceDelay: 5000 },
-	chapter4: { enter: 4700, evidenceDelay: 1900 },
-};
+export const chapterQuestionHoldMs = 2750;
+export const chapterFourWideHoldMs = 1450; // Includes the 240 ms emphasis transfer.
+
+export const chapterTiming = {
+	chapter1: { enter: 8800, movementSettled: 5350 },
+	chapter2: { enter: 7400, movementSettled: chapterTwoMotion.flickerSettleMs },
+	chapter3: { enter: 7800 },
+	chapter4: { enter: 4000, movementSettled: 1250 },
+} satisfies Record<Exclude<Chapter, 'opening'>, { enter: number; movementSettled?: number }>;
 
 export interface NarrativeSource {
 	label: string;
@@ -78,7 +82,7 @@ export const chapterCopy: Record<Exclude<Chapter, 'opening'>, ChapterEditorial> 
 	chapter1: {
 		number: '01',
 		title: 'Nationality vs Color',
-		line: 'Why did different ideas of identity share one racial question?',
+		line: 'Why are Asian categories based on places of origin, while Black categories are based on ancestry?',
 		evidence: 'In 1930, enumerators were told to stop using “Mulatto.” A person of mixed Black and White lineage was to be recorded as Black, while “Mexican” appeared as a race for the first and only time.',
 		question: 'The art places diffuse color relationships beside crisp national-origin lines. This is a situated comparison, not one rule applied uniformly across every era.',
 		archiveLabel: 'TEXT TRANSCRIPTION · 1930 CENSUS',
@@ -89,7 +93,7 @@ export const chapterCopy: Record<Exclude<Chapter, 'opening'>, ChapterEditorial> 
 	chapter2: {
 		number: '02',
 		title: 'Origin vs Descent',
-		line: 'When does origin become race, ethnicity, or something else?',
+		line: 'Why do invisible borders determine identity? Is it possible to disentangle culture and heritage from ethnicity and race?',
 		evidence: 'In 1970, a separate Spanish-origin/descent question went to a five-percent sample. In 1980, the question was asked of all respondents. These administrative changes do not describe how people themselves understood identity.',
 		question: 'The color shuffle follows the 2024 animation; category–year endpoints remain fixed. Race and Hispanic origin are not treated here as a single question.',
 		archiveLabel: 'QUESTION WORDING · 1970 / 1980',
@@ -103,9 +107,9 @@ export const chapterCopy: Record<Exclude<Chapter, 'opening'>, ChapterEditorial> 
 	chapter3: {
 		number: '03',
 		title: 'Beyond the Border',
-		line: 'Why are people outside the States included in the Census?',
+		line: 'Why does the U.S. Census count people beyond its states?',
 		evidence: 'The Census Bureau first conducted decennial censuses of American Samoa and Guam in 1920, and of CNMI in 1970. For the U.S. Virgin Islands, a 1917 census preceded a territory-government census in 1930 and Census Bureau enumeration in 1940.',
-		question: 'Liliuokalani’s portrait introduces Hawaiian sovereignty as a distinct political context, not a Census classification. Hawaii is not one of the four Island Areas enumerated above. The curves preserve the 2024 script’s visual links, not verified classifications or migration routes.',
+		question: 'Liliʻuokalani’s portrait introduces Hawaiian sovereignty as a distinct political context, not a Census classification. Hawaii is not one of the four Island Areas enumerated above. The curves preserve the 2024 script’s visual links, not verified classifications or migration routes.',
 		archiveLabel: 'CENSUS TIMELINES · ISLAND AREAS',
 		archiveFragment: ['1920 · AMERICAN SAMOA / GUAM', '1970 · CNMI', '1917 / 1930 / 1940 · U.S. VIRGIN ISLANDS'],
 		archiveAssetId: 'liliuokalani',
@@ -114,7 +118,7 @@ export const chapterCopy: Record<Exclude<Chapter, 'opening'>, ChapterEditorial> 
 	chapter4: {
 		number: '04',
 		title: 'Undefined',
-		line: 'What happens when identity exceeds the available categories?',
+		line: 'What is identity when it is defined by a box built of absence?',
 		evidence: 'In 2000, Hispanic/Spanish/Latino origin and race remained separate questionnaire items. For the first time, respondents could select more than one race.',
 		question: 'The form changed; no questionnaire can exhaust lived identity. Historical “Other” and mixed labels remain distinct from the imagined branching beyond 2020. The future branches are speculative.',
 		archiveLabel: 'QUESTIONNAIRE STRUCTURE · 2000',
@@ -124,23 +128,27 @@ export const chapterCopy: Record<Exclude<Chapter, 'opening'>, ChapterEditorial> 
 	},
 };
 
+export const endingMotion = { branchStaggerMs: 64, branchDrawMs: 1900, fadeStartMs: 8150, fadeMs: 1400 };
+export const closingLine = 'The census can count us. Who gets to name us?';
+
 export const processCopy = {
 	title: 'From projection to network',
 	paragraphs: [
 		'This 2026 web adaptation reuses the 2024 artwork’s Category–Year draw logic as a spatial, explorable composition. Source code inspection recovered 475 draw records and 161 unique script relationships; it did not verify those relationships against every Census schedule.',
 		'The prior exhibition’s 48 White/Black lines remain a separate layer. Chapter 3 retains the 2024 script’s five island anchors and seven Island→Category links; repeated route-year curves are consolidated visually while raw route records remain available. Neither those links nor the straight Category–Year edges are independently verified Census claims. Future branches remain speculative.',
 		'Chapter evidence pairs Census forms and instructions with a neighborhood photograph, immigration records, political documents and congressional testimony. Image credits and reproduction information accompany the evidence. The two petition reproductions come from the National Archives via DocsTeach.',
-		'Implementation was AI-assisted under the Creative Director’s artistic direction.',
 	],
 };
 
 export const chapterOneEmphasis = {
 	archiveEdgeId: 'edge-chinese-year-1930',
-	archiveCameraMs: 1500,
-	archiveSettleMs: 1200,
+	archiveCameraMs: 2500,
+	archiveCategoryApproachMs: 760,
+	archiveCategoryHoldMs: 900,
+	archiveSettleMs: 1050,
 	archiveContextOpacity: 0.13,
-	archiveRedCoreOpacity: 0.36,
-	archiveRedHaloOpacity: 0.46,
+	archiveRedCoreOpacity: 0.64,
+	archiveRedHaloOpacity: 0.84,
 	redCoreWidth: 1.08,
 	yearStepMs: 165,
 	lineLeadMs: 450,

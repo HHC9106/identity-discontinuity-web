@@ -27,11 +27,11 @@ export const mexican1930Context = {
 
 export const evidenceFrames: Record<string, EvidenceFrame[]> = {
 	chapter1: [
-		{ ...evidenceAssociations.chapter1, frameId: '1930-color', showImage: true, cameraComposition: 'year' },
 		{
 			...evidenceAssociations.chapter1,
 			frameId: '1930-enumerator-rules', showImage: false, cameraComposition: 'year',
 			label: '1920–1930 / how the racial code changed',
+			relatedCategoryIds: ['mixed-black'], relatedYearIds: ['year-1920', 'year-1930'], associationType: 'contextual',
 			textHeading: 'From two codes to one',
 			documentImages: [
 				{
@@ -54,6 +54,7 @@ export const evidenceFrames: Record<string, EvidenceFrame[]> = {
 			textCredit: 'U.S. Census Bureau, 1920 instructions §121 and 1930 instructions §§150–151.',
 			verifiedClaim: 'In 1920, enumerators distinguished “B” (Black) from “Mu” (the historical term “Mulatto”) under rules about ancestry. In 1930, they were told to combine the two under “Neg” and to use that code for people of mixed Black and White ancestry. The same 1930 race column assigned separate codes such as “Ch” and “Jp.”',
 		},
+		{ ...evidenceAssociations.chapter1, frameId: '1930-color', showImage: true, cameraComposition: 'year' },
 		{
 			...evidenceAssociations.chapter1,
 			frameId: '1930-birthplace', showImage: true, cameraComposition: 'year',
@@ -152,7 +153,7 @@ export const evidenceFrames: Record<string, EvidenceFrame[]> = {
 		},
 		{ ...evidenceAssociations.chapter3, frameId: 'hawaiian-petition-1897', showImage: false, cameraComposition: 'island-boundary', rightsStatus: 'text-only-image-uncleared', sourceUrl: 'https://libweb.hawaii.edu/digicoll/annexation/petition.php', label: 'Hui Aloha Aina / petition against annexation', textHeading: '1897 / political resistance', textCredit: 'Hui Aloha Aina petition collection, University of Hawaii at Manoa Library; digital copy courtesy Bishop Museum Archives. NARA identifies 21,269 signatures.', textStatus: 'Scanned petition withheld: reproduction and cultural-rights clearance remain unresolved. The external collection is available for examination.', verifiedClaim: 'The Hui Aloha Aina petition against annexation records Native Hawaiian political opposition in 1897. UHM identifies the petition collection and credits the Bishop Museum Archives copy; NARA describes 21,269 Native Hawaiian signatures. This is political context at the Hawaiian source-art location, not a direct Census edge or a claim that the petition caused a category-year mapping.' },
 		{ ...evidenceAssociations.chapter3, frameId: 'hawaiian-political-context', showImage: true, cameraComposition: 'island-boundary' },
-		{ ...evidenceAssociations.chapter3, frameId: 'hawaiian-letter-1898', showImage: false, cameraComposition: 'island-boundary', rightsStatus: 'text-only-image-uncleared', sourceUrl: 'https://www.archives.gov/education/lessons/hawaii-petition', label: 'Liliuokalani / protest to the House', textHeading: 'December 19, 1898', textCredit: 'NARA, Letter from Liliuokalani to the U.S. House of Representatives protesting U.S. assertion of ownership of Hawaii.', textStatus: 'Attributed institutional description; historical letter scan not embedded pending item-level reproduction review.', verifiedClaim: 'NARA identifies a December 19, 1898 letter from Liliuokalani to the House of Representatives protesting U.S. assertion of ownership of Hawaii. Read beside the petition, this documents distinct forms of political opposition; it does not establish an individual Census response or any graph edge.' },
+		{ ...evidenceAssociations.chapter3, frameId: 'hawaiian-letter-1898', showImage: false, cameraComposition: 'island-boundary', rightsStatus: 'text-only-image-uncleared', sourceUrl: 'https://www.archives.gov/education/lessons/hawaii-petition', label: 'Liliʻuokalani / protest to the House', textHeading: 'December 19, 1898', textCredit: 'NARA, Letter from Liliuokalani to the U.S. House of Representatives protesting U.S. assertion of ownership of Hawaii.', textStatus: 'Attributed institutional description; historical letter scan not embedded pending item-level reproduction review.', verifiedClaim: 'NARA identifies a December 19, 1898 letter from Liliuokalani to the House of Representatives protesting U.S. assertion of ownership of Hawaii. Read beside the petition, this documents distinct forms of political opposition; it does not establish an individual Census response or any graph edge.' },
 		{ ...evidenceAssociations.chapter3, frameId: 'island-census-scope', showImage: false, cameraComposition: 'island-boundary', relatedCategoryIds: ['samoan', 'guamanian-or-chamorro', 'hawaiian'], rightsStatus: 'federal-work-assessment', sourceUrl: 'https://www.census.gov/programs-surveys/decennial-census/decade/2020/planning-management/count/island-areas.html', label: 'Island Areas / distinct enumeration histories', textHeading: 'One frame / different histories', textCredit: 'U.S. Census Bureau, Counting the Island Areas; attributed summary.', verifiedClaim: 'The Census Bureau reports its first decennial censuses of American Samoa and Guam in 1920 and CNMI in 1970. For the U.S. Virgin Islands it describes a 1917 census, a territory-government census in 1930, and Bureau enumeration in 1940. Hawaii is not one of these four Island Areas. The highlighted source-art categories provide geographic context, not verification of their Category-Year edges.' },
 	],
 	chapter4: [
@@ -198,15 +199,14 @@ for (const frame of evidenceFrames.chapter3.slice(2)) {
 const ryan = evidenceFrames.chapter4.find(({ frameId }) => frameId === 'ryan-graham-1997')!;
 ryan.perspective = 'testimony';
 ryan.narrativeBridge = 'The 1990 instructions require one racial circle. Graham\'s self-description exposes the cost of choosing: the institution\'s reporting unit and the speaker\'s identity do not coincide. His perspective is testimony, not a universal account of multiracial people or an official policy conclusion.';
-evidenceFrames.chapter4.splice(0, 0, evidenceFrames.chapter4.splice(1, 1)[0]);
-evidenceFrames.chapter4.splice(2, 0, {
+export const mcdougallContext: EvidenceFrame = {
 	...ryan, frameId: 'mcdougall-civil-rights-1997', label: 'Harold McDougall / civil-rights data',
 	textHeading: 'What the count protects', textBody: undefined,
 	textCredit: 'Harold McDougall, NAACP Washington Bureau, oral testimony, May 22, 1997; House hearing Serial 105-57, GPO 1998. Attributed paraphrase, not a facsimile.',
 	textStatus: 'Documentary typesetting of an attributed summary; not an image reproduction or a blanket public-domain claim for privately authored testimony.',
 	verifiedClaim: 'In the same hearing, McDougall distinguishes self-definition from the Census\'s use as a record for responding to discrimination. He argues that racial data help civil-rights organizations protect people and urges caution about changes that might affect those data. This is the witness\'s argument, not an independently established prediction.',
 	narrativeBridge: 'Read alongside Graham, this testimony keeps two concerns in dialogue: recognition of a named person and preservation of evidence needed to contest discrimination. The 2000 form follows as a documented change, not proof that the debate was resolved.',
-});
+};
 
 const petition = evidenceFrames.chapter3.find(({ frameId }) => frameId === 'hawaiian-petition-1897')!;
 petition.archivalItemId = 'petitionNara';

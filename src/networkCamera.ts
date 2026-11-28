@@ -26,21 +26,82 @@ export function chapterOneLineCamera(layout: ReturnType<typeof createNetworkLayo
 	return [focusX - width / 2, focusY - height / 2, width, height];
 }
 
-export function chapterTwoLineCamera(layout: ReturnType<typeof createNetworkLayout>, position: number): CameraBox | undefined {
-	const edge = displayEdges.find(({ id }) => id === 'edge-mexican-year-1930');
+export function chapterTwoFocusEdge(shot: EvidenceFrame['chapterTwoShot']) {
+	if (shot === 'race' || shot === 'community') return 'edge-mexican-year-1930';
+	if (shot === 'sample') return 'edge-mexican-year-1970';
+	if (shot === 'origin') return 'edge-mexican-mexican-american-chicano-year-1980';
+}
+
+export function chapterTwoLineCamera(layout: ReturnType<typeof createNetworkLayout>, edgeId: string, target: CameraBox): CameraBox | undefined {
+	const edge = displayEdges.find(({ id }) => id === edgeId);
 	if (!edge) return undefined;
 	const category = layout.categoryPoints[edge.categoryId];
-	const year = layout.yearPoints[edge.yearId];
-	const width = layout.stage.width * 0.75;
-	const height = layout.stage.height * 0.75;
-	const focusX = category.x + (year.x - category.x) * position;
-	const focusY = category.y + (year.y - category.y) * position;
-	return [focusX - width * 0.3, focusY - height * 0.5, width, height];
+	return [category.x - target[2] * 0.34, category.y - target[3] * 0.32, target[2], target[3]];
+}
+
+// Frame the referenced endpoints in the left half of the landscape reading layout.
+export function landscapeReadingCamera(
+	layout: ReturnType<typeof createNetworkLayout>, frame: EvidenceFrame, desktop: CameraBox,
+	viewportWidth: number, viewportHeight: number, edgeId?: string,
+): CameraBox {
+	const edge = displayEdges.find(({ id }) => id === (edgeId ?? chapterTwoFocusEdge(frame.chapterTwoShot)));
+	const categoryIds = new Set([...frame.relatedCategoryIds, ...(edge ? [edge.categoryId] : [])]);
+	const yearIds = new Set([...(frame.cameraYearIds ?? frame.relatedYearIds), ...(edge ? [edge.yearId] : [])]);
+	if (frame.chapterTwoShot === 'absence') yearIds.add('year-1930');
+	if (frame.chapterTwoShot === 'sample' || frame.chapterTwoShot === 'origin') {
+		categoryIds.add('mexican');
+		categoryIds.add('mexican-mexican-american-chicano');
+		yearIds.add('year-1970');
+		yearIds.add('year-1980');
+	}
+	const points = [
+		...Array.from(categoryIds, id => layout.categoryPoints[id]),
+		...Array.from(yearIds, id => layout.yearPoints[id]),
+	];
+	if (frame.frameId === 'hawaii-federal-census-1900') {
+		const hawaiianRoute = sourceIslandCategoryLinks.find(link => link.islandLabel === 'Hawaii' && link.categoryId === 'hawaiian');
+		if (hawaiianRoute) points.push(hawaiianRoute.anchor, layout.categoryPoints.hawaiian);
+	}
+	if (frame.cameraComposition === 'island-boundary') {
+		points.push(...sourceIslandCategoryLinks.filter(link => categoryIds.has(link.categoryId)).map(link => link.anchor));
+	}
+	if (!points.length) return desktop;
+
+	const left = Math.min(...points.map(({ x }) => x));
+	const right = Math.max(...points.map(({ x }) => x));
+	const top = Math.min(...points.map(({ y }) => y));
+	const bottom = Math.max(...points.map(({ y }) => y));
+	const graphWidth = viewportWidth / 2 - 48;
+	const graphHeight = viewportHeight - 122;
+	const scale = Math.min(graphWidth / Math.max(right - left + 280, 620), graphHeight / Math.max(bottom - top + 185, 530));
+	if (!(scale > 0)) return desktop;
+	const width = viewportWidth / scale;
+	const height = viewportHeight / scale;
+	const visibleCenterY = (76 + viewportHeight - 46) / 2;
+	return [(left + right) / 2 - width / 4, (top + bottom) / 2 - visibleCenterY / scale, width, height];
 }
 
 export function evidenceCameraBox(layout: ReturnType<typeof createNetworkLayout>, frame?: EvidenceFrame, edgeId?: string): CameraBox {
 	const { width, height } = layout.stage;
 	if (!frame) return [0, 0, width, height];
+	if (frame.frameId === 'hawaii-federal-census-1900') {
+		const year = layout.yearPoints['year-1900'];
+		const route = sourceIslandCategoryLinks.find(link => link.islandLabel === 'Hawaii' && link.categoryId === 'hawaiian');
+		if (route) {
+			const category = layout.categoryPoints.hawaiian;
+			const cameraWidth = width * .91;
+			const cameraHeight = height * .91;
+			const focusX = (Math.min(year.x, route.anchor.x, category.x) + Math.max(year.x, route.anchor.x, category.x)) / 2;
+			return [focusX - cameraWidth * .34, (route.anchor.y + year.y - cameraHeight) / 2, cameraWidth, cameraHeight];
+		}
+	}
+	if (frame.frameId === '1930-enumerator-rules') {
+		const category = layout.categoryPoints['mixed-black'];
+		const year = layout.yearPoints['year-1920'];
+		const cameraWidth = width * 0.84;
+		const cameraHeight = height * 0.84;
+		return [category.x - cameraWidth * 0.44, (category.y + year.y) / 2 - cameraHeight * 0.52, cameraWidth, cameraHeight];
+	}
 	const lineTarget = edgeId && chapterOneLineCamera(layout, edgeId, 0.85);
 	if (lineTarget) return lineTarget;
 	if (frame.chapterTwoShot === 'race' || frame.chapterTwoShot === 'community' || frame.chapterTwoShot === 'absence') {
@@ -58,10 +119,10 @@ export function evidenceCameraBox(layout: ReturnType<typeof createNetworkLayout>
 		}
 	}
 	if (frame.chapterTwoShot === 'sample' || frame.chapterTwoShot === 'origin') {
-		const points = [layout.categoryPoints.mexican, layout.yearPoints['year-1970']];
-		if (frame.chapterTwoShot === 'origin') {
-			points.push(layout.categoryPoints['mexican-mexican-american-chicano'], layout.yearPoints['year-1980']);
-		}
+		const points = [
+			layout.categoryPoints.mexican, layout.yearPoints['year-1970'],
+			layout.categoryPoints['mexican-mexican-american-chicano'], layout.yearPoints['year-1980'],
+		];
 		const centerX = (Math.min(...points.map(({ x }) => x)) + Math.max(...points.map(({ x }) => x))) / 2;
 		const centerY = (points[0].y + points[1].y) / 2;
 		const scale = 0.82;

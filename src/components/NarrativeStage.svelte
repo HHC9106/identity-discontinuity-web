@@ -1,16 +1,19 @@
 <script lang="ts">
+	import { evidenceReading, indianNamingContext, installationIntroduction, networkReading } from '../data/editorialPreview';
 	import { onDestroy, onMount, tick, type Snippet } from 'svelte';
 	import NetworkStage from './NetworkStage.svelte';
 	import ArchiveArtifact from './ArchiveArtifact.svelte';
-	import { chapterCopy, chapterOneEmphasis, chapterTiming, narrativeMotion, nextChapter, processCopy, type Chapter, type ChapterEditorial } from '../config/narrative';
+	import { chapterCopy, chapterFourWideHoldMs, chapterOneEmphasis, chapterQuestionHoldMs, chapterTiming, chapterTwoMotion, closingLine, endingMotion, narrativeMotion, nextChapter, processCopy, type Chapter, type ChapterEditorial } from '../config/narrative';
+	import { territorialRelaySettledMs } from '../config/territorialMotion';
 	import { archiveAssets } from '../data/archiveAssets';
 	import type { LayoutPresetId } from '../layout';
 	import { evidenceAssociations } from '../data/evidenceAssociations';
 	import { displayEdges, categories, years } from '../data/sourceDerived2024';
-	import { evidenceFrames, mexican1930Context } from '../data/evidenceFrames';
+	import { evidenceFrames, mexican1930Context, mcdougallContext } from '../data/evidenceFrames';
 
 	export let layoutPreset: LayoutPresetId;
 	export let reducedMotion: boolean;
+	export let onMotionSettings: () => void = () => {};
 	export let mobilePresentation: 'landscape-first' | 'portrait-adaptation' = 'landscape-first';
 	export let mobilePrototype = false;
 	export let combinedOpening = false;
@@ -19,12 +22,21 @@
 	$: useCombinedOpening = combinedOpening && !openingAssetsFailed;
 	export let opening: Snippet<[() => void]>;
 
-	type Phase = 'overview' | 'enter' | 'camera' | 'evidence' | 'return' | 'explore' | 'line-focus' | 'continue' | 'ending';
+	type Phase = 'overview' | 'enter' | 'camera' | 'direct-camera' | 'evidence' | 'guide-return' | 'return' | 'explore' | 'line-focus' | 'continue' | 'ending';
 	let chapter: Chapter = 'opening';
 	let phase: Phase = 'overview';
+	const openingQuestionLines = ['What happens when the ways we identify ourselves', 'do not fit the identities institutions assign to us?'];
+	const openingQuestion = openingQuestionLines.join(' ');
+	const openingQuestionFadeMs = 560;
 	let openingComplete = false;
+	let openingNetworkCenter = { x: 50, y: 50 };
+	let openingControlsReady = false;
+	let openingControlsTimer: ReturnType<typeof setTimeout>;
 	let openingHolding = false;
-	const openingDestination = `${chapterCopy.chapter1.number} · ${chapterCopy.chapter1.title}`;
+	const openingDestination = `Enter Chapter ${Number(chapterCopy.chapter1.number)} · ${chapterCopy.chapter1.title}`;
+	let openingHintSeen = false;
+	let openingHintVisible = false;
+	let openingHintTimer: ReturnType<typeof setTimeout>;
 	let selectedEdgeId = '';
 	let evidenceFromFullNetwork = false;
 	const allEvidenceFrames = Object.values(evidenceFrames).flat();
@@ -33,6 +45,8 @@
 	let openingSkipButton: HTMLButtonElement;
 	let endingComplete = false;
 	let evidenceCanScroll = false;
+	let evidenceHasOverflow = false;
+	let indianNamingCueActive = false;
 	let openingNextButton: HTMLButtonElement;
 	let continueButton: HTMLButtonElement;
 	let keyboardNavigation = false;
@@ -41,23 +55,53 @@
 	let evidenceAction: HTMLButtonElement;
 	let evidenceBack: HTMLButtonElement;
 	let restoreBackFocus = false;
+	let pendingEvidenceIndex = 0;
+	let pageTurnAt = -Infinity;
+	let guidePause: ReturnType<typeof setTimeout>;
+	let directFocusTimer: ReturnType<typeof setTimeout>;
+	let directPanelTimer: ReturnType<typeof setTimeout>;
+	let directCameraReady = false;
+	let directPanelVisible = true;
+	let reducedQuestionHold: ReturnType<typeof setTimeout>;
+	let guideOverviewReady = false;
+	const evidenceScroll = new Map<string, number>();
+	onDestroy(() => {
+		clearTimeout(guidePause);
+		clearTimeout(directFocusTimer);
+		clearTimeout(directPanelTimer);
+		clearTimeout(reducedQuestionHold);
+		clearTimeout(openingControlsTimer);
+		clearTimeout(openingHintTimer);
+		clearTimeout(chapterFourEntryTimer);
+	});
 	let chapterThreeTitleRetiring = false;
+	let chapterThreeRelayStarted = false;
+	let chapterThreeEntryFocus = false;
+	let chapterFourEntryFocus = false;
+	let chapterFourEntryTimer: ReturnType<typeof setTimeout>;
+	let chapterFourEntryRun = '';
+	$: if (chapter !== 'chapter3') chapterThreeRelayStarted = false;
+	else if (phase === 'enter') chapterThreeRelayStarted = !reducedMotion;
 	$: if (reducedMotion) chapterThreeTitleRetiring = false;
-	let evidencePanel: HTMLDivElement;
+	$: prepareChapterFourEntry(chapter, phase, reducedMotion);
 	let annotationCloseButton: HTMLButtonElement;
 	let reopenAnnotationButton: HTMLButtonElement;
 	let orientationContinueButton: HTMLButtonElement;
 	let isPortrait = false;
+	let compactLandscape = false;
 	let continuedInPortrait = false;
 	let orientationReturnFocus: HTMLElement | null = null;
 	let orientationQuery: MediaQueryList;
 	let orientationPromptWasOpen = false;
+	let openingMountReady = false;
 	const chapterChoices = ['chapter1', 'chapter2', 'chapter3', 'chapter4'] as const;
 	$: visibleChapterChoices = mobilePrototype ? ['chapter1'] as const : chapterChoices;
 	let islandShot: 'origins' | 'incoming' | 'network' = 'network';
 	let islandTimers: ReturnType<typeof setTimeout>[] = [];
 	let islandRun = '';
 	$: showOrientationPrompt = mobilePresentation === 'landscape-first' && isPortrait && !continuedInPortrait;
+	// Give the montage its full first play after the orientation prompt clears.
+	$: if (openingMountReady && !showOrientationPrompt && chapter === 'opening' && phase === 'overview' && !openingComplete) phase = 'enter';
 	$: if (showOrientationPrompt && !orientationPromptWasOpen) {
 		orientationPromptWasOpen = true;
 		void tick().then(() => orientationContinueButton?.focus({ preventScroll: true }));
@@ -71,6 +115,8 @@
 	}
 	onMount(() => {
 		orientationQuery = window.matchMedia('(orientation: portrait)');
+		const compactQuery = window.matchMedia('(orientation: landscape) and (max-height: 500px)');
+		const updateCompact = () => (compactLandscape = compactQuery.matches && mobilePresentation === 'landscape-first');
 		const updateOrientation = () => {
 			if (orientationQuery.matches && mobilePresentation === 'landscape-first' && !continuedInPortrait) {
 				orientationReturnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -78,12 +124,29 @@
 			isPortrait = orientationQuery.matches;
 		};
 		updateOrientation();
+		updateCompact();
+		compactQuery.addEventListener('change', updateCompact);
 		orientationQuery.addEventListener?.('change', updateOrientation);
-		void tick().then(() => { phase = 'enter'; });
-		return () => orientationQuery.removeEventListener?.('change', updateOrientation);
+		openingMountReady = true;
+		return () => {
+			orientationQuery.removeEventListener?.('change', updateOrientation);
+			compactQuery.removeEventListener('change', updateCompact);
+		};
 	});
 	$: prepareIslandShots(chapter, phase, reducedMotion);
 	onDestroy(() => islandTimers.forEach(clearTimeout));
+
+	function prepareChapterFourEntry(current: Chapter, state: Phase, reduced: boolean) {
+		const key = `${current}:${state}:${reduced}`;
+		if (key === chapterFourEntryRun) return;
+		chapterFourEntryRun = key;
+		clearTimeout(chapterFourEntryTimer);
+		chapterFourEntryFocus = current === 'chapter4' && state === 'enter' && reduced;
+		if (current === 'chapter4' && state === 'enter' && !reduced) {
+			// Establish the 1990 focus while the full network is still stationary.
+			chapterFourEntryTimer = setTimeout(() => chapterFourEntryFocus = true, 650);
+		}
+	}
 
 	function prepareIslandShots(current: Chapter, state: Phase, reduced: boolean) {
 		const key = `${current}:${state}:${reduced}`;
@@ -91,16 +154,71 @@
 		islandRun = key;
 		islandTimers.forEach(clearTimeout);
 		islandTimers = [];
+		chapterThreeEntryFocus = false;
 		islandShot = current === 'chapter3' && state === 'enter' && !reduced ? 'origins' : 'network';
 		if (islandShot !== 'origins') return;
-		islandTimers = [setTimeout(() => islandShot = 'incoming', 1700), setTimeout(() => islandShot = 'network', 4500)];
+		islandTimers = [
+			setTimeout(() => islandShot = 'incoming', 1700),
+			setTimeout(() => islandShot = 'network', 4500),
+			// Finish the 1900 emphasis while the wide camera is still stationary.
+			setTimeout(() => chapterThreeEntryFocus = true, territorialRelaySettledMs + chapterQuestionHoldMs - 1350),
+		];
 	}
 	$: frames = evidenceFrames[chapter] ?? [];
 	$: frame = frames[evidenceIndex];
-	$: association = chapter === 'opening' ? undefined : phase === 'explore' ? { ...evidenceAssociations[chapter], relatedYearIds: [...new Set(frames.flatMap((item) => item.relatedYearIds))], relatedCategoryIds: [...new Set(frames.flatMap((item) => item.relatedCategoryIds))] } : frame;
-	$: cameraFrame = phase === 'camera' || phase === 'evidence' || phase === 'line-focus' ? frame : undefined;
-	$: entryDuration = chapter === 'opening' ? narrativeMotion.opening : chapter === 'chapter3' ? 6800 : chapterTiming[chapter].evidenceDelay;
-	$: networkPhase = phase === 'camera' || phase === 'evidence' || phase === 'return' ? 'explore' : phase;
+	$: referenceFrames = chapter === 'chapter1' ? frames.filter((item) => item.associationType === 'directEvidence') : frames;
+	$: chapterFourGuide = chapter === 'chapter4' && phase === 'guide-return';
+	$: association = phase === 'direct-camera' ? frames[pendingEvidenceIndex] : chapterFourGuide && guideOverviewReady ? frames[pendingEvidenceIndex] : chapter === 'opening' ? undefined : phase === 'explore' ? { ...evidenceAssociations[chapter], relatedYearIds: [...new Set(referenceFrames.flatMap((item) => item.relatedYearIds))], relatedCategoryIds: [...new Set(referenceFrames.flatMap((item) => item.relatedCategoryIds))] } : frame;
+	$: cameraFrame = phase === 'direct-camera' ? directCameraReady ? frames[pendingEvidenceIndex] : frame : phase === 'camera' || phase === 'evidence' || phase === 'line-focus' ? frame : undefined;
+	$: cameraDestination = cameraFrame && frames.find(item => guideLocation(item) === guideLocation(cameraFrame)) || cameraFrame;
+	$: chapterOneCameraEdge = chapter === 'chapter1' && cameraFrame && guideLocation(cameraFrame) === 'chinese-1930' ? chapterOneEmphasis.archiveEdgeId : undefined;
+	$: finalGuidedReading = phase === 'evidence' && chapter === 'chapter4' && evidenceIndex === frames.length - 1 && !evidenceFromFullNetwork;
+	$: entryDuration = chapter === 'opening' ? narrativeMotion.opening : (chapter === 'chapter3' ? territorialRelaySettledMs : chapterTiming[chapter].movementSettled) + chapterQuestionHoldMs;
+	$: keepReadingDuringReturn = chapter !== 'opening' && chapter !== 'chapter4' && phase === 'guide-return' && !guideOverviewReady;
+	$: networkPhase = phase === 'camera' || phase === 'direct-camera' || phase === 'evidence' || phase === 'return' || phase === 'guide-return' ? 'explore' : phase;
+
+	function guideLocation(item: typeof frame) {
+		if (!item) return '';
+		if (item.frameId === '1930-enumerator-rules') return 'mixed-black-rules';
+		if (['1930-color', '1930-birthplace', 'wong-kim-ark-return', 'wong-kim-ark-decision'].includes(item.frameId)) return 'chinese-1930';
+		if (item.chapterTwoShot === 'race' || item.chapterTwoShot === 'community') return 'mexican-1930';
+		if (item.chapterTwoShot === 'sample' || item.chapterTwoShot === 'origin') return 'mexican-origin-comparison';
+		if (['hawaiian-petition-1897', 'hawaiian-womens-petition-1897', 'hawaiian-political-context', 'hawaiian-letter-1898'].includes(item.frameId)) return 'hawaiian-context';
+		if (chapter === 'chapter4' && ['ryan-graham-1997', '2000-multiple-races'].includes(item.frameId)) return 'year-2000';
+		return item.frameId;
+	}
+
+	function alignChapterRow(row: HTMLElement) {
+		const stage = row.closest<HTMLElement>('.narrative-stage');
+		const graph = stage?.querySelector<SVGSVGElement>('.network-svg');
+		if (!stage || !graph) return;
+		let scheduled = 0;
+		const update = () => {
+			scheduled = 0;
+			const first = graph.querySelector<SVGCircleElement>('[data-year-id="year-1790"] .year-node');
+			const last = graph.querySelector<SVGCircleElement>('[data-year-id="year-2020"] .year-node');
+			if (!first || !last) return;
+			const bounds = stage.getBoundingClientRect();
+			const start = first.getBoundingClientRect();
+			const end = last.getBoundingClientRect();
+			row.style.left = `${Math.max(12, start.left + start.width / 2 - bounds.left)}px`;
+			row.style.right = `${Math.max(12, bounds.right - end.left - end.width / 2)}px`;
+		};
+		const queue = () => { if (!scheduled) scheduled = requestAnimationFrame(update); };
+		const observer = new ResizeObserver(queue);
+		observer.observe(stage);
+		observer.observe(graph);
+		queue();
+		return { destroy() { observer.disconnect(); cancelAnimationFrame(scheduled); } };
+	}
+
+	function startEnding(event: MouseEvent) {
+		if (!finalGuidedReading) return;
+		keyboardNavigation = event.detail === 0;
+		selectedEdgeId = '';
+		endingComplete = false;
+		phase = 'ending';
+	}
 
 	function reopenEvidence(referenceId?: string, edgeId?: string) {
 		if (phase !== 'explore') return;
@@ -115,9 +233,10 @@
 			phase = 'camera';
 			return;
 		}
-		const nextIndex = Math.max(0, frames.findIndex((item) => referenceId && (item.frameId === referenceId || item.relatedYearIds.includes(referenceId) || item.relatedCategoryIds.includes(referenceId))));
+		const nextIndex = referenceId ? frames.findIndex((item) => item.frameId === referenceId || item.relatedYearIds.includes(referenceId) || item.relatedCategoryIds.includes(referenceId)) : evidenceIndex;
+		if (nextIndex < 0) return;
 		evidenceIndex = nextIndex;
-		selectedEdgeId = '';
+		selectedEdgeId = edgeId ?? '';
 		phase = 'camera';
 	}
 
@@ -126,39 +245,6 @@
 		chapter = 'opening';
 		phase = 'explore';
 		void tick().then(() => document.querySelector<HTMLButtonElement>('.focus-evidence-command')?.focus({ preventScroll: true }));
-	}
-
-	function close1930Annotation(event: MouseEvent) {
-		keyboardNavigation = event.detail === 0;
-		if (chapter !== 'chapter1') return;
-		phase = 'line-focus';
-		void tick().then(() => { if (keyboardNavigation) reopenAnnotationButton?.focus(); });
-	}
-
-	function reopen1930Annotation(event: MouseEvent) {
-		keyboardNavigation = event.detail === 0;
-		if (chapter !== 'chapter1') return;
-		phase = 'evidence';
-		void tick().then(() => { if (keyboardNavigation) annotationCloseButton?.focus(); });
-	}
-
-	function closeChapterTwoEvidence(event: MouseEvent) {
-		keyboardNavigation = event.detail === 0;
-		if (chapter !== 'chapter2') return;
-		phase = 'line-focus';
-		void tick().then(() => { if (keyboardNavigation) reopenAnnotationButton?.focus({ preventScroll: true }); });
-	}
-
-	function reopenChapterTwoEvidence(event: MouseEvent) {
-		keyboardNavigation = event.detail === 0;
-		if (chapter !== 'chapter2') return;
-		phase = 'evidence';
-		void tick().then(() => { if (keyboardNavigation) annotationCloseButton?.focus({ preventScroll: true }); });
-	}
-
-	function returnToChapterOverview() {
-		selectedEdgeId = '';
-		phase = 'explore';
 	}
 
 	function continueInPortrait() {
@@ -178,11 +264,35 @@
 	}
 
 	async function finishCamera() {
+		if (phase === 'direct-camera') {
+			clearTimeout(directPanelTimer);
+			evidenceIndex = pendingEvidenceIndex;
+			phase = 'evidence';
+			directCameraReady = false;
+			directPanelVisible = true;
+			await tick();
+			if (keyboardNavigation) (restoreBackFocus && !evidenceBack?.disabled ? evidenceBack : evidenceAction)?.focus({ preventScroll: true });
+			restoreBackFocus = false;
+			return;
+		}
+		if (phase === 'guide-return') {
+			if (guideOverviewReady) return;
+			guideOverviewReady = true;
+			await tick();
+			if (phase !== 'guide-return') return;
+			clearTimeout(guidePause);
+			guidePause = setTimeout(() => {
+				if (phase !== 'guide-return') return;
+				evidenceIndex = pendingEvidenceIndex;
+				phase = 'camera';
+			}, reducedMotion ? 0 : chapter === 'chapter4' ? chapterFourWideHoldMs : 400);
+			return;
+		}
 		if (phase !== 'camera' && phase !== 'return') return;
 		chapterThreeTitleRetiring = chapter === 'chapter3' && phase === 'return' && !reducedMotion;
 		phase = phase === 'return' ? 'explore' : 'evidence';
 		await tick();
-		if (evidenceFromFullNetwork) annotationCloseButton?.focus({ preventScroll: true });
+		if (evidenceFromFullNetwork) (annotationCloseButton ?? evidenceAction)?.focus({ preventScroll: true });
 		else if (keyboardNavigation) {
 			(phase === 'evidence' ? (restoreBackFocus && !evidenceBack?.disabled ? evidenceBack : evidenceAction ?? annotationCloseButton) : continueButton)?.focus({ preventScroll: true });
 		}
@@ -190,19 +300,45 @@
 	}
 
 	function changeEvidence(direction: number, event: MouseEvent) {
+		const now = performance.now();
+		if (phase !== 'evidence' || now - pageTurnAt < 240) return;
+		const nextIndex = evidenceIndex + direction;
+		if (!frames[nextIndex]) return;
+		pageTurnAt = now;
 		keyboardNavigation = event.detail === 0;
 		restoreBackFocus = direction < 0;
-		evidenceIndex = Math.max(0, Math.min(frames.length - 1, evidenceIndex + direction));
-		if (chapter === 'chapter1') {
+		const sameLocation = guideLocation(frame) === guideLocation(frames[nextIndex]);
+		if (chapter === 'chapter3' || sameLocation) {
+			evidenceIndex = nextIndex;
 			void tick().then(() => {
-				evidencePanel.querySelector('.chapter-evidence')?.scrollTo(0, 0);
-				if (keyboardNavigation) (restoreBackFocus && !evidenceBack?.disabled ? evidenceBack : evidenceAction ?? annotationCloseButton)?.focus({ preventScroll: true });
+				if (keyboardNavigation) (restoreBackFocus && !evidenceBack?.disabled ? evidenceBack : evidenceAction)?.focus({ preventScroll: true });
 				restoreBackFocus = false;
 			});
-			return;
+		} else if (chapter === 'chapter2') {
+			selectedEdgeId = '';
+			pendingEvidenceIndex = nextIndex;
+			directCameraReady = false;
+			directPanelVisible = true;
+			phase = 'direct-camera';
+			clearTimeout(directFocusTimer);
+			clearTimeout(directPanelTimer);
+			directFocusTimer = setTimeout(() => {
+				if (phase !== 'direct-camera') return;
+				directCameraReady = true;
+				if (frames[pendingEvidenceIndex].chapterTwoShot === 'absence') {
+					directPanelTimer = setTimeout(() => directPanelVisible = false, chapterTwoMotion.cameraMs);
+				}
+			}, reducedMotion ? 0 : 260);
+		} else {
+			selectedEdgeId = '';
+			pendingEvidenceIndex = nextIndex;
+			guideOverviewReady = false;
+			phase = 'guide-return';
+			// A wide target may already be settled, in which case no new camera callback is due.
+			void tick().then(() => {
+				if (chapter === 'chapter4' && document.querySelector('.network-svg')?.getAttribute('viewBox') === '0 0 1920 1080') finishCamera();
+			});
 		}
-		selectedEdgeId = '';
-		phase = 'camera';
 	}
 
 	function explore(event: MouseEvent) {
@@ -211,20 +347,29 @@
 		phase = 'return';
 	}
 	$: activeTiming = chapter === 'opening' ? undefined : chapterTiming[chapter];
-	$: if (reducedMotion) settleWithoutMotion(chapter, phase);
+	$: settleWithoutMotion(chapter, phase, reducedMotion);
 
-	async function settleWithoutMotion(current: Chapter, state: Phase) {
+	async function settleWithoutMotion(current: Chapter, state: Phase, reduced: boolean) {
+		clearTimeout(reducedQuestionHold);
+		if (!reduced) return;
 		await tick();
-		if (!reducedMotion) return;
+		if (!reducedMotion || current !== chapter || state !== phase) return;
 		if (phase === 'continue') finishContinue();
 		if (phase === 'enter' && current === 'opening') finishOpening();
-		if (phase === 'enter') finishEnter();
-		if (state === 'camera' || state === 'return') finishCamera();
+		if (state === 'enter' && current !== 'opening' && phase === 'enter') {
+			reducedQuestionHold = setTimeout(finishEnter, chapterQuestionHoldMs);
+		}
+		if (state === 'camera' || state === 'return' || state === 'guide-return') finishCamera();
 	}
 
 	function watchEvidenceScroll(element: HTMLElement) {
+		const frameId = frame?.frameId;
+		element.scrollTop = evidenceScroll.get(frameId) ?? 0;
 		const update = () => {
-			evidenceCanScroll = element.scrollHeight - element.clientHeight - element.scrollTop > 5;
+			if (element.clientHeight) evidenceScroll.set(frameId, element.scrollTop);
+			const scrollDistance = element.scrollHeight - element.clientHeight;
+			evidenceHasOverflow = scrollDistance > 5;
+			evidenceCanScroll = scrollDistance - element.scrollTop > 5;
 		};
 		const observer = new ResizeObserver(update);
 		observer.observe(element);
@@ -242,6 +387,16 @@
 		};
 	}
 
+	function watchIndianNaming(element: HTMLElement) {
+		const observer = new IntersectionObserver(([entry]) => {
+			if (!entry?.isIntersecting) return;
+			indianNamingCueActive = true;
+			observer.disconnect();
+		}, { root: element.closest('.chapter-evidence'), threshold: 0.25 });
+		observer.observe(element);
+		return { destroy() { observer.disconnect(); indianNamingCueActive = false; } };
+	}
+
 	function beginOpeningHold() {
 		if (document.activeElement === openingSkipButton) keyboardNavigation = true;
 		openingHolding = true;
@@ -249,21 +404,36 @@
 
 	function finishOpening() {
 		if (chapter !== 'opening' || phase !== 'enter') return;
+		const restoreFocus = keyboardNavigation || document.activeElement?.classList.contains('opening-skip');
 		openingComplete = true;
 		chapter = 'opening';
 		phase = 'overview';
-		if (keyboardNavigation || document.activeElement?.classList.contains('opening-skip')) void tick().then(() => openingNextButton?.focus());
+		if (reducedMotion) revealOpeningControls(restoreFocus);
+		else openingControlsTimer = setTimeout(() => revealOpeningControls(restoreFocus), openingQuestionFadeMs);
+	}
+
+	function revealOpeningControls(restoreFocus: boolean | undefined) {
+		if (chapter !== 'opening' || phase !== 'overview') return;
+		openingControlsReady = true;
+		if (!openingHintSeen) {
+			openingHintSeen = true;
+			openingHintVisible = true;
+			openingHintTimer = setTimeout(() => openingHintVisible = false, 2100);
+		}
+		if (restoreFocus) void tick().then(() => openingNextButton?.focus({ preventScroll: true }));
 	}
 
 	function selectChapter(nextChapter: typeof chapterChoices[number], event: MouseEvent) {
 		keyboardNavigation = event.detail === 0;
 		chapter = nextChapter;
+		evidenceScroll.clear();
 		evidenceIndex = 0;
 		selectedEdgeId = '';
 		phase = 'enter';
 	}
 
 	function exploreFullNetwork(event: MouseEvent) {
+		showProcess = false;
 		chapter = 'opening';
 		selectedEdgeId = '';
 		phase = 'explore';
@@ -309,8 +479,13 @@
 	$: if (phase === 'ending' && reducedMotion) finishEnding();
 
 	function replay(event: MouseEvent) {
+		evidenceScroll.clear();
 		keyboardNavigation = event.detail === 0;
 		openingComplete = false;
+		openingControlsReady = false;
+		openingHintVisible = false;
+		clearTimeout(openingControlsTimer);
+		clearTimeout(openingHintTimer);
 		openingHolding = false;
 		selectedEdgeId = '';
 		evidenceIndex = 0;
@@ -322,27 +497,42 @@
 </script>
 
 <div class="narrative-stage" data-chapter={chapter} data-narrative-phase={phase} data-evidence-frame={cameraFrame?.frameId}
+	class:motion-reduced={reducedMotion}
 	data-mobile-presentation={mobilePresentation}
+	class:compact-landscape={compactLandscape}
+	class:lightweight-mobile-graphics={compactLandscape || isPortrait}
+	class:full-explore={chapter === 'opening' && phase === 'explore'}
 	class:combined-opening={useCombinedOpening && chapter === 'opening' && (phase === 'enter' || phase === 'overview')}
-	class:chapter-one-annotation-open={chapter === 'chapter1' && phase === 'evidence'}
+	class:chapter-one-annotation-open={chapter === 'chapter1' && (phase === 'evidence' || keepReadingDuringReturn)}
 	onkeydowncapture={trapOrientationPrompt}
 	style={`--chapter-enter:${activeTiming?.enter ?? narrativeMotion.enter}ms;--chapter-memory:${narrativeMotion.memory}ms;--red-start:${narrativeMotion.redStart}ms;--blue-start:${narrativeMotion.blueStart}ms;--line-growth:${narrativeMotion.lineGrowth}ms;--speculative-draw:${narrativeMotion.speculativeDraw}ms;--evidence-duration:${narrativeMotion.evidenceDuration}ms`}>
-	<div class="narrative-network" class:finale={phase === 'ending'} onanimationend={finishEnding} inert={phase !== 'explore'}>
-		<NetworkStage {layoutPreset} artworkView={true} {selectedEdgeId} onSelect={(id) => (selectedEdgeId = id)}
-			islandShot={chapter === 'chapter3' && phase === 'enter' ? islandShot : undefined}
-			cameraFrame={cameraFrame} cameraEdgeId={chapter === 'chapter1' && cameraFrame ? chapterOneEmphasis.archiveEdgeId : undefined} onCameraSettled={finishCamera} onOpeningHold={beginOpeningHold} onOpeningSettled={finishOpening} onOpeningAssetError={() => (openingAssetsFailed = true)}
-			openingCameraActive={useCombinedOpening && !reducedMotion && chapter === 'opening' && phase === 'enter'}
-			evidenceAssociation={phase === 'continue' || phase === 'overview' || phase === 'ending' || phase === 'enter' ? undefined : association} evidenceLocated={phase === 'camera' || phase === 'evidence' || phase === 'explore' || phase === 'line-focus'} evidenceExamining={phase === 'evidence'} evidenceTrace={phase === 'explore'} hideFocusPanel={evidenceFromFullNetwork} edgeEvidenceFrames={phase === 'explore' ? chapter === 'opening' ? allEvidenceFrames : frames : []} onEvidenceOpen={reopenEvidence}
+	<div class="narrative-network" class:finale={phase === 'ending'} style={`--ending-fade-start:${endingMotion.fadeStartMs}ms;--ending-fade:${endingMotion.fadeMs}ms`} onanimationend={finishEnding} inert={phase !== 'explore' && !(chapter === 'opening' && openingHolding && phase === 'enter')}>
+		<NetworkStage {layoutPreset} artworkView={true} landscapeChapterOneReading={mobilePresentation === 'landscape-first'} {selectedEdgeId} onSelect={(id) => (selectedEdgeId = id)}
+			lightweightChapterTwo={compactLandscape || isPortrait}
+			lightweightEnding={compactLandscape || isPortrait}
+			indianNamingCueActive={chapter === 'chapter2' && phase === 'evidence' && frame?.frameId === '1930-mexican-rule' && indianNamingCueActive}
+			chapterThreeRelayStarted={chapterThreeRelayStarted} chapterThreePreviewFrame={chapter === 'chapter3' && phase === 'enter' && chapterThreeEntryFocus ? frames[0] : undefined} islandShot={chapter === 'chapter3' && phase === 'enter' ? islandShot : undefined}
+			cameraFrame={cameraFrame} {cameraDestination} directEvidenceMove={phase === 'direct-camera' && directCameraReady} cameraEdgeId={chapterOneCameraEdge} chapterOneGuideReturning={chapter === 'chapter1' && keepReadingDuringReturn} outgoingFrame={keepReadingDuringReturn || chapter === 'chapter2' && (phase === 'guide-return' || phase === 'direct-camera') ? frame : undefined} onCameraSettled={finishCamera} onOpeningHold={beginOpeningHold} onOpeningSettled={finishOpening} onOpeningAssetError={() => (openingAssetsFailed = true)}
+			openingHandoffActive={chapter === 'opening' && phase === 'overview' && openingComplete} onOpeningNetworkCenter={(x, y) => (openingNetworkCenter = { x, y })} openingCameraActive={useCombinedOpening && !reducedMotion && chapter === 'opening' && phase === 'enter'}
+			evidenceAssociation={phase === 'continue' || phase === 'overview' || phase === 'ending' || phase === 'enter' && !chapterFourEntryFocus ? undefined : association} evidenceLocated={chapterFourEntryFocus || chapterFourGuide || phase === 'camera' || phase === 'direct-camera' || phase === 'evidence' || phase === 'explore' || phase === 'line-focus'} evidenceExamining={phase === 'evidence' || phase === 'direct-camera' || keepReadingDuringReturn} evidenceTrace={phase === 'explore'} hideFocusPanel={evidenceFromFullNetwork} edgeEvidenceFrames={phase === 'explore' ? chapter === 'opening' ? allEvidenceFrames : frames : []} onEvidenceOpen={reopenEvidence}
 			openingActive={chapter === 'opening' && phase === 'enter'}
-			chapter={phase === 'overview' || phase === 'ending' || chapter === 'opening' ? undefined : phase === 'continue' ? nextChapter(chapter) ?? chapter : chapter}
+			openingHover={chapter === 'opening' && openingHolding && phase === 'enter' && !reducedMotion}
+			chapter={phase === 'overview' || phase === 'ending' || chapter === 'opening' ? undefined : phase === 'continue' && chapter !== 'chapter2' ? nextChapter(chapter) ?? chapter : chapter}
 			ending={phase === 'ending'}
 			narrativePhase={networkPhase} {reducedMotion} />
 		{#if phase === 'ending'}
-			<p class="ending-future-label">IMAGINED FUTURE · NOT CENSUS HISTORY</p>
+			<p class="ending-future-label">IMAGINED FUTURE · NOT DOCUMENTED</p>
 		{/if}
 	</div>
 
-	{#if chapter === 'chapter3' && (phase === 'enter' || phase === 'camera' || phase === 'return' || phase === 'explore')}
+	{#if compactLandscape && chapter !== 'opening' && (phase === 'camera' || phase === 'direct-camera' || phase === 'evidence' || phase === 'guide-return' || phase === 'return')}
+		<div class="mobile-reading-heading">
+			<p>{chapterCopy[chapter].number} · {chapterCopy[chapter].title}</p>
+			<h2>{chapterCopy[chapter].line}</h2>
+		</div>
+	{/if}
+
+	{#if chapter === 'chapter3' && (!compactLandscape || phase === 'enter' || phase === 'explore') && (phase === 'enter' || phase === 'camera' || phase === 'return' || phase === 'guide-return' || phase === 'explore')}
 		<div class="narrative-caption chapter-three-title"
 			class:chapter-three-enter={phase === 'enter'}
 			class:chapter-three-retiring={chapterThreeTitleRetiring}
@@ -356,32 +546,33 @@
 			<p>{chapterCopy.chapter3.number} · {chapterCopy.chapter3.title}</p>
 			<h1>{chapterCopy.chapter3.line}</h1>
 			{#if phase === 'explore' && !chapterThreeTitleRetiring}
-				<button class="evidence-toggle" onclick={() => reopenEvidence()}>Evidence + sources</button>
+				<button class="evidence-toggle quiet-action" onclick={() => reopenEvidence()}>Evidence + sources</button>
 			{/if}
 		</div>
 	{/if}
 
 	{#if phase === 'overview'}
 		{#if openingComplete}
-			<div class="opening-handoff">
-				<button class="opening-next" class:nga-navigation={ngaNavigation} aria-label={openingDestination} bind:this={openingNextButton} onclick={(event) => selectChapter('chapter1', event)}>
-					{#if ngaNavigation}
-						{@render chevron(false, true)}
-						<span class="opening-next-label" aria-hidden="true"><span class="nga-chapter-number">{chapterCopy.chapter1.number}</span>Nationality<br />vs Color</span>
-					{:else}
-						<span class="opening-next-label" aria-hidden="true">{openingDestination}</span>
-						<span aria-hidden="true">→</span>
-					{/if}
+			<p class="opening-network-question" style:--opening-question-fade={openingQuestionFadeMs + 'ms'}
+				style:left={openingNetworkCenter.x + '%'} style:top={openingNetworkCenter.y + '%'}>
+				<span>{openingQuestionLines[0]}</span><br />{' '}<span>{openingQuestionLines[1]}</span>
+			</p>
+		{/if}
+		{#if openingControlsReady}
+			<div class="opening-handoff opening-first-handoff">
+				<button class="opening-next" class:nga-navigation={ngaNavigation} class:opening-hint-visible={openingHintVisible} aria-label={openingDestination} bind:this={openingNextButton} onclick={(event) => selectChapter('chapter1', event)}>
+					{#if ngaNavigation}{@render chevron(false, true)}{:else}<span class="opening-fallback-arrow" aria-hidden="true">→</span>{/if}
+					<span class="opening-next-label" aria-hidden="true"><span class="nga-chapter-number">01</span>Nationality<br />vs Color</span>
 				</button>
 				<button class="opening-replay quiet-action" onclick={replay}>Replay opening</button>
+				<button class="opening-motion quiet-action" onclick={onMotionSettings}>Motion options</button>
 			</div>
-			<div class="opening-provenance"><p class="network-provenance">Historical crosswalk remains under review.</p></div>
 		{/if}
 	{:else if chapter === 'opening' && phase === 'enter'}
 		{#if !reducedMotion}
 			<div class="opening-title">
 				<h1>Identity Discontinuity</h1>
-				<p>Across more than two centuries, U.S. Census categories have drawn and redrawn the boundaries of identity.</p>
+				<p>{openingQuestion}</p>
 			</div>
 		{/if}
 		{#if useCombinedOpening}
@@ -392,99 +583,103 @@
 	{:else if chapter === 'opening' && phase === 'explore'}
 		{#if !selectedEdgeId}
 		<aside class="chapter-menu chapter-menu-exploring" aria-label="Explore and chapter navigation">
-			<p>FULL NETWORK · EXPLORE</p>
-			{@render chapterNavigation()}
+			<p class="network-provenance">The network adapts the original installation. See Sources &amp; Method for how the lines were made and what they can—and cannot—show.</p>
 			<div class="chapter-menu-actions">
+				<button aria-expanded={showProcess} aria-controls="network-process" onclick={() => (showProcess = !showProcess)}>{showProcess ? 'Close Sources & Method' : 'Sources & Method'}</button>
 				<button onclick={replay}>Replay opening</button>
+				<button onclick={onMotionSettings}>Motion options</button>
 			</div>
-			{@render mappingCaveat()}
 		</aside>
+		<div class="explore-chapter-row" use:alignChapterRow>{@render chapterNavigation()}</div>
+		{#if showProcess}{@render processDisclosure()}{/if}
 		{/if}
 	{:else if phase === 'line-focus' && evidenceFromFullNetwork}
 		<div class="line-focus-actions" aria-label="Selected connection actions">
 			<p>{focusedEvidenceLabel}</p>
-			<button class="evidence-toggle" bind:this={reopenAnnotationButton} onclick={() => { phase = 'evidence'; void tick().then(() => annotationCloseButton?.focus({ preventScroll: true })); }}>Reopen evidence</button>
-			<button class="evidence-toggle" onclick={returnToFullNetwork}>Return to network</button>
+			<button class="evidence-toggle quiet-action" bind:this={reopenAnnotationButton} onclick={() => { phase = 'evidence'; void tick().then(() => annotationCloseButton?.focus({ preventScroll: true })); }}>Reopen evidence</button>
+			<button class="evidence-toggle quiet-action" onclick={returnToFullNetwork}>Return to network</button>
 		</div>
-	{:else if phase === 'line-focus' && chapter === 'chapter1'}
-		<div class="line-focus-actions" aria-label="Selected 1930 line actions">
-			<p>SELECTED SOURCE LINE · CHINESE → 1930</p>
-			<p>2024 source-derived; historical equivalence is not independently verified.</p>
-			<button class="evidence-toggle" bind:this={reopenAnnotationButton} onclick={reopen1930Annotation}>Reopen annotation</button>
-			<button class="evidence-toggle" onclick={returnToChapterOverview}>Chapter overview</button>
-		</div>
-		<button class="narrative-action" bind:this={continueButton} onclick={advance}>Continue <span aria-hidden="true">→</span></button>
-	{:else if phase === 'line-focus' && chapter === 'chapter2'}
-		<div class="line-focus-actions" aria-label="Chapter 2 evidence actions">
-			<p>{frame.chapterTwoShot === 'race' || frame.chapterTwoShot === 'community' || frame.chapterTwoShot === 'absence' ? '1930 LINE · READING LOCATION' : `${frame.relatedYearIds[0]?.replace('year-', '')} · ORIGIN QUESTION`}</p>
-			<p>{frame.chapterTwoShot === 'community' ? '1936 photograph: neighborhood context, no Census response inferred.' : frame.chapterTwoShot === 'absence' ? 'The 1940 race category is absent. The people are not.' : 'Graph endpoints remain source-derived; the linked document verifies the wording.'}</p>
-			<button class="evidence-toggle" bind:this={reopenAnnotationButton} onclick={reopenChapterTwoEvidence}>Reopen evidence</button>
-			<button class="evidence-toggle" onclick={returnToChapterOverview}>Chapter overview</button>
-		</div>
-		<button class="narrative-action" bind:this={continueButton} onclick={advance}>Continue <span aria-hidden="true">→</span></button>
 	{:else if phase === 'continue'}
 		<div class="memory-pause" aria-hidden="true" onanimationend={finishContinue}></div>
 	{:else if phase === 'enter' && chapter !== 'opening'}
 		{#if chapter !== 'chapter3'}
 			{@const copy = chapterCopy[chapter]}
 			<div class="narrative-caption chapter-enter" style={`--chapter-title-duration:${entryDuration}ms`} onanimationend={(event) => { if (event.target === event.currentTarget) finishEnter(); }}>
-				<p>{copy.number}</p>
-				<h1>{copy.title}</h1>
-				<p>{copy.line}</p>
+				<p>{copy.number} · {copy.title}</p>
+				<h1>{copy.line}</h1>
 			</div>
 		{/if}
-	{:else if phase === 'camera' || phase === 'return'}
-		<div class="camera-caption" class:chapter-two-context-caption={phase === 'camera' && frame?.chapterTwoShot === 'community'} aria-live="polite">{phase === 'return' ? 'Returning to the network' : frame?.chapterTwoShot === 'community' ? '1936 · A neighborhood in Los Angeles' : frame?.chapterTwoShot === 'absence' ? '1940 · a category leaves the form; the people remain' : frame?.label}</div>
-	{:else if phase === 'evidence' && chapter !== 'opening'}
+	{:else if phase === 'camera' || phase === 'return' || (phase === 'guide-return' && !keepReadingDuringReturn)}
+		{#if phase === 'camera' && frame}
+			<p class="camera-caption" aria-live="polite">{frame.chapterTwoShot === 'community' ? '1936 · Los Angeles' : frame.chapterTwoShot === 'absence' ? '1940 · The race code is gone' : frame.label}</p>
+		{/if}
+	{:else if (phase === 'evidence' || phase === 'direct-camera' || keepReadingDuringReturn) && chapter !== 'opening'}
 		{@const copy = chapterCopy[chapter]}
-		<div class="located-evidence" bind:this={evidencePanel} class:territorial-context={chapter === 'chapter3'} class:chapter-two-evidence={chapter === 'chapter2'} class:chapter-two-photograph={chapter === 'chapter2' && frame.chapterTwoShot === 'community'} class:chapter-one-annotation={chapter === 'chapter1'} class:wong-annotation={chapter === 'chapter1' && frame.perspective === 'lived'} data-evidence-beat="hold" data-evidence-frame={frame.frameId}>
+		<div class="located-evidence" inert={keepReadingDuringReturn || phase === 'direct-camera'} tabindex="-1" class:direct-outgoing={phase === 'direct-camera' && !directPanelVisible} class:territorial-context={chapter === 'chapter3'} class:chapter-two-evidence={chapter === 'chapter2'} class:chapter-two-photograph={chapter === 'chapter2' && frame.chapterTwoShot === 'community'} class:chapter-one-annotation={chapter === 'chapter1'} class:wong-annotation={chapter === 'chapter1' && frame.perspective === 'lived'} data-evidence-beat="hold" data-evidence-frame={frame.frameId}>
 			{#key frame.frameId}
 				{#if chapter === 'chapter2'}{@render chapterTwoEvidence()}{:else}{@render evidenceBlock(copy)}{/if}
 			{/key}
-			{#if evidenceCanScroll}<p class="evidence-scroll-hint">Scroll to read <span aria-hidden="true">↓</span></p>{/if}
-			<nav class="evidence-actions" aria-label="Evidence sequence">
-			{#if evidenceFromFullNetwork}
-				<span>{focusedEvidenceLabel}</span>
-				<button class="quiet-action" bind:this={annotationCloseButton} onclick={() => { phase = 'line-focus'; void tick().then(() => reopenAnnotationButton?.focus({ preventScroll: true })); }}>Close evidence</button>
-				<button class="quiet-action" onclick={returnToFullNetwork}>Return to network</button>
-			{:else}
-				<button type="button" class="directional-action" bind:this={evidenceBack} onclick={(event) => changeEvidence(-1, event)} disabled={evidenceIndex === 0}>{@render chevron(true)} Back</button>
-					{#if chapter === 'chapter1'}<button class="quiet-action" type="button" bind:this={annotationCloseButton} onclick={close1930Annotation}>Close annotation</button>{:else if chapter === 'chapter2'}<button class="quiet-action" type="button" bind:this={annotationCloseButton} onclick={closeChapterTwoEvidence}>Close evidence</button>{/if}
-				<span class="evidence-count" aria-live="polite" aria-atomic="true" aria-label={`Evidence ${evidenceIndex + 1} of ${frames.length}: ${frame.label}`}>{evidenceIndex + 1} / {frames.length}</span>
-				{#if evidenceIndex < frames.length - 1}<button class="directional-action" bind:this={evidenceAction} onclick={(event) => changeEvidence(1, event)}>Next {@render chevron()}</button>
-				{:else if chapter !== 'chapter1'}<button class="quiet-action" bind:this={evidenceAction} onclick={explore}>Return to network</button>{/if}
-			{/if}
-			</nav>
+			<footer class="evidence-footer">
+				{#if evidenceHasOverflow}
+					<p class="evidence-scroll-hint" class:scroll-hint-hidden={!evidenceCanScroll}>Scroll to read <span aria-hidden="true">↓</span></p>
+				{/if}
+				<nav class="evidence-actions" aria-label="Evidence sequence">
+				{#if evidenceFromFullNetwork}
+					<span>{focusedEvidenceLabel}</span>
+					{#if !compactLandscape}
+						<button class="quiet-action" bind:this={annotationCloseButton} onclick={() => { phase = 'line-focus'; void tick().then(() => reopenAnnotationButton?.focus({ preventScroll: true })); }}>Close evidence</button>
+					{/if}
+					<button class="quiet-action" bind:this={evidenceAction} onclick={returnToFullNetwork}>Return to network</button>
+				{:else}
+					<button type="button" class="directional-action" bind:this={evidenceBack} onclick={(event) => changeEvidence(-1, event)} disabled={evidenceIndex === 0}>{@render chevron(true)} Back</button>
+					<span class="evidence-count" aria-live="polite" aria-atomic="true" aria-label={`Evidence ${evidenceIndex + 1} of ${frames.length}: ${frame.label}`}>{evidenceIndex + 1} / {frames.length}</span>
+					{#if evidenceIndex < frames.length - 1}<button class="directional-action evidence-primary" bind:this={evidenceAction} onclick={(event) => changeEvidence(1, event)}>Next {@render chevron()}</button>
+					{:else if finalGuidedReading}<button class="directional-action evidence-primary" bind:this={evidenceAction} onclick={startEnding}>Next · Ending {@render chevron()}</button>
+					{:else}<button class="quiet-action evidence-primary" bind:this={evidenceAction} onclick={explore}>Return to chapter network</button>{/if}
+				{/if}
+				</nav>
+			</footer>
 		</div>
 	{:else if phase === 'ending'}
 		{#if endingComplete}
+		<div class="ending-card">
+			<div class="ending-title"><p>Ending</p><h1>{closingLine}</h1></div>
+			<p class="ending-author">2026 visual essay by HaoChe Hung</p>
+		</div>
+		<div class="ending-honor" aria-label="2025 installation credits">
+			<p class="ending-honor-title">Special thanks to the 2025 dot fill/na team</p>
+			<p class="ending-honor-team">Original installation · Varisa Tanti, HaoChe Hung &amp; HaoLun Hung</p>
+			<p>Varisa Tanti · research &amp; concept development</p>
+			<p>HaoLun Hung · original p5.js prototype</p>
+		</div>
 		<div class="narrative-caption ending-caption">
 			<button class="return-action directional-action ending-explore" onclick={exploreFullNetwork}>Explore full network {@render chevron()}</button>
-			<button class="return-action quiet-action" aria-expanded={showProcess} onclick={() => (showProcess = !showProcess)}>{showProcess ? 'Close sources & method' : 'Read sources & method'}</button>
+			<button class="return-action quiet-action" aria-expanded={showProcess} aria-controls="network-process" onclick={() => (showProcess = !showProcess)}>{showProcess ? 'Close sources & method' : 'Read sources & method'}</button>
 			<button class="return-action quiet-action" bind:this={continueButton} onclick={replay}>Replay the work</button>
 		</div>
 		{#if showProcess}
-			<aside class="process-note" aria-label="Process, source status, and credits">
-				<h3>{processCopy.title}</h3>
-				{#each processCopy.paragraphs as paragraph (paragraph)}<p>{paragraph}</p>{/each}
-				<nav class="evidence-sources" aria-label="Historical sources">
-					<a href="https://www.archives.gov/research/census/1790" target="_blank" rel="noreferrer">Opening / NARA 1790 classification summary; no schedule image reproduced</a>
-					{#each Object.values(chapterCopy).flatMap((copy) => copy.sources) as source (source.url)}<a href={source.url} target="_blank" rel="noreferrer">{source.label} <span aria-hidden="true">↗</span></a>{/each}
-				</nav>
-			</aside>
+			{@render processDisclosure()}
 		{/if}
 		{/if}
 	{:else if chapter !== 'opening'}
+		{@const destination = nextChapter(chapter)}
 		{#if chapter !== 'chapter3'}
 			{@const copy = chapterCopy[chapter]}
 			<div class="narrative-caption chapter-live">
-				<p>{copy.number}</p>
-				<h2>{copy.title}</h2>
-				<p>{copy.line}</p>
-				<button class="evidence-toggle" onclick={() => reopenEvidence()}>Evidence + sources</button>
+				<p>{copy.number} · {copy.title}</p>
+				<h2>{copy.line}</h2>
+				<button class="evidence-toggle quiet-action" onclick={() => reopenEvidence()}>Evidence + sources</button>
 			</div>
 		{/if}
-		<button class="narrative-action" bind:this={continueButton} onclick={advance}>Continue <span aria-hidden="true">→</span></button>
+		{#if destination && destination !== 'opening'}
+			{@const next = chapterCopy[destination]}
+			<div class="opening-handoff">
+				<button class="opening-next nga-navigation" aria-label={`${next.number} · ${next.title}`} bind:this={continueButton} onclick={advance}>
+					{@render chevron(false, true)}
+					<span class="opening-next-label" aria-hidden="true"><span class="nga-chapter-number">{next.number}</span>{next.title}</span>
+				</button>
+			</div>
+		{/if}
 	{/if}
 	{#if showOrientationPrompt}
 		<dialog open class="orientation-prompt" aria-modal="true" aria-labelledby="orientation-prompt-title">
@@ -509,7 +704,7 @@
 {#snippet chapterNavigation()}
 	<nav class="chapter-selection" aria-label="Choose a chapter">
 		{#each visibleChapterChoices as chapterChoice (chapterChoice)}
-			<button onclick={(event) => selectChapter(chapterChoice, event)}>{chapterCopy[chapterChoice].number} · {chapterCopy[chapterChoice].title}</button>
+			<button class="directional-action" onclick={(event) => selectChapter(chapterChoice, event)}>{chapterCopy[chapterChoice].number} · {chapterCopy[chapterChoice].title} {@render chevron()}</button>
 		{/each}
 	</nav>
 {/snippet}
@@ -521,12 +716,10 @@
 		<section use:watchEvidenceScroll class="chapter-evidence chapter-two-reading" data-chapter-two-shot={shot} aria-label={frame.label}>
 			{#if shot === 'community'}
 				<h2>1936 · A neighborhood in Los Angeles</h2>
-				<p class="evidence-status-line">Photograph · no Census response shown</p>
 				<ArchiveArtifact {asset} evidenceDetail={frame} />
-				<p>Lange photographed a neighborhood near City Hall that her caption describes as condemned for the new Union Railroad station. The photograph records a place and a housing history.</p>
+				<p class="evidence-narrative">{evidenceReading[frame.frameId]}</p>
 			{:else}
 				<h2>{selectedMexicanContext ? mexican1930Context.heading : frame.textHeading ?? (shot === 'sample' ? '1970 · Origin or descent' : '1980 · Spanish/Hispanic origin')}</h2>
-				<p class="evidence-status-line">{selectedMexicanContext ? mexican1930Context.caveat : 'Document wording · mappings under review'}</p>
 				<p class="chapter-two-scope">{shot === 'sample' ? 'Separate origin question · 5% population sample' : shot === 'origin' ? 'Separate origin question · asked of everyone' : 'Enumerator instructions · Color or Race'}</p>
 				{#if frame.showImage}<ArchiveArtifact {asset} evidenceDetail={frame} />{/if}
 				{#each frame.documentImages ?? [] as document (document.file)}
@@ -535,22 +728,32 @@
 						<figcaption>{document.caption}</figcaption>
 					</figure>
 				{/each}
-				<p>{frame.verifiedClaim}</p>
-				{#if frame.narrativeBridge}<p class="chapter-two-bridge">{frame.narrativeBridge}</p>{/if}
+				<p class="evidence-narrative">{evidenceReading[frame.frameId]}</p>
 			{/if}
-			{#if shot === 'absence'}
-				<p class="chapter-two-graph-note">The 1930 line recedes in this reading state; its historical relationship remains. No Mexican race edge appears at 1940. The people did not disappear.</p>
-			{:else if shot === 'community'}
-				<p class="chapter-two-graph-note">The photograph supplies community context. The archive identifies no Census response for the people pictured.</p>
-			{:else if !selectedMexicanContext}
-				<p class="chapter-two-graph-note">The graph preserves source-derived endpoints; its full historical mapping remains under review. The document verifies the question wording. Color changes are interpretive.</p>
+
+			{#if frame.frameId === '1930-mexican-rule'}
+				<section use:watchIndianNaming class="chapter-two-context" aria-labelledby="indian-naming-heading">
+					<h3 id="indian-naming-heading">{indianNamingContext.heading}</h3>
+					<p class="evidence-narrative">{indianNamingContext.body}</p>
+					<p class="chapter-two-context-note">{indianNamingContext.mapping}</p>
+					<a href={indianNamingContext.form} target="_blank" rel="noreferrer">1950 Census Form P1 ↗</a>
+				</section>
 			{/if}
+
 			<details class="chapter-two-source">
 				<summary>{@render sourceDisclosureLabel()}</summary>
-				{#if shot === 'community'}<p>The 1930 line locates the transition. The 1936 photograph is contextual, with no graph edge to 1936.</p>{/if}
+				{#if shot === 'community'}<p>The 1930 line locates the transition. The 1936 photograph is contextual, with no graph edge to 1936. The child is unnamed in the archive record.</p>{/if}
+				{#if selectedMexicanContext}<p>{mexican1930Context.caveat}</p>{:else if shot !== 'community' && shot !== 'absence'}<p>The document shows the question wording; the plotted mapping is drawn from the earlier artwork.</p>{/if}
 				{#if frame.showImage}<p>{asset.credit} · {asset.rightsBasis}</p>{/if}
 				{#each frame.documentImages ?? [] as document (document.file)}<p>{document.caption} · {document.rights}</p>{/each}
 				<a href={frame.sourceUrl} target="_blank" rel="noreferrer">Open source record ↗</a>
+				{#if frame.frameId === '1930-mexican-rule'}
+					<nav class="evidence-sources" aria-label="Sources for the name Indian">
+						{#each indianNamingContext.sources as source (source.url)}
+							<a href={source.url} target="_blank" rel="noreferrer">{source.label} ↗</a>
+						{/each}
+					</nav>
+				{/if}
 			</details>
 		</section>
 	{/snippet}
@@ -559,18 +762,14 @@
 	{@const asset = archiveAssets[frame.archivalItemId]}
 	{@const paperAnnotation = chapter === 'chapter1'}
 	<section use:watchEvidenceScroll class="chapter-evidence" data-chapter-one-frame={paperAnnotation ? frame.frameId : undefined} aria-label={`${copy.title}: historical evidence, editorial context, and sources`}>
-		{#if paperAnnotation}<p class="selected-edge-note">SELECTED SOURCE LINE · CHINESE → 1930</p>{/if}
+		{#if paperAnnotation}<p class="selected-edge-note">{frame.frameId === '1930-enumerator-rules' ? 'SOURCE-ART CONTEXT · MIXED BLACK · 1920–1930' : 'SELECTED SOURCE LINE · CHINESE → 1930'}</p>{/if}
 		<p class="perspective-label">{frame.perspective === 'institutional' ? 'INSTITUTIONAL CLASSIFICATION' : frame.perspective === 'testimony' ? 'NAMED TESTIMONY / ARGUMENT' : frame.perspective === 'collective' ? 'COLLECTIVE POLITICAL EXPERIENCE' : 'LIVED PLACE / PERSON'}</p>
 		{#if association}<p class="association-label">{association.associationType === 'directEvidence' ? 'DOCUMENTARY WORDING' : 'HISTORICAL CONTEXT'} · {association.label}</p>{/if}
 		{#if frame.showImage}
-			{@render evidenceStatus()}
 			<ArchiveArtifact {asset} evidenceDetail={frame} />
 		{:else}
 			<svelte:element this={paperAnnotation ? 'h2' : 'p'} class="documentary-summary">{frame.textHeading ?? frame.label}</svelte:element>
-			{@render evidenceStatus()}
-			{#if !frame.documentImages || frame.frameId === 'wong-kim-ark-decision'}
-				<blockquote class="text-evidence">{frame.textBody ?? frame.verifiedClaim}</blockquote>
-			{/if}
+			{#if frame.textBody}<blockquote class="text-evidence">{frame.textBody}</blockquote>{/if}
 		{/if}
 		{#if frame.documentImages}
 			<div class="chapter-one-documents" class:departure-detail={frame.frameId === 'wong-kim-ark-return'}>
@@ -583,18 +782,32 @@
 					</figure>
 				{/each}
 			</div>
-			{#if frame.frameId !== 'wong-kim-ark-decision'}
-				<blockquote class="text-evidence">{frame.verifiedClaim}</blockquote>
-			{/if}
+
 		{/if}
 		{#if frame.visualBlocked}<p class="visual-blocked">VISUAL BLOCKED · {frame.visualBlocked}</p>{/if}
 		<div class="evidence-copy">
-			{#if frame.showImage || (!paperAnnotation && frame.textBody)}<p class="historical-evidence">{association?.verifiedClaim}</p>{/if}
-			{#if frame.narrativeBridge}<p class="narrative-bridge">{frame.narrativeBridge}</p>{/if}
-			{#if chapter === 'chapter4'}<p class="editorial-question">IMAGINED FUTURE · NOT DOCUMENTED</p>{/if}
+			<p class="historical-evidence evidence-narrative">{evidenceReading[frame.frameId]}</p>
+			{#if frame.frameId === 'island-census-scope'}<p class="evidence-narrative">Hawaiʻi is not one of these four Island Areas.</p>{/if}
 		</div>
+		{#if frame.frameId === '2000-multiple-races'}
+			<aside class="reading-note" aria-label="Civil-rights context">
+				<p class="evidence-narrative">{evidenceReading[mcdougallContext.frameId]}</p>
+				<p>{mcdougallContext.textCredit} {mcdougallContext.textStatus}</p>
+				<a href={mcdougallContext.sourceUrl} target="_blank" rel="noreferrer">Read the hearing record ↗</a>
+			</aside>
+		{/if}
 		<details class="source-provenance">
 			<summary>{@render sourceDisclosureLabel()}</summary>
+			{#if frame.frameId === '1930-enumerator-rules'}
+				<p>The chapter question groups several categories for comparison. The 1930 instructions specifically classified people of mixed White and Black ancestry as Black regardless of proportion; this was not one uniform rule across every earlier census.</p>
+			{/if}
+			{#if frame.frameId === 'hawaii-federal-census-1900'}
+				<p>The island curves are relationships from the earlier artwork. The chapter’s portrait, petitions, and letter provide political context without establishing a Census response or verifying a plotted connection.</p>
+			{:else if chapter === 'chapter1' && frame.associationType === 'contextual'}
+				<p>Shown here for historical context. It does not establish a response or verify the plotted connection.</p>
+			{:else if frame.associationType === 'directEvidence'}
+				<p>The document shows the question wording; the plotted mapping is drawn from the earlier artwork.</p>
+			{/if}
 			{#if frame.textCredit}<p>{frame.textCredit}</p>{/if}
 			{#if !frame.showImage && !frame.documentImages}<p>{frame.textStatus ?? 'Attributed source summary, not an image reproduction.'}</p>{/if}
 			{#each frame.documentImages ?? [] as document (document.file)}<p>{document.caption} · {document.rights}</p>{/each}
@@ -613,38 +826,91 @@
 	</section>
 {/snippet}
 
-{#snippet mappingCaveat()}
-	<p class="network-provenance">The network combines 161 lines from the 2024 p5 projection and 48 Black and White lines from the physical installation. The year-level historical crosswalk remains under review.</p>
-{/snippet}
-
-{#snippet evidenceStatus()}
-	<p class="evidence-status-line">{frame.perspective === 'testimony' ? 'Attributed testimony' : frame.associationType === 'directEvidence' ? 'Document wording' : 'Historical context'} · mappings under review</p>
+{#snippet processDisclosure()}
+	<aside id="network-process" class="process-note" aria-label="Process, source status, and credits">
+		<h3>From installation to visual essay</h3>
+		{#each installationIntroduction as paragraph}<p>{paragraph}</p>{/each}
+		<h3>How to read the network</h3>
+		<p>{networkReading}</p>
+		<h3>Technical note</h3>
+		{#each processCopy.paragraphs as paragraph (paragraph)}<p>{paragraph}</p>{/each}
+		<nav class="evidence-sources" aria-label="Historical sources">
+			<a href="https://www.archives.gov/research/census/1790" target="_blank" rel="noreferrer">Opening / NARA 1790 classification summary; no schedule image reproduced</a>
+			{#each Object.values(chapterCopy).flatMap((copy) => copy.sources) as source (source.url)}<a href={source.url} target="_blank" rel="noreferrer">{source.label} <span aria-hidden="true">↗</span></a>{/each}
+		</nav>
+	</aside>
 {/snippet}
 
 <style>
 	.narrative-stage, .narrative-network { position: absolute; inset: 0; }
+	.narrative-stage { container-type: size; }
 	.narrative-network[inert] { pointer-events: none; }
+	.narrative-stage[data-chapter="chapter1"] .narrative-network { contain: paint; }
 	.narrative-caption { position: absolute; z-index: 4; left: 8%; top: 5%; max-width: 80%; color: var(--paper); }
 	.narrative-caption h1, .narrative-caption h2 { margin: 4px 0; font: 400 clamp(18px, 3rem, 48px)/1.08 Georgia, serif; }
 	.narrative-caption p { margin: 0; color: var(--muted); font: 12px/1.35 "SFMono-Regular", Consolas, monospace; }
-	.chapter-three-title { top: auto; bottom: 7%; width: max-content; isolation: isolate; pointer-events: none; }
+	.chapter-three-title { top: auto; bottom: 15.5%; width: max-content; isolation: isolate; pointer-events: none; }
 	.chapter-three-title::before { content: ""; position: absolute; z-index: -1; inset: -10px -18px; background: radial-gradient(ellipse at 48% 52%, #111315f2 0%, #111315dd 58%, #11131500 80%); }
-	.chapter-three-title h1 { max-width: 29ch; text-wrap: balance; text-shadow: 0 1px 4px #111315, 0 0 9px #111315; }
+	.chapter-three-title h1 { font-size: clamp(17.35px, 2.5626vw, 33.91px); max-width: 29ch; text-wrap: balance; text-shadow: 0 1px 4px #111315, 0 0 9px #111315; }
 	.chapter-three-enter { animation: chapter-three-intro var(--chapter-title-duration) ease both; }
 	.chapter-three-retiring { animation: chapter-three-fade 170ms ease-out reverse both; }
-	.chapter-three-settled { top: 5%; bottom: auto; animation: chapter-three-fade 190ms ease-out both; }
-	.chapter-three-settled h1 { max-width: min(24ch, 32vw); font-size: clamp(23px, 3.2vw, 40px); }
+	.chapter-three-settled { top: 2.5%; bottom: auto; animation: chapter-three-fade 190ms ease-out both; }
+	.chapter-three-settled h1 { max-width: min(24ch, 32vw); font-size: clamp(17.35px, 2.3261vw, 29.17px); }
 	@keyframes chapter-three-intro { 0% { opacity: 0; } 12%, 100% { opacity: 1; } }
 	@keyframes chapter-three-fade { from { opacity: 0; } to { opacity: 1; } }
 	.chapter-enter { pointer-events: none; animation: chapter-title var(--chapter-title-duration, var(--chapter-enter)) ease both; }
 	.chapter-live { pointer-events: none; }
+	.opening-network-question {
+		position: absolute;
+		z-index: 3;
+		transform: translate(-50%, -50%);
+		width: max-content;
+		max-width: 72%;
+		padding: 1em 1.65em;
+		isolation: isolate;
+		margin: 0 auto;
+		color: var(--paper);
+		font: 400 clamp(10.5px, calc(2.25px + 2.7cqh), 19.5px)/1.15 Georgia, serif;
+		text-align: center;
+		text-wrap: balance;
+		pointer-events: none;
+		animation: opening-network-question var(--opening-question-fade) ease-out both;
+	}
+	.opening-network-question::before {
+		content: '';
+		position: absolute;
+		z-index: -1;
+		inset: 0;
+		border-radius: 2px;
+		background: rgb(0 0 0 / .72);
+		box-shadow: 0 0 5px 2px rgb(0 0 0 / .42);
+	}
+	@media (orientation: landscape) and (min-width: 700px) and (max-width: 1000px) and (max-height: 500px) {
+		.opening-network-question { font-size: clamp(12px, calc(2.5px + 2.95cqh), 15px); }
+	}
+	@keyframes opening-network-question { from { opacity: 0; } to { opacity: 1; } }
+	.motion-reduced .opening-network-question { animation: none; }
 	.opening-handoff { position: absolute; z-index: 4; inset: 0; pointer-events: none; }
 	.opening-handoff button { position: absolute; border: 0; min-height: 44px; background: #111315ed; color: var(--paper); cursor: pointer; pointer-events: auto; }
 	.opening-next { top: 50%; right: max(2%, env(safe-area-inset-right)); transform: translateY(-50%); display: flex; align-items: center; gap: 14px; padding: 0 12px; font: 32px/1 Georgia, serif; }
-	.opening-next-label, .opening-replay { font: 12px/1.3 "SFMono-Regular", Consolas, monospace; }
+	.opening-next-label, .opening-replay, .opening-motion { font: 12px/1.3 "SFMono-Regular", Consolas, monospace; }
 	.opening-replay { left: max(4%, env(safe-area-inset-left)); bottom: max(2%, env(safe-area-inset-bottom)); padding: 0 10px; }
-	.opening-provenance { position: absolute; left: 4%; top: 3%; width: min(440px, 88%); pointer-events: none; }
-	.opening-provenance .network-provenance { margin: 0; color: #c2cbc5; font: 12px/1.4 "SFMono-Regular", Consolas, monospace; }
+	.opening-motion { left: max(calc(4% + 120px), calc(env(safe-area-inset-left) + 120px)); bottom: max(2%, env(safe-area-inset-bottom)); padding: 0 10px; }
+	.opening-first-handoff .opening-next.nga-navigation {
+		left: min(calc(50% + min(41cqw, 72.889cqh) + 24px), calc(100% - 106px));
+		right: auto;
+		width: min(94px, calc(106px - env(safe-area-inset-right)));
+	}
+	@media (orientation: landscape) and (max-height: 500px) {
+		.opening-first-handoff .nga-navigation .opening-next-label { font-size: 12px; }
+	}
+	.opening-first-handoff .opening-next .opening-next-label { opacity: 0; animation: none; transition: opacity 350ms ease; }
+	.opening-first-handoff .opening-next.opening-hint-visible .opening-next-label,
+	.opening-first-handoff .opening-next:focus-visible .opening-next-label { opacity: 1; }
+	@media (hover: hover) and (pointer: fine) {
+		.opening-first-handoff .opening-next:hover .opening-next-label { opacity: 1; }
+	}
+	.motion-reduced .opening-first-handoff .opening-next .opening-next-label { transition: none; }
 	@media (orientation: landscape) and (max-height: 500px) {
 		.opening-replay { bottom: env(safe-area-inset-bottom); background: transparent; }
 	}
@@ -655,7 +921,7 @@
 	}
 	.opening-handoff .nga-navigation {
 		top: calc(50% - 22px);
-		right: max(4px, env(safe-area-inset-right));
+		right: max(clamp(12px, 1.65vw, 24px), calc(env(safe-area-inset-right) + 8px));
 		transform: none;
 		display: grid;
 		grid-template-rows: 44px auto;
@@ -676,9 +942,7 @@
 		.opening-next-label { text-shadow: 0 0 3px #111315, 0 0 8px #111315; animation: opening-destination-cue 2200ms ease-out both; }
 	}
 	@keyframes opening-destination-cue { 0%, 72% { opacity: 1; } 100% { opacity: 0; } }
-	@media (prefers-reduced-motion: reduce) {
-		.opening-next-label { animation-timing-function: steps(1, end); }
-	}
+	.motion-reduced .opening-next-label { animation-timing-function: steps(1, end); }
 	.chapter-menu { position: absolute; z-index: 4; top: 4%; right: 3%; width: min(440px, 34%); padding: 10px 14px 12px; border-left: 1px solid var(--accent); background: #111315e8; color: var(--paper); }
 	.chapter-menu > p { margin: 0 0 8px; color: var(--accent); font: 9px/1.4 "SFMono-Regular", Consolas, monospace; }
 	.chapter-menu > .network-provenance { margin: 8px 0 0; color: var(--muted); font-size: 11px; }
@@ -694,7 +958,7 @@
 		.line-focus-actions p { margin: 0; color: var(--muted); font: 8px/1.4 "SFMono-Regular", Consolas, monospace; }
 	.ending-caption { z-index: 5; top: auto; bottom: 4%; pointer-events: none; }
 	.narrative-stage[data-narrative-phase="ending"] { background: #000; }
-	.finale { animation: finale-black 1400ms 6200ms ease-in-out both; }
+	.finale { animation: finale-black var(--ending-fade) var(--ending-fade-start) ease-in-out both; }
 	.ending-future-label {
 		position: absolute;
 		z-index: 1;
@@ -707,6 +971,7 @@
 	@keyframes finale-black { from { opacity: 1; } to { opacity: 0; } }
 	.evidence-toggle { margin-top: 8px; border: 0; border-bottom: 1px solid #879191; padding: 5px 0; background: transparent; color: var(--paper); font-size: 10px; cursor: pointer; pointer-events: auto; }
 	.located-evidence { position: absolute; z-index: 5; right: 4%; top: 18%; width: min(460px, 30%); height: 72%; max-height: 72%; display: grid; grid-template-rows: minmax(0, 1fr) auto; overflow: hidden; pointer-events: auto; background: #111315f2; padding: 12px; }
+	.located-evidence.direct-outgoing { opacity: 0; transition: opacity 220ms ease-out; pointer-events: none; }
 	.located-evidence.chapter-one-annotation { top: 12%; right: 3%; width: min(470px, 30%); height: 76%; max-height: 76%; padding: 16px 18px; border-left: 2px solid #9a8d70; background: #e9e2d2; color: #29271f; }
 	.chapter-one-annotation .selected-edge-note { margin: 0 0 7px; color: #6b6048; font: 8px/1.4 "SFMono-Regular", Consolas, monospace; }
 	.chapter-one-annotation .perspective-label { color: #625e52; }
@@ -739,7 +1004,6 @@
 	.wong-annotation .chapter-one-documents { justify-items: center; margin: 20px 0; }
 	.wong-annotation .chapter-one-documents figure { width: min(100%, 280px); }
 	.wong-annotation .chapter-one-documents img { max-height: 46dvh; object-fit: contain; }
-	[data-chapter-one-frame="1930-birthplace"] .evidence-copy .narrative-bridge { border-left: 2px solid #967449; padding-left: 12px; font-size: 17px; }
 	.wong-annotation .departure-detail { margin: 8px 0; }
 	.wong-annotation .departure-detail figure { width: min(100%, 360px); }
 	.wong-annotation .departure-detail img { max-height: 23dvh; }
@@ -756,8 +1020,11 @@
 	.chapter-two-reading { padding-right: 4px; color: #f2ead8; }
 	.chapter-two-reading h2 { margin: 0 0 8px; font: 400 clamp(21px, 2.3vw, 32px)/1.12 Georgia, serif; }
 	.chapter-two-reading p { margin: 8px 0; font: 15px/1.4 Georgia, serif; }
-	.chapter-two-reading .chapter-two-scope, .chapter-two-reading .chapter-two-graph-note, .chapter-two-source { color: #d0c6b0; font: 10px/1.45 "SFMono-Regular", Consolas, monospace; }
-	.chapter-two-reading .chapter-two-bridge { border-left: 1px solid #b29a78; padding-left: 9px; }
+	.chapter-two-context { margin-block: 16px; padding-top: 12px; border-top: 1px solid #726856; }
+	.chapter-two-context h3 { margin: 0; font: 400 19px/1.2 Georgia, serif; }
+	.chapter-two-reading .chapter-two-context-note, .chapter-two-context a { color: #ead5a4; font: 12px/1.45 "SFMono-Regular", Consolas, monospace; }
+	.chapter-two-source .evidence-sources { margin-top: 8px; font-size: inherit; }
+
 	.chapter-two-instruction { margin: 12px 0; }
 	.chapter-two-instruction img { display: block; width: 100%; }
 	.chapter-two-instruction figcaption { margin-top: 5px; color: #d0c6b0; font: 10px/1.3 "SFMono-Regular", Consolas, monospace; }
@@ -772,8 +1039,7 @@
 
 	.chapter-two-reading[data-chapter-two-shot="absence"] h2 { margin-block: 16px; }
 	.located-evidence.territorial-context { top: 12%; max-height: 78%; width: min(360px, 26%); }
-	.camera-caption { position: absolute; z-index: 4; top: 5%; right: 4%; color: var(--accent); font: 12px/1.4 Georgia, serif; }
-	.camera-caption.chapter-two-context-caption { top: 19%; right: 4%; width: min(390px, 32%); border-left: 1px solid #b29a78; padding: 10px 14px; background: #111315ed; color: #f2ead8; font: 16px/1.35 Georgia, serif; }
+	.camera-caption { position: absolute; z-index: 3; top: 3.5%; right: 4%; max-width: min(44%, 340px); margin: 0; color: #aab3af; text-align: right; font: 12px/1.35 "SFMono-Regular", Consolas, monospace; text-shadow: 0 1px 4px #111315; pointer-events: none; }
 	.evidence-actions { position: sticky; bottom: 0; background: #111315; display: flex; justify-content: space-between; gap: 12px; align-items: center; margin-top: 14px; }
 	.evidence-actions button { pointer-events: auto; position: relative; z-index: 6; border: 0; border-bottom: 1px solid currentColor; padding: 8px 0; background: transparent; color: var(--paper); cursor: pointer; min-height: 44px; }
 	.evidence-actions button:disabled { opacity: .3; cursor: default; }
@@ -782,13 +1048,11 @@
 	.text-evidence { margin: 12px 0; font: 18px/1.5 Georgia, serif; color: var(--paper); }
 	.perspective-label { margin: 0 0 6px; color: #b6cbc5; font: 10px/1.4 "SFMono-Regular", Consolas, monospace; }
 	.visual-blocked { border-left: 1px solid #d6b473; padding-left: 8px; color: #d6b473; font: 10px/1.4 "SFMono-Regular", Consolas, monospace; }
-	.evidence-copy .narrative-bridge { border-top: 1px solid #56635f; padding-top: 8px; color: #d6e1dc; }
 	.association-label { color: var(--accent); margin: 0 0 8px; font: 9px/1.4 "SFMono-Regular", Consolas, monospace; }
 	.chapter-evidence { min-height: 0; overflow: auto; color: var(--paper); }
 	.evidence-sources { color: var(--accent); font: 8px/1.5 "SFMono-Regular", Consolas, monospace; }
 	.evidence-copy { background: #111315ed; padding: 8px 10px; }
 	.evidence-copy p { margin: 0 0 8px; padding: 0; font: 11px/1.45 "SFMono-Regular", Consolas, monospace; }
-	.evidence-copy .editorial-question { color: #d3c8a9; }
 	.evidence-sources { display: grid; gap: 5px; }
 	.evidence-sources a { width: fit-content; color: inherit; text-decoration-color: #b6a771; text-underline-offset: 3px; pointer-events: auto; }
 	.evidence-sources a:hover { color: var(--paper); }
@@ -796,10 +1060,10 @@
 	.process-note h3 { margin: 0 0 8px; font: 400 18px/1.1 Georgia, serif; }
 	.process-note p { margin: 0 0 8px; color: #b7bfba; font: 10px/1.5 "SFMono-Regular", Consolas, monospace; }
 	.memory-pause { animation: hold-memory var(--chapter-memory) linear; }
-	.narrative-action, .return-action { border: 0; border-bottom: 1px solid currentColor; padding: 5px 0; color: var(--paper); background: transparent; cursor: pointer; pointer-events: auto; }
-	.narrative-action { position: absolute; z-index: 4; right: 4%; bottom: 3%; min-height: 44px; padding: 8px 0; }
+	.return-action { border: 0; border-bottom: 1px solid currentColor; padding: 5px 0; color: var(--paper); background: transparent; cursor: pointer; pointer-events: auto; }
+
 	.return-action { display: block; margin-top: 10px; font-size: 12px; }
-	@keyframes chapter-title { 0% { opacity: 0; } 15%, 66% { opacity: 1; } 100% { opacity: 0; } }
+	@keyframes chapter-title { 0% { opacity: 0; } 15%, 100% { opacity: 1; } }
 	@keyframes hold-memory { from { opacity: 0; } to { opacity: 1; } }
 	@media (max-width: 800px) {
 		.orientation-prompt { padding: 9%; }
@@ -810,7 +1074,7 @@
 		.narrative-caption { top: 4%; left: 5%; max-width: 90%; }
 		.narrative-caption h1, .narrative-caption h2 { font-size: 18px; }
 		.narrative-caption p { font-size: 9px; }
-		.narrative-action { font-size: 12px; }
+
 		.chapter-menu { top: max(8px, env(safe-area-inset-top)); left: 4%; right: 4%; width: auto; padding: 7px 10px; }
 		.chapter-menu > p { margin-bottom: 4px; }
 		.chapter-selection { gap: 2px 12px; }
@@ -820,9 +1084,10 @@
 		.process-note { left: 5%; bottom: 18%; width: 90%; max-height: 58%; }
 	}
 	@media (orientation: landscape) and (max-height: 500px) {
-		.narrative-stage[data-mobile-presentation="landscape-first"].chapter-one-annotation-open { display: grid; grid-template-columns: minmax(0, 0.95fr) minmax(300px, 1.05fr); grid-template-rows: minmax(0, 1fr); overflow: hidden; }
-		.narrative-stage[data-mobile-presentation="landscape-first"].chapter-one-annotation-open .narrative-network { position: relative; inset: auto; grid-column: 1; grid-row: 1; min-width: 0; min-height: 0; overflow: hidden; }
-		.narrative-stage[data-mobile-presentation="landscape-first"].chapter-one-annotation-open .located-evidence.chapter-one-annotation { position: relative; inset: auto; grid-column: 2; grid-row: 1; width: auto; height: 100%; min-width: 0; max-height: 100%; padding: 7px 10px; }
+		.narrative-stage[data-mobile-presentation="landscape-first"].chapter-one-annotation-open { display: block; overflow: hidden; }
+		.narrative-stage[data-mobile-presentation="landscape-first"][data-chapter="chapter1"] .narrative-network { position: absolute; inset: 0; height: auto; overflow: hidden; }
+		.narrative-stage[data-mobile-presentation="landscape-first"][data-chapter="chapter1"] .narrative-network :global(.network-svg) { width: 100%; height: 100%; }
+		.narrative-stage[data-mobile-presentation="landscape-first"].chapter-one-annotation-open .located-evidence.chapter-one-annotation { position: absolute; inset: 0 0 0 47.5%; width: auto; max-width: none; height: 100%; min-width: 0; max-height: 100%; padding: 7px 10px; }
 		.narrative-stage[data-mobile-presentation="landscape-first"].chapter-one-annotation-open .chapter-one-annotation .evidence-actions { margin-top: 3px; gap: 8px; }
 		.chapter-one-annotation .evidence-actions button { font-size: 13px; padding-block: 4px; }
 		.chapter-one-annotation .selected-edge-note { margin-bottom: 3px; }
@@ -830,7 +1095,6 @@
 		.chapter-one-annotation .chapter-one-documents { margin-block: 7px; }
 		.wong-annotation .departure-detail { float: left; width: 42%; margin: 7px 12px 6px 0; }
 		.wong-annotation .departure-detail img { max-height: 25dvh; }
-		.wong-annotation .departure-detail + .text-evidence { font-size: 14px; }
 		.wong-annotation .source-provenance { clear: both; }
 		[data-chapter-one-frame="wong-kim-ark-decision"] .chapter-one-documents img { max-height: 32dvh; }
 	}
@@ -839,7 +1103,6 @@
 	}
 	@media (orientation: landscape) and (max-height: 500px) {
 		.narrative-stage[data-chapter="chapter2"] .narrative-network :global(.network-svg) { width: 100%; height: 100%; }
-		.camera-caption.chapter-two-context-caption { top: 14%; right: 3%; width: min(330px, 43%); padding: 7px 10px; font-size: 13px; }
 		.narrative-stage .located-evidence.chapter-two-evidence { position: absolute; inset: 0 0 0 auto; width: min(49%, 440px); min-width: min(310px, 52%); height: 100%; max-height: 100%; padding: 8px 12px; }
 
 		.chapter-two-evidence .evidence-actions button { font-size: 13px; }
@@ -875,7 +1138,6 @@
 	.evidence-actions { gap: 6px; }
 	.evidence-actions span { white-space: nowrap; font-size: 11px; }
 	:is(.chapter-selection, .chapter-menu-actions, .evidence-actions, .ending-caption) button,
-	.narrative-stage:not([data-narrative-phase="overview"]) .narrative-action,
 	.evidence-toggle, .line-focus-actions button {
 		position: relative;
 		min-height: 44px;
@@ -885,10 +1147,10 @@
 		text-align: left;
 	}
 	:is(.evidence-actions, .ending-caption, .line-focus-actions) button,
-	.narrative-stage:not([data-narrative-phase="overview"]) .narrative-action, .evidence-toggle { border-bottom: 0; }
-	.narrative-stage:not([data-narrative-phase="overview"]) .narrative-action { position: absolute; }
+	.evidence-toggle { border-bottom: 0; }
+
 	:is(.chapter-selection, .chapter-menu-actions, .evidence-actions, .ending-caption, .line-focus-actions) button::before,
-	.narrative-stage:not([data-narrative-phase="overview"]) .narrative-action::before, .evidence-toggle::before {
+	.evidence-toggle::before {
 		content: "";
 		position: absolute;
 		top: 50%;
@@ -898,7 +1160,7 @@
 		opacity: .58;
 	}
 	:is(.chapter-selection, .chapter-menu-actions, .evidence-actions, .ending-caption, .line-focus-actions) button::after,
-	.narrative-stage:not([data-narrative-phase="overview"]) .narrative-action::after, .evidence-toggle::after {
+	.evidence-toggle::after {
 		content: "";
 		position: absolute;
 		top: calc(50% - 2px);
@@ -910,34 +1172,26 @@
 		background: transparent;
 	}
 	:is(.chapter-selection, .chapter-menu-actions, .evidence-actions, .ending-caption, .line-focus-actions) button,
-	.narrative-action, .evidence-toggle { -webkit-tap-highlight-color: transparent; }
+	.evidence-toggle { -webkit-tap-highlight-color: transparent; }
 	:is(.chapter-selection, .chapter-menu-actions, .evidence-actions, .ending-caption, .line-focus-actions) button:focus-visible,
-	.narrative-action:focus-visible, .evidence-toggle:focus-visible, .source-provenance summary:focus-visible,
+	.evidence-toggle:focus-visible, .source-provenance summary:focus-visible,
 	.chapter-two-source summary:focus-visible { outline: 2px solid var(--control-accent, var(--accent)); outline-offset: 2px; }
 	:is(.chapter-selection, .chapter-menu-actions, .evidence-actions, .ending-caption, .line-focus-actions) button:not(:disabled):is(:active, :focus-visible)::before,
-	.narrative-action:is(:active, :focus-visible)::before, .evidence-toggle:is(:active, :focus-visible)::before {
+	.evidence-toggle:is(:active, :focus-visible)::before {
 		opacity: 1;
 		border-color: var(--control-accent, var(--accent));
 		border-width: 2px;
 	}
 	:is(.chapter-selection, .chapter-menu-actions, .evidence-actions, .ending-caption, .line-focus-actions) button:not(:disabled):is(:active, :focus-visible)::after,
-	.narrative-action:is(:active, :focus-visible)::after, .evidence-toggle:is(:active, :focus-visible)::after {
+	.evidence-toggle:is(:active, :focus-visible)::after {
 		background: var(--control-accent, var(--accent));
 	}
 	@media (hover: hover) {
 		:is(.chapter-selection, .chapter-menu-actions, .evidence-actions, .ending-caption, .line-focus-actions) button:not(:disabled):hover::before,
-		.narrative-action:hover::before, .evidence-toggle:hover::before { opacity: 1; border-color: var(--control-accent, var(--accent)); }
+		.evidence-toggle:hover::before { opacity: 1; border-color: var(--control-accent, var(--accent)); }
 		:is(.chapter-selection, .chapter-menu-actions, .evidence-actions, .ending-caption, .line-focus-actions) button:not(:disabled):hover::after,
-		.narrative-action:hover::after, .evidence-toggle:hover::after { border-color: var(--control-accent, var(--accent)); }
+		.evidence-toggle:hover::after { border-color: var(--control-accent, var(--accent)); }
 	}
-	.chapter-evidence .evidence-status-line, .chapter-two-reading .evidence-status-line {
-		margin: 4px 0 8px;
-		font: 600 12px/1.45 "SFMono-Regular", Consolas, monospace;
-		color: #e4d6ae;
-	}
-	.chapter-one-annotation .evidence-status-line { color: #604719; }
-	.wong-annotation .evidence-status-line { color: #f3d397; }
-	.chapter-two-reading .chapter-two-scope, .chapter-two-reading .chapter-two-graph-note { font-size: 12px; }
 	.chapter-evidence .source-provenance, .chapter-evidence .chapter-two-source {
 		margin: 8px 0 0;
 		padding: 8px 0 0;
@@ -946,11 +1200,10 @@
 	}
 	.chapter-evidence :is(.source-provenance, .chapter-two-source) summary { min-height: 44px; padding-block: 12px; cursor: pointer; }
 	.source-provenance .evidence-sources { font-size: inherit; }
-	.camera-caption { font-size: 15px; }
 	@media (orientation: landscape) and (max-height: 500px) {
 		.chapter-menu { top: 16px; right: 18px; left: auto; width: min(376px, 57%); }
 		.chapter-evidence :is(h2, .documentary-summary) { font-size: 22px; }
-		.chapter-two-reading p:not([class]), .chapter-one-annotation .text-evidence { font: 15px/1.4 Georgia, serif; }
+		.chapter-one-annotation .text-evidence { font: 15px/1.4 Georgia, serif; }
 		.ending-caption .return-action { font-size: 14px; }
 	}
 	.opening-title { position: absolute; z-index: 3; left: 5%; bottom: 8%; max-width: min(85%, 540px); pointer-events: none; color: var(--paper); text-shadow: 0 1px 6px #111315, 0 0 14px #111315; animation: opening-title 2850ms 300ms both; }
@@ -960,22 +1213,26 @@
 	@keyframes combined-opening-title { 0%, 100% { opacity: 0; } 9%, 84% { opacity: 1; } }
 	@keyframes opening-title { 0%, 100% { opacity: 0; } 20%, 63% { opacity: 1; } }
 	.located-evidence { grid-template-rows: minmax(0, 1fr) auto; }
-	.located-evidence:has(.evidence-scroll-hint) { grid-template-rows: minmax(0, 1fr) auto auto; }
+	.located-evidence:has(.evidence-scroll-hint) { row-gap: 6px; }
 	.evidence-scroll-hint { margin: 0; padding-top: 4px; border-top: 1px solid currentColor; color: #c2cbc5; font: 11px/1.25 "SFMono-Regular", Consolas, monospace; }
+	.scroll-hint-hidden { visibility: hidden; }
+	[data-evidence-frame="1930-enumerator-rules"] .chapter-evidence :is(.evidence-copy, .source-provenance) { border: 0; }
+	[data-evidence-frame="1930-enumerator-rules"] .source-provenance summary { text-decoration: underline; text-underline-offset: 3px; }
+	[data-evidence-frame="1930-enumerator-rules"] .evidence-scroll-hint { border: 0; }
 	.chapter-one-annotation .evidence-scroll-hint { color: #645434; }
 	.wong-annotation .evidence-scroll-hint { color: #dcc5a6; }
 	.chapter-one-annotation:not(.wong-annotation) :global(.archive-image-trigger.field-detail) { min-height: 105px; }
 	@media (orientation: landscape) and (max-height: 500px) {
 		.opening-title { bottom: 13%; max-width: 60%; }
-		.chapter-three-title:not(.chapter-three-settled) { bottom: 14%; }
+		.chapter-three-title:not(.chapter-three-settled) { bottom: 15%; }
 		.chapter-three-title h1, [data-chapter="chapter4"] .chapter-enter h1 {
-			font-size: clamp(23px, 4vw, 32px);
+			font-size: clamp(17.35px, 2.878vw, 22.87px);
 		}
-		.chapter-three-settled h1 { font-size: 23px; }
+		.chapter-three-settled h1 { max-width: min(33ch, 49vw); font-size: 17.35px; }
 		[data-chapter="chapter4"] .chapter-enter { top: 4%; max-width: 72%; }
 		[data-chapter="chapter4"] .chapter-enter p:last-child { max-width: 34ch; }
 	}
-	@media (prefers-reduced-motion: reduce) { .chapter-enter, .chapter-three-title, .memory-pause, .located-evidence.chapter-two-photograph, .finale { animation: none; opacity: 1; translate: none; } }
+	.motion-reduced :is(.chapter-enter, .chapter-three-title, .memory-pause, .located-evidence.chapter-two-photograph, .finale) { animation: none; opacity: 1; translate: none; }
 	.control-chevron { display: block; flex: 0 0 auto; }
 	.chevron-back { transform: scaleX(-1); }
 	.chevron-opening { width: 24px; height: 32px; }
@@ -1000,15 +1257,154 @@
 	.chapter-evidence details[open] .source-hide { display: inline; }
 	.chapter-evidence details[open] summary { color: #c8c0ab; }
 	.chapter-one-annotation:not(.wong-annotation) details[open] summary { color: #625846; }
-	.ending-caption { display: grid; grid-template-columns: max-content max-content; column-gap: 16px; border-left: 0; padding: 0; }
+	.ending-caption { display: grid; left: auto; right: 4%; grid-template-columns: max-content max-content; column-gap: 16px; border-left: 0; padding: 0; }
 	.ending-caption .ending-explore { grid-column: 1 / -1; justify-self: start; }
 	.ending-caption .return-action { font: 500 13px/1.3 "SFMono-Regular", Consolas, monospace; }
 	.ending-caption .return-action:is(:hover, :active) { color: #f0d5a1; }
 	@media (orientation: landscape) and (max-height: 500px) {
-		.ending-caption { left: auto; right: max(20px, env(safe-area-inset-right)); bottom: max(18px, env(safe-area-inset-bottom)); grid-template-columns: max-content; justify-items: end; row-gap: 6px; }
-		.ending-caption .ending-explore { justify-self: end; }
+		.ending-caption { top: 56%; left: auto; right: max(20px, env(safe-area-inset-right)); bottom: auto; grid-template-columns: max-content; justify-items: start; row-gap: 6px; }
+		.ending-caption .ending-explore { justify-self: start; }
+		.ending-caption .quiet-action:last-child { justify-self: end; }
 		.ending-caption .quiet-action { font-size: 14px; }
 		.evidence-actions { gap: 3px; }
 	}
 
+	.chapter-enter, .chapter-live { top: 1.8%; }
+	.narrative-caption.chapter-enter h1, .narrative-caption.chapter-live h2 { max-width: 34ch; font-size: clamp(17.35px, 2.405vw, 30.75px); text-wrap: balance; text-shadow: 0 1px 8px #111315, 0 0 14px #111315; }
+
+	.narrative-stage .evidence-toggle::before, .narrative-stage .evidence-toggle::after,
+	.explore-chapter-row .chapter-selection button::before, .explore-chapter-row .chapter-selection button::after,
+	.chapter-menu .chapter-menu-actions button::before, .chapter-menu .chapter-menu-actions button::after { content: none; }
+	.narrative-stage .evidence-toggle,
+	.chapter-menu .chapter-menu-actions button { padding-inline: 6px; }
+	.nga-navigation .chevron-opening { animation: opening-invitation 520ms ease-in-out both; }
+	@keyframes opening-invitation { 50% { transform: translateX(4px); } }
+	.ending-card { position: absolute; z-index: 5; top: 21%; left: 5%; width: min(500px, 45%); padding: 22px 26px; background: #080a0be0; color: var(--paper); pointer-events: none; }
+	.ending-title h1 { margin: 8px 0 18px; font: 400 clamp(27px, 3vw, 40px)/1.12 Georgia, serif; text-wrap: balance; }
+	.ending-title p { margin: 0; color: #d9c599; font: 11px/1.3 "SFMono-Regular", Consolas, monospace; }
+	.ending-author { margin: 0; color: #f0eee7; font: 11px/1.4 "SFMono-Regular", Consolas, monospace; }
+	.ending-honor { position: absolute; z-index: 5; top: 57%; left: 5%; width: min(425px, 43%); padding: 15px 18px; background: #080a0be0; color: #a9afa9; pointer-events: none; }
+	.ending-honor p { margin: 0 0 5px; font: 10px/1.35 "SFMono-Regular", Consolas, monospace; }
+	.ending-honor p:last-child { margin-bottom: 0; }
+	.ending-honor .ending-honor-title { margin-bottom: 10px; color: #d9c599; font-size: 11px; }
+	.ending-honor .ending-honor-team { color: #f0eee7; }
+	@media (orientation: landscape) and (max-height: 500px) {
+		.ending-card { top: 12%; left: max(18px, env(safe-area-inset-left)); width: min(360px, 42%); padding: 12px 15px; }
+		.ending-title h1 { margin: 5px 0 10px; font-size: clamp(21px, 3vw, 27px); }
+		.ending-author { font-size: 9px; }
+		.ending-honor { top: 56%; left: max(18px, env(safe-area-inset-left)); width: min(365px, 46%); padding: 9px 12px; }
+		.ending-honor p { margin-bottom: 3px; font-size: 8px; line-height: 1.25; }
+		.ending-honor .ending-honor-title { margin-bottom: 5px; font-size: 9px; }
+	}
+	.reading-note { margin-block: 14px; padding-inline-start: 9px; border-inline-start: 1px solid #938566; font-size: 12px; }
+	.reading-note a { color: var(--accent); }
+	.chapter-menu-exploring { top: 2%; left: auto; right: 4%; width: min(620px, 62%); border: 0; padding: 0; background: transparent; display: grid; justify-items: end; gap: 5px; }
+	.chapter-menu-exploring > .network-provenance { margin: 0; max-width: 62ch; color: var(--muted); font: 11px/1.45 "SFMono-Regular", Consolas, monospace; text-align: right; }
+	.chapter-menu-exploring .chapter-menu-actions { margin: 0; justify-content: flex-end; }
+	.explore-chapter-row { position: absolute; z-index: 4; left: 4%; right: 4%; bottom: max(12px, env(safe-area-inset-bottom)); pointer-events: auto; }
+	.explore-chapter-row .chapter-selection { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+	.explore-chapter-row .chapter-selection button { display: flex; flex: 0 0 auto; align-items: center; gap: 7px; min-height: 36px; border: 0; padding: 4px 0; white-space: nowrap; overflow-wrap: normal; }
+	@media (max-width: 900px) {
+		.chapter-menu-exploring { width: min(520px, 88%); }
+		.chapter-menu-exploring > .network-provenance { max-width: none; font-size: 9px; }
+		.chapter-menu-exploring .chapter-menu-actions button { min-height: 36px; padding: 4px 3px; font-size: 10px; }
+		.explore-chapter-row { overflow-x: auto; scrollbar-width: thin; }
+		.explore-chapter-row .chapter-selection button { min-height: 36px; padding: 4px 0; font-size: 9px; }
+	}
+	@media (orientation: landscape) and (max-height: 500px) {
+		.full-explore .narrative-network :global(.network-svg) { transform: scaleY(.9); transform-origin: 50% 90px; }
+	}
+	@media (orientation: portrait) and (max-width: 800px) {
+		.full-explore .narrative-network { bottom: 56px; }
+	}
+	@media (max-width: 500px) {
+		.chapter-menu-exploring { left: 4%; width: auto; }
+		.chapter-menu-exploring > .network-provenance { font-size: 9px; }
+		.explore-chapter-row .chapter-selection { min-width: 640px; }
+	}
+	.motion-reduced .nga-navigation .chevron-opening { animation: none; }
+
+	.narrative-stage[data-chapter]:not([data-chapter="opening"])[data-narrative-phase="explore"] :global(.category-focus-panel) {
+		top: auto;
+		bottom: 16%;
+		width: min(410px, 45%);
+	}
+	.narrative-stage[data-chapter]:not([data-chapter="opening"])[data-narrative-phase="explore"] :global(.category-focus-panel.focus-locked) { pointer-events: auto; }
+	@media (orientation: landscape) and (max-height: 500px) {
+		.narrative-caption.chapter-enter h1, .narrative-caption.chapter-live h2 { max-width: min(72vw, 55ch); font-size: 16.56px; }
+		.chapter-enter { top: 3%; }
+		.chapter-live { top: 2.5%; }
+	}
+
+
+	.narrative-stage.compact-landscape[data-mobile-presentation="landscape-first"] .located-evidence[data-evidence-beat] {
+		inset: max(8px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) 50%;
+		width: auto;
+		min-width: 0;
+		height: auto;
+		max-height: none;
+		padding: 9px 12px;
+	}
+	.compact-landscape .chapter-evidence {
+		overscroll-behavior: contain;
+		touch-action: pan-y;
+		scroll-padding-block: 6px;
+	}
+	.compact-landscape .chapter-evidence :is(.evidence-copy p, .historical-evidence, .text-evidence, .chapter-two-source p) { font-size: 15px; line-height: 1.4; }
+	.compact-landscape .chapter-evidence :is(.source-provenance, .chapter-two-source) summary { font-size: 13px; }
+	.compact-landscape .located-evidence .evidence-actions button { min-width: 54px; padding-inline: 8px; font-size: 13px; }
+	.compact-landscape .evidence-actions .evidence-primary {
+		border-bottom: 0;
+		background: #e7d7ad;
+		color: #211e16;
+	}
+	.compact-landscape .evidence-actions .evidence-primary:active { background: #ccbb92; color: #211e16; }
+	.mobile-reading-heading {
+		position: absolute;
+		z-index: 3;
+		top: max(8px, env(safe-area-inset-top));
+		left: max(14px, env(safe-area-inset-left));
+		right: 52%;
+		pointer-events: none;
+		text-shadow: 0 1px 5px #111315, 0 1px 12px #111315;
+	}
+	.mobile-reading-heading p { margin: 0 0 3px; color: var(--muted); font: 11px/1.25 "SFMono-Regular", Consolas, monospace; }
+	.mobile-reading-heading h2 { margin: 0; max-width: 34ch; font: 400 14.11px/1.15 Georgia, serif; text-wrap: balance; }
+	.compact-landscape .camera-caption { top: max(18px, env(safe-area-inset-top)); right: max(18px, env(safe-area-inset-right)); color: var(--paper); font-size: 13px; }
+	.compact-landscape :global(.category-label:is(.evidence-label, .reading-endpoint)),
+	.compact-landscape :global(.year-label.evidence-label),
+	.compact-landscape :global(.origin-endpoint :is(.category-label, .year-label)) {
+		font-size: 32px !important;
+		font-weight: 650;
+		paint-order: stroke;
+		stroke: #111315;
+		stroke-width: 4;
+	}
+	/* Separate adjacent reading labels while their nodes and ticks stay fixed. */
+	.compact-landscape :global([data-year-id="year-1980"].origin-endpoint .year-label),
+	.compact-landscape:has([data-evidence-frame="1930-enumerator-rules"]) :global([data-year-id="year-1930"] .year-label) {
+		transform: translateY(35px);
+	}
+	.compact-landscape:has([data-evidence-frame="island-census-scope"]) :global([data-category-id="guamanian-or-chamorro"] .category-label) {
+		transform: translateY(-35px);
+	}
+	.compact-landscape .opening-skip { right: max(18px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom)); min-height: 44px; }
+	.compact-landscape .opening-replay { left: max(18px, env(safe-area-inset-left)); bottom: max(8px, env(safe-area-inset-bottom)); }
+	.compact-landscape .opening-handoff .opening-next { right: max(12px, env(safe-area-inset-right)); }
+	.compact-landscape .narrative-caption:is(.chapter-enter, .chapter-live, .chapter-three-settled) { left: max(18px, env(safe-area-inset-left)); }
+	.compact-landscape .chapter-menu-exploring { left: auto; right: max(18px, env(safe-area-inset-right)); width: min(520px, 62%); }
+
+	@font-face {
+		font-family: 'Source Serif 4';
+		src: url('../assets/fonts/SourceSerif4-Latin.woff2') format('woff2');
+		font-weight: 380 450;
+		font-style: normal;
+		font-display: swap;
+	}
+	.located-evidence .chapter-evidence p.evidence-narrative {
+		font-family: 'Source Serif 4', Georgia, 'Times New Roman', serif;
+		font-weight: 380;
+		font-optical-sizing: none;
+		font-variation-settings: 'opsz' 13;
+	}
 </style>

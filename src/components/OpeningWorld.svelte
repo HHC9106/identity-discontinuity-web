@@ -7,7 +7,7 @@
 	export let onAssetError: () => void;
 	// Fixed positions from the approved composition pair, in graph world units.
 	const portrait = { id: 'portrait', href: portraitUrl, x: 600, y: 440, width: 239, height: 270, label: 'Queen Liliʻuokalani portrait with original handwritten inscription' };
-	const classification = { id: 'classification', href: classificationUrl, x: 1008, y: 452, width: 218, height: 154, label: '1930 Census schedule, Color or race, shown with adjacent fields' };
+	const classification = { id: 'classification', href: classificationUrl, x: 982, y: 475, width: 137, height: 137 * 130 / 184, label: '1930 enumerator applicant test schedule, Color or race. Source: U.S. Census Bureau.' };
 	const street = { id: 'street', href: streetUrl, x: 1030, y: 490, width: 335, height: 214, label: 'Dorothea Lange’s 1936 photograph of the Mexican quarter in Los Angeles' };
 	const instructions = { id: 'instructions', href: instructionsUrl, x: 628, y: 661, width: 382, height: 36, label: '2000 Census instruction, Mark one or more races' };
 	const details = [portrait, classification, street, instructions];
@@ -20,13 +20,10 @@
 			<stop offset=".55" stop-color="#111315" stop-opacity=".56" />
 			<stop offset="1" stop-color="#111315" stop-opacity="0" />
 		</radialGradient>
-		<filter id="opening-paper-feather" x="-15%" y="-15%" width="130%" height="130%">
-			<feGaussianBlur stdDeviation="5" />
-		</filter>
 	</defs>
 	<ellipse class="portrait-contrast" cx="698" cy="512" rx="124" ry="115"
 		fill="url(#opening-local-contrast)" aria-hidden="true" />
-	<ellipse class="table-contrast" cx="1117" cy="529" rx="143" ry="103"
+	<ellipse class="table-contrast" cx="1051" cy="529" rx="143" ry="103"
 		fill="url(#opening-local-contrast)" aria-hidden="true" />
 	<ellipse class="street-contrast" cx="1204" cy="593" rx="158" ry="111"
 		fill="url(#opening-local-contrast)" aria-hidden="true" />
@@ -38,7 +35,7 @@
 			<!-- The inset backing absorbs rear traces with the same fade as its scan. -->
 			<rect class="archive-occlusion" data-occlusion={id}
 				x={x + 9} y={y + 9} width={width - 18} height={height - 18}
-				fill="#111315" fill-opacity=".86" filter="url(#opening-paper-feather)" aria-hidden="true" />
+				rx="5" fill="#111315" fill-opacity=".86" aria-hidden="true" />
 		{/if}
 		<image class="archive-detail" data-detail={id}
 			{href} onerror={onAssetError}

@@ -2,10 +2,10 @@ import assert from 'node:assert/strict';
 import { access } from 'node:fs/promises';
 import { createServer } from 'vite';
 
-const server = await createServer({ server: { middlewareMode: true }, appType: 'custom' });
+const server = await createServer({ configLoader: 'runner', cacheDir: process.env.ID_QC_CACHE_DIR, server: { middlewareMode: true }, appType: 'custom' });
 try {
 	const { evidenceFrames } = await server.ssrLoadModule('/src/data/evidenceFrames.ts');
-	const { evidenceCameraBox, islandOpeningCamera } = await server.ssrLoadModule('/src/networkCamera.ts');
+	const { evidenceCameraBox, islandOpeningCamera, landscapeReadingCamera } = await server.ssrLoadModule('/src/networkCamera.ts');
 	const { archiveAssets } = await server.ssrLoadModule('/src/data/archiveAssets.ts');
 	const { createNetworkLayout } = await server.ssrLoadModule('/src/layout.ts');
 	const { categories, years, displayEdges, sourceIslandAnchors, sourceIslandCategoryLinks } = await server.ssrLoadModule('/src/data/sourceDerived2024.ts');
@@ -38,7 +38,12 @@ try {
 	assert.equal(firstOrigin.archivalItemId, 'census1970Origin');
 	assert.equal(secondOrigin.archivalItemId, 'census1980');
 	assert(firstOrigin.showImage && secondOrigin.showImage);
-	assert.notDeepEqual(evidenceCameraBox(layout, firstOrigin), evidenceCameraBox(layout, secondOrigin));
+	const originBox = evidenceCameraBox(layout, firstOrigin);
+	assert.deepEqual(originBox, evidenceCameraBox(layout, secondOrigin));
+	assert.deepEqual(
+		landscapeReadingCamera(layout, firstOrigin, originBox, 844, 390),
+		landscapeReadingCamera(layout, secondOrigin, originBox, 844, 390),
+	);
 	for (const frames of Object.values(evidenceFrames)) {
 		assert(frames.some((frame) => frame.perspective === 'institutional'));
 		assert(frames.some((frame) => frame.perspective !== 'institutional' && frame.narrativeBridge));
@@ -64,15 +69,22 @@ try {
 	const petition = evidenceFrames.chapter3.find(({ frameId }) => frameId === 'hawaiian-petition-1897');
 	assert(petition.showImage && petition.rightsStatus === 'public-domain-marked');
 	assert.equal(evidenceFrames.chapter3[0].frameId, 'hawaii-federal-census-1900');
-	assert.equal(evidenceFrames.chapter4[0].frameId, 'ryan-graham-1997');
+	assert.deepEqual(evidenceFrames.chapter4.map(({ frameId }) => frameId), [
+		'1990-race-instructions', 'ryan-graham-1997', '2000-multiple-races',
+	]);
 	const chapterOne = evidenceFrames.chapter1;
 	assert.deepEqual(chapterOne.map(({ frameId }) => frameId), [
-		'1930-color', '1930-enumerator-rules', '1930-birthplace', 'wong-kim-ark-return', 'wong-kim-ark-decision',
+		'1930-enumerator-rules', '1930-color', '1930-birthplace', 'wong-kim-ark-return', 'wong-kim-ark-decision',
 	]);
 	const selectedLine = 'edge-chinese-year-1930';
-	const archiveBox = evidenceCameraBox(layout, chapterOne[0], selectedLine);
+	const archiveBox = evidenceCameraBox(layout, chapterOne[1], selectedLine);
 	assert.notDeepEqual(archiveBox, evidenceCameraBox(layout));
-	for (const frame of chapterOne) assert.deepEqual(evidenceCameraBox(layout, frame, selectedLine), archiveBox);
+	for (const frame of chapterOne.slice(1)) assert.deepEqual(evidenceCameraBox(layout, frame, selectedLine), archiveBox);
+	assert.notDeepEqual(evidenceCameraBox(layout, chapterOne[0]), archiveBox);
+	assert.equal(chapterOne[0].associationType, 'contextual');
+	assert.deepEqual(chapterOne[0].relatedCategoryIds, ['mixed-black']);
+	assert.equal(evidenceFrames.chapter4.length, 3);
+	assert.equal(evidenceFrames.chapter4.at(-1).frameId, '2000-multiple-races');
 	for (const frame of chapterOne.slice(3)) {
 		assert.equal(frame.associationType, 'contextual');
 		assert.deepEqual(frame.relatedYearIds, []);
@@ -80,7 +92,7 @@ try {
 		assert.equal(frame.documentImages.length, 1);
 		assert.equal(frame.rightsStatus, 'public-domain-marked');
 	}
-	assert.equal(chapterOne[1].documentImages.length, 2);
+	assert.equal(chapterOne[0].documentImages.length, 2);
 	for (const frame of chapterOne) {
 		for (const image of frame.documentImages ?? []) {
 			await access(new URL(`../public/archives/${image.file}`, import.meta.url));
