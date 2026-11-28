@@ -24,7 +24,8 @@
 	type Phase = 'overview' | 'enter' | 'camera' | 'evidence' | 'guide-return' | 'return' | 'explore' | 'line-focus' | 'continue' | 'ending';
 	let chapter: Chapter = 'opening';
 	let phase: Phase = 'overview';
-	const openingQuestion = 'What happens when the ways we identify ourselves do not fit the identities institutions assign to us?';
+	const openingQuestionLines = ['What happens when the ways we identify ourselves', 'do not fit the identities institutions assign to us?'];
+	const openingQuestion = openingQuestionLines.join(' ');
 	const openingQuestionFadeMs = 560;
 	let openingComplete = false;
 	let openingControlsReady = false;
@@ -439,7 +440,9 @@
 
 	{#if phase === 'overview'}
 		{#if openingComplete}
-			<p class="opening-network-question" style:--opening-question-fade={openingQuestionFadeMs + 'ms'}>{openingQuestion}</p>
+			<p class="opening-network-question" style:--opening-question-fade={openingQuestionFadeMs + 'ms'}>
+				<span>{openingQuestionLines[0]}</span><br />{' '}<span>{openingQuestionLines[1]}</span>
+			</p>
 		{/if}
 		{#if openingControlsReady}
 			<div class="opening-handoff opening-first-handoff">
@@ -701,11 +704,11 @@
 	.narrative-caption p { margin: 0; color: var(--muted); font: 12px/1.35 "SFMono-Regular", Consolas, monospace; }
 	.chapter-three-title { top: auto; bottom: 15.5%; width: max-content; isolation: isolate; pointer-events: none; }
 	.chapter-three-title::before { content: ""; position: absolute; z-index: -1; inset: -10px -18px; background: radial-gradient(ellipse at 48% 52%, #111315f2 0%, #111315dd 58%, #11131500 80%); }
-	.chapter-three-title h1 { font-size: clamp(20.9px, 3.0875vw, 40.85px); max-width: 29ch; text-wrap: balance; text-shadow: 0 1px 4px #111315, 0 0 9px #111315; }
+	.chapter-three-title h1 { font-size: clamp(17.35px, 2.5626vw, 33.91px); max-width: 29ch; text-wrap: balance; text-shadow: 0 1px 4px #111315, 0 0 9px #111315; }
 	.chapter-three-enter { animation: chapter-three-intro var(--chapter-title-duration) ease both; }
 	.chapter-three-retiring { animation: chapter-three-fade 170ms ease-out reverse both; }
 	.chapter-three-settled { top: 2.5%; bottom: auto; animation: chapter-three-fade 190ms ease-out both; }
-	.chapter-three-settled h1 { max-width: min(24ch, 32vw); font-size: clamp(20.9px, 2.8025vw, 35.15px); }
+	.chapter-three-settled h1 { max-width: min(24ch, 32vw); font-size: clamp(17.35px, 2.3261vw, 29.17px); }
 	@keyframes chapter-three-intro { 0% { opacity: 0; } 12%, 100% { opacity: 1; } }
 	@keyframes chapter-three-fade { from { opacity: 0; } to { opacity: 1; } }
 	.chapter-enter { pointer-events: none; animation: chapter-title var(--chapter-title-duration, var(--chapter-enter)) ease both; }
@@ -713,16 +716,17 @@
 	.opening-network-question {
 		position: absolute;
 		z-index: 3;
-		inset-inline: max(12px, env(safe-area-inset-left)) max(12px, env(safe-area-inset-right));
+		left: calc(50% - 2.55cqw);
 		top: 55.5%;
-		transform: translate(-2.4cqw, -50%);
-		width: 37%;
-		padding: 1em clamp(24px, 3.25cqw, 56px);
+		transform: translate(-50%, -50%);
+		width: max-content;
+		max-width: 72%;
+		padding: 1em 1.65em;
 		isolation: isolate;
 		margin: 0 auto;
 		color: var(--paper);
 		font: 400 clamp(10.5px, calc(2.25px + 2.7cqh), 19.5px)/1.15 Georgia, serif;
-		text-align: left;
+		text-align: center;
 		text-wrap: balance;
 		pointer-events: none;
 		animation: opening-network-question var(--opening-question-fade) ease-out both;
@@ -735,9 +739,6 @@
 		border-radius: 8px;
 		background: rgb(0 0 0 / .66);
 		filter: blur(5px);
-	}
-	@media (orientation: landscape) and (max-height: 500px) {
-		.opening-network-question { width: 37%; padding: 1.1em clamp(18px, 2.85cqw, 28px); }
 	}
 	@keyframes opening-network-question { from { opacity: 0; } to { opacity: 1; } }
 	@media (prefers-reduced-motion: reduce) {
@@ -1058,7 +1059,7 @@
 	}
 	.opening-title { position: absolute; z-index: 3; left: 5%; bottom: 8%; max-width: min(85%, 540px); pointer-events: none; color: var(--paper); text-shadow: 0 1px 6px #111315, 0 0 14px #111315; animation: opening-title 2850ms 300ms both; }
 	.combined-opening .opening-title { animation: combined-opening-title 4200ms 250ms both; }
-	.opening-title h1 { margin: 0 0 5px; font: 400 clamp(23px, 3.32vw, 48px)/1.08 Georgia, serif; }
+	.opening-title h1 { margin: 0 0 5px; font: 400 clamp(28px, 4vw, 58px)/1.08 Georgia, serif; }
 	.opening-title p { margin: 0; font: 15px/1.4 Georgia, serif; }
 	@keyframes combined-opening-title { 0%, 100% { opacity: 0; } 9%, 84% { opacity: 1; } }
 	@keyframes opening-title { 0%, 100% { opacity: 0; } 20%, 63% { opacity: 1; } }
@@ -1075,9 +1076,9 @@
 		.opening-title { bottom: 13%; max-width: 60%; }
 		.chapter-three-title:not(.chapter-three-settled) { bottom: 15%; }
 		.chapter-three-title h1, [data-chapter="chapter4"] .chapter-enter h1 {
-			font-size: clamp(20.9px, 3.4675vw, 27.55px);
+			font-size: clamp(17.35px, 2.878vw, 22.87px);
 		}
-		.chapter-three-settled h1 { max-width: min(33ch, 49vw); font-size: 20.9px; }
+		.chapter-three-settled h1 { max-width: min(33ch, 49vw); font-size: 17.35px; }
 		[data-chapter="chapter4"] .chapter-enter { top: 4%; max-width: 72%; }
 		[data-chapter="chapter4"] .chapter-enter p:last-child { max-width: 34ch; }
 	}
@@ -1118,7 +1119,7 @@
 	}
 
 	.chapter-enter, .chapter-live { top: 1.8%; }
-	.narrative-caption.chapter-enter h1, .narrative-caption.chapter-live h2 { max-width: 34ch; font-size: clamp(20.9px, 2.8975vw, 37.05px); text-wrap: balance; text-shadow: 0 1px 8px #111315, 0 0 14px #111315; }
+	.narrative-caption.chapter-enter h1, .narrative-caption.chapter-live h2 { max-width: 34ch; font-size: clamp(17.35px, 2.405vw, 30.75px); text-wrap: balance; text-shadow: 0 1px 8px #111315, 0 0 14px #111315; }
 
 	.narrative-stage .evidence-toggle::before, .narrative-stage .evidence-toggle::after,
 	.chapter-menu .chapter-selection button::before, .chapter-menu .chapter-selection button::after,
@@ -1146,7 +1147,7 @@
 	}
 	.narrative-stage[data-chapter]:not([data-chapter="opening"])[data-narrative-phase="explore"] :global(.category-focus-panel.focus-locked) { pointer-events: auto; }
 	@media (orientation: landscape) and (max-height: 500px) {
-		.narrative-caption.chapter-enter h1, .narrative-caption.chapter-live h2 { max-width: min(72vw, 55ch); font-size: 19.95px; }
+		.narrative-caption.chapter-enter h1, .narrative-caption.chapter-live h2 { max-width: min(72vw, 55ch); font-size: 16.56px; }
 		.chapter-enter { top: 3%; }
 		.chapter-live { top: 2.5%; }
 	}
@@ -1184,7 +1185,7 @@
 		text-shadow: 0 1px 5px #111315, 0 1px 12px #111315;
 	}
 	.mobile-reading-heading p { margin: 0 0 3px; color: var(--muted); font: 11px/1.25 "SFMono-Regular", Consolas, monospace; }
-	.mobile-reading-heading h2 { margin: 0; max-width: 34ch; font: 400 17px/1.15 Georgia, serif; text-wrap: balance; }
+	.mobile-reading-heading h2 { margin: 0; max-width: 34ch; font: 400 14.11px/1.15 Georgia, serif; text-wrap: balance; }
 	.compact-landscape .camera-caption { top: max(18px, env(safe-area-inset-top)); right: max(18px, env(safe-area-inset-right)); color: var(--paper); font-size: 13px; }
 	.compact-landscape :global(.category-label:is(.evidence-label, .reading-endpoint)),
 	.compact-landscape :global(.year-label.evidence-label),
