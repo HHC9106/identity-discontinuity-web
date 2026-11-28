@@ -156,7 +156,7 @@ main, .topbar { width: min(1480px, 100% - 96px); margin-inline: auto; }
 @keyframes indian-naming-exchange {
 	0% { opacity: var(--naming-start-opacity); stroke: var(--naming-original-color); }
 	25% { opacity: .9; stroke: var(--naming-original-color); }
-	53% { opacity: .85; stroke: var(--naming-partner-color); }
+	53% { opacity: .85; stroke: color-mix(in srgb, var(--naming-original-color) 55%, #ffe6a4); }
 	76% { opacity: .94; stroke: var(--naming-original-color); }
 	100% { opacity: var(--naming-rest-opacity); stroke: var(--naming-original-color); }
 }

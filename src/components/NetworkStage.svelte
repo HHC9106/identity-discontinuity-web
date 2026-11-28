@@ -527,8 +527,8 @@
 				{@const chapterTwoDisappearing = chapterTwoShot === 'absence' && edge.id === 'edge-mexican-year-1930'}
 				{@const chapterTwoContextLine = chapterTwoShot === 'community' && edge.id === 'edge-mexican-year-1930'}
 				{@const chapterTwoFocus = Boolean(chapterTwoShot && chapterTwoShot !== 'community' && edge.id === chapterTwoFocusEdge(chapterTwoShot))}
-				{@const indianNamingLine = indianNamingCueActive && chapterTwoShot === 'race' && (edge.id === 'edge-indian-year-1930' || edge.id === 'edge-hindu-year-1930')}
-				{@const indianNamingRest = edge.categoryId === 'indian' ? .82 : .67}
+				{@const indianNamingLine = indianNamingCueActive && chapterTwoShot === 'race' && edge.id === 'edge-indian-year-1930'}
+				{@const indianNamingRest = .82}
 				{@const originComparison = originReading && (edge.id === chapterTwoFocusEdge('sample') || edge.id === chapterTwoFocusEdge('origin'))}
 				{@const chapterTwoGrowing = !reducedMotion && activeChapterEntering && chapter === 'chapter2' && role === 'current'}
 				{@const timingSeed = (category.order * 29 + year.order * 17) % 101}
@@ -574,8 +574,7 @@
 						class:chapter-two-spotlight={Boolean(chapterTwoShot)}
 						class:indian-naming-line={indianNamingLine && !reducedMotion}
 						style:--naming-original-color={indianNamingLine ? color : undefined}
-						style:--naming-partner-color={indianNamingLine ? categoryById[edge.categoryId === 'indian' ? 'hindu' : 'indian'].color : undefined}
-						style:--naming-start-opacity={indianNamingLine ? edge.categoryId === 'indian' ? .26 : .03 : undefined}
+						style:--naming-start-opacity={indianNamingLine ? .26 : undefined}
 						style:--naming-rest-opacity={indianNamingLine ? indianNamingRest : undefined}
 						class:chapter-two-pulse={chapterTwoGrowing}
 						class:chapter-two-disappearing={chapterTwoDisappearing && !reducedMotion}
@@ -601,7 +600,7 @@
 						opacity={chapter === 'chapter1' && evidenceExamining && evidenceAssociation?.relatedCategoryIds.includes('mixed-black') ? (edge.categoryId === 'mixed-black' ? Math.max(baseOpacity * .88, .38) : baseOpacity * (chapter1ExhibitionBlack ? .52 : chapterOneGuideReturning && role === 'current' ? .49 : .19)) :
 						territorialRoutes.length ? (territorialEdge ? Math.max(baseOpacity, .82) : baseOpacity * .23) :
 						chapterFourReading ? (evidenceRelevant ? Math.max(baseOpacity, .81) : baseOpacity * .18) :
-						chapterTwoShot ? (indianNamingLine ? indianNamingRest : chapterTwoFocus ? 1 : originComparison ? .22 : chapterTwoDisappearing ? 0 : chapterTwoContextLine ? 1 : chapterTwoShot === 'absence' ? role === 'current' ? baseOpacity * 0.28 : Math.max(baseOpacity * 0.5, 0.045) : baseOpacity * (role === 'current' ? 0.28 : 0.12)) : cameraEdgeId ? edgeOpacity : evidenceExamining && evidenceRelevant ? Math.max(edgeOpacity, baseOpacity) : evidenceExamining && !chapter1FocusEdge ? edgeOpacity * 0.35 : edgeOpacity}
+						chapterTwoShot ? (chapterTwoShot === 'race' && edge.id === 'edge-hindu-year-1930' ? 0 : indianNamingLine ? indianNamingRest : chapterTwoFocus ? 1 : originComparison ? .22 : chapterTwoDisappearing ? 0 : chapterTwoContextLine ? 1 : chapterTwoShot === 'absence' ? role === 'current' ? baseOpacity * 0.28 : Math.max(baseOpacity * 0.5, 0.045) : baseOpacity * (role === 'current' ? 0.28 : 0.12)) : cameraEdgeId ? edgeOpacity : evidenceExamining && evidenceRelevant ? Math.max(edgeOpacity, baseOpacity) : evidenceExamining && !chapter1FocusEdge ? edgeOpacity * 0.35 : edgeOpacity}
 						clip-path={growing ? `url(#chapter-growth-${edge.id})` : undefined}
 						aria-hidden="true"
 					/>
