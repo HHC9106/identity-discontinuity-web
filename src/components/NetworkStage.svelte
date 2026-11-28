@@ -161,6 +161,7 @@
 	export let cameraEdgeId: string | undefined = undefined;
 	export let chapterOneGuideReturning = false;
 	export let chapterThreeRelayStarted = false;
+	export let indianNamingCueActive = false;
 	$: territorialRoutes = chapter === 'chapter3' && cameraFrame ? chapterThreeEvidenceRoutes[cameraFrame.frameId] ?? [] : [];
 	$: emphasizedIslands = new Set(territorialRoutes.map(({ island }) => island));
 	$: emphasizedCategories = new Set(territorialRoutes.map(({ category }) => category));
@@ -526,6 +527,8 @@
 				{@const chapterTwoDisappearing = chapterTwoShot === 'absence' && edge.id === 'edge-mexican-year-1930'}
 				{@const chapterTwoContextLine = chapterTwoShot === 'community' && edge.id === 'edge-mexican-year-1930'}
 				{@const chapterTwoFocus = Boolean(chapterTwoShot && chapterTwoShot !== 'community' && edge.id === chapterTwoFocusEdge(chapterTwoShot))}
+				{@const indianNamingLine = indianNamingCueActive && chapterTwoShot === 'race' && (edge.id === 'edge-indian-year-1930' || edge.id === 'edge-hindu-year-1930')}
+				{@const indianNamingRest = edge.categoryId === 'indian' ? .82 : .67}
 				{@const originComparison = originReading && (edge.id === chapterTwoFocusEdge('sample') || edge.id === chapterTwoFocusEdge('origin'))}
 				{@const chapterTwoGrowing = !reducedMotion && activeChapterEntering && chapter === 'chapter2' && role === 'current'}
 				{@const timingSeed = (category.order * 29 + year.order * 17) % 101}
@@ -552,9 +555,9 @@
 					{/each}
 				{/if}
 				<g class:active-line-glow={chapter === 'chapter4' && role === 'current' && !chapterFourReading} color={color}>
-					{#if chapter === 'chapter2' && (chapterTwoFocus || chapterTwoContextLine || originComparison || role === 'current') || chapter === 'chapter3' && role === 'current'}
-						<line class="guided-edge-halo" x1={start.x} y1={start.y} x2={end.x} y2={end.y}
-							stroke={color} opacity={chapterTwoFocus || chapterTwoContextLine ? .25 : chapterTwoShot ? 0 : territorialRoutes.length ? (territorialEdge ? .22 : .035) : .17}
+					{#if chapter === 'chapter2' && (chapterTwoFocus || chapterTwoContextLine || originComparison || role === 'current' || indianNamingLine) || chapter === 'chapter3' && role === 'current'}
+						<line class="guided-edge-halo" class:indian-naming-halo={indianNamingLine && !reducedMotion} x1={start.x} y1={start.y} x2={end.x} y2={end.y}
+							stroke={color} opacity={indianNamingLine ? .19 : chapterTwoFocus || chapterTwoContextLine ? .25 : chapterTwoShot ? 0 : territorialRoutes.length ? (territorialEdge ? .22 : .035) : .17}
 							clip-path={growing ? `url(#chapter-growth-${edge.id})` : undefined} aria-hidden="true" />
 					{/if}
 					{#if chapterTwoGrowing}
@@ -569,6 +572,11 @@
 						class:opening-edge-stroke={openingCameraActive}
 						pathLength={chapterOneGrowing || openingCameraActive ? 1 : undefined}
 						class:chapter-two-spotlight={Boolean(chapterTwoShot)}
+						class:indian-naming-line={indianNamingLine && !reducedMotion}
+						style:--naming-original-color={indianNamingLine ? color : undefined}
+						style:--naming-partner-color={indianNamingLine ? categoryById[edge.categoryId === 'indian' ? 'hindu' : 'indian'].color : undefined}
+						style:--naming-start-opacity={indianNamingLine ? edge.categoryId === 'indian' ? .26 : .03 : undefined}
+						style:--naming-rest-opacity={indianNamingLine ? indianNamingRest : undefined}
 						class:chapter-two-pulse={chapterTwoGrowing}
 						class:chapter-two-disappearing={chapterTwoDisappearing && !reducedMotion}
 						data-chapter-two-focus={chapterTwoFocus ? chapterTwoShot : undefined}
@@ -589,11 +597,11 @@
 						x2={end.x}
 						y2={end.y}
 						stroke={color}
-						stroke-width={(lineFocusEdge || categoryFocusEdge) && visualFocusLocked || chapterTwoFocus || chapterTwoDisappearing || chapterTwoContextLine || originComparison ? visual.selectedLineWidth : diffuse && chapter === 'chapter1' ? chapterOneEmphasis.redCoreWidth : role === 'current' && chapter !== 'chapter1' ? 1.17 : visual.dataLineWidth}
+						stroke-width={indianNamingLine || (lineFocusEdge || categoryFocusEdge) && visualFocusLocked || chapterTwoFocus || chapterTwoDisappearing || chapterTwoContextLine || originComparison ? visual.selectedLineWidth : diffuse && chapter === 'chapter1' ? chapterOneEmphasis.redCoreWidth : role === 'current' && chapter !== 'chapter1' ? 1.17 : visual.dataLineWidth}
 						opacity={chapter === 'chapter1' && evidenceExamining && evidenceAssociation?.relatedCategoryIds.includes('mixed-black') ? (edge.categoryId === 'mixed-black' ? Math.max(baseOpacity * .88, .38) : baseOpacity * (chapter1ExhibitionBlack ? .52 : chapterOneGuideReturning && role === 'current' ? .49 : .19)) :
 						territorialRoutes.length ? (territorialEdge ? Math.max(baseOpacity, .82) : baseOpacity * .23) :
 						chapterFourReading ? (evidenceRelevant ? Math.max(baseOpacity, .81) : baseOpacity * .18) :
-						chapterTwoShot ? (chapterTwoFocus ? 1 : originComparison ? .22 : chapterTwoDisappearing ? 0 : chapterTwoContextLine ? 1 : chapterTwoShot === 'absence' ? role === 'current' ? baseOpacity * 0.28 : Math.max(baseOpacity * 0.5, 0.045) : baseOpacity * (role === 'current' ? 0.28 : 0.12)) : cameraEdgeId ? edgeOpacity : evidenceExamining && evidenceRelevant ? Math.max(edgeOpacity, baseOpacity) : evidenceExamining && !chapter1FocusEdge ? edgeOpacity * 0.35 : edgeOpacity}
+						chapterTwoShot ? (indianNamingLine ? indianNamingRest : chapterTwoFocus ? 1 : originComparison ? .22 : chapterTwoDisappearing ? 0 : chapterTwoContextLine ? 1 : chapterTwoShot === 'absence' ? role === 'current' ? baseOpacity * 0.28 : Math.max(baseOpacity * 0.5, 0.045) : baseOpacity * (role === 'current' ? 0.28 : 0.12)) : cameraEdgeId ? edgeOpacity : evidenceExamining && evidenceRelevant ? Math.max(edgeOpacity, baseOpacity) : evidenceExamining && !chapter1FocusEdge ? edgeOpacity * 0.35 : edgeOpacity}
 						clip-path={growing ? `url(#chapter-growth-${edge.id})` : undefined}
 						aria-hidden="true"
 					/>
