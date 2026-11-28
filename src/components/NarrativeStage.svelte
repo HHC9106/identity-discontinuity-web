@@ -1286,6 +1286,12 @@
 		.explore-chapter-row { overflow-x: auto; scrollbar-width: thin; }
 		.explore-chapter-row .chapter-selection button { min-height: 36px; padding: 4px 0; font-size: 9px; }
 	}
+	@media (orientation: landscape) and (max-height: 500px) {
+		.full-explore .narrative-network :global(.network-svg) { transform: scaleY(.9); transform-origin: 50% 90px; }
+	}
+	@media (orientation: portrait) and (max-width: 800px) {
+		.full-explore .narrative-network { bottom: 56px; }
+	}
 	@media (max-width: 500px) {
 		.chapter-menu-exploring { left: 4%; width: auto; }
 		.chapter-menu-exploring > .network-provenance { font-size: 9px; }
