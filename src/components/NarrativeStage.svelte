@@ -746,9 +746,12 @@
 		position: absolute;
 		z-index: -1;
 		inset: 0;
-		border-radius: 3px;
-		background: rgb(0 0 0 / .64);
-		filter: blur(4px);
+		border-radius: 2px;
+		background: rgb(0 0 0 / .72);
+		box-shadow: 0 0 5px 2px rgb(0 0 0 / .42);
+	}
+	@media (orientation: landscape) and (min-width: 700px) and (max-width: 1000px) and (max-height: 500px) {
+		.opening-network-question { font-size: clamp(12px, calc(2.5px + 2.95cqh), 15px); }
 	}
 	@keyframes opening-network-question { from { opacity: 0; } to { opacity: 1; } }
 	@media (prefers-reduced-motion: reduce) {

@@ -62,7 +62,17 @@
 		const rightOfCenter = Math.max(width * 0.2, width / 2 - 130);
 		const wideWidth = Math.max(naturalWidth, 1920 * 0.41 * width / rightOfCenter);
 		const wideHeight = wideWidth / ratio;
-		return [(1920 - wideWidth) / 2, (1080 - wideHeight) / 2, wideWidth, wideHeight];
+		const x = (1920 - wideWidth) / 2;
+		const y = (1080 - wideHeight) / 2;
+		if (width >= 700 && width <= 1000 && height <= 500 && width > height) {
+			// Grow into the left margin while leaving space for the arrow and Replay.
+			const zoom = 1.085;
+			const right = Math.max(...Object.values(networkLayout.categoryPoints).map(point => point.x));
+			const bottom = networkLayout.yearPoints['year-2020'].y;
+			const replayClearance = 10 * wideHeight / (height * zoom);
+			return [right - (right - x) / zoom, bottom - (bottom - y) / zoom + replayClearance, wideWidth / zoom, wideHeight / zoom];
+		}
+		return [x, y, wideWidth, wideHeight];
 	}
 
 	function watchOpeningHandoff(element: SVGSVGElement, active: boolean, layout: typeof networkLayout) {
