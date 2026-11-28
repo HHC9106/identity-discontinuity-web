@@ -141,6 +141,7 @@
 		if (item.frameId === '1930-enumerator-rules') return 'mixed-black-rules';
 		if (['1930-color', '1930-birthplace', 'wong-kim-ark-return', 'wong-kim-ark-decision'].includes(item.frameId)) return 'chinese-1930';
 		if (item.chapterTwoShot === 'race' || item.chapterTwoShot === 'community') return 'mexican-1930';
+		if (item.chapterTwoShot === 'sample' || item.chapterTwoShot === 'origin') return 'mexican-origin-comparison';
 		if (['hawaiian-petition-1897', 'hawaiian-womens-petition-1897', 'hawaiian-political-context', 'hawaiian-letter-1898'].includes(item.frameId)) return 'hawaiian-context';
 		return item.frameId;
 	}
@@ -1195,7 +1196,7 @@
 		stroke-width: 4;
 	}
 	/* Separate adjacent reading labels while their nodes and ticks stay fixed. */
-	.compact-landscape:has([data-evidence-frame="1980-origin-field"]) :global([data-year-id="year-1980"] .year-label),
+	.compact-landscape :global([data-year-id="year-1980"].origin-endpoint .year-label),
 	.compact-landscape:has([data-evidence-frame="1930-enumerator-rules"]) :global([data-year-id="year-1930"] .year-label) {
 		transform: translateY(35px);
 	}

@@ -5,7 +5,7 @@ import { createServer } from 'vite';
 const server = await createServer({ server: { middlewareMode: true }, appType: 'custom' });
 try {
 	const { evidenceFrames } = await server.ssrLoadModule('/src/data/evidenceFrames.ts');
-	const { evidenceCameraBox, islandOpeningCamera } = await server.ssrLoadModule('/src/networkCamera.ts');
+	const { evidenceCameraBox, islandOpeningCamera, landscapeReadingCamera } = await server.ssrLoadModule('/src/networkCamera.ts');
 	const { archiveAssets } = await server.ssrLoadModule('/src/data/archiveAssets.ts');
 	const { createNetworkLayout } = await server.ssrLoadModule('/src/layout.ts');
 	const { categories, years, displayEdges, sourceIslandAnchors, sourceIslandCategoryLinks } = await server.ssrLoadModule('/src/data/sourceDerived2024.ts');
@@ -38,7 +38,12 @@ try {
 	assert.equal(firstOrigin.archivalItemId, 'census1970Origin');
 	assert.equal(secondOrigin.archivalItemId, 'census1980');
 	assert(firstOrigin.showImage && secondOrigin.showImage);
-	assert.notDeepEqual(evidenceCameraBox(layout, firstOrigin), evidenceCameraBox(layout, secondOrigin));
+	const originBox = evidenceCameraBox(layout, firstOrigin);
+	assert.deepEqual(originBox, evidenceCameraBox(layout, secondOrigin));
+	assert.deepEqual(
+		landscapeReadingCamera(layout, firstOrigin, originBox, 844, 390),
+		landscapeReadingCamera(layout, secondOrigin, originBox, 844, 390),
+	);
 	for (const frames of Object.values(evidenceFrames)) {
 		assert(frames.some((frame) => frame.perspective === 'institutional'));
 		assert(frames.some((frame) => frame.perspective !== 'institutional' && frame.narrativeBridge));

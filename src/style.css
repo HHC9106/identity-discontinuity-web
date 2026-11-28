@@ -453,6 +453,14 @@ main.artwork-viewport:has(.combined-opening) { width: 100vw; height: 100dvh; }
 	.chapter-territorial .category-label { paint-order: stroke fill; stroke: #111315; stroke-width: 2px; }
 }
 
+.narrative-reveal :is([data-category-id], .year-layer > g).origin-endpoint {
+	opacity: 1;
+	transition: opacity 650ms ease-out;
+}
+.narrative-reveal :is([data-category-id], .year-layer > g).origin-endpoint-muted { opacity: .44; }
+@media (prefers-reduced-motion: reduce) {
+	.narrative-reveal :is([data-category-id], .year-layer > g).origin-endpoint { transition: none; }
+}
 .origin-endpoint .category-label, .origin-endpoint .year-label {
 	fill: var(--accent);
 	font-size: 22px !important;

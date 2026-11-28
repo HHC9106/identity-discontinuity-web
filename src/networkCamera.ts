@@ -48,7 +48,12 @@ export function landscapeReadingCamera(
 	const categoryIds = new Set([...frame.relatedCategoryIds, ...(edge ? [edge.categoryId] : [])]);
 	const yearIds = new Set([...(frame.cameraYearIds ?? frame.relatedYearIds), ...(edge ? [edge.yearId] : [])]);
 	if (frame.chapterTwoShot === 'absence') yearIds.add('year-1930');
-	if (frame.chapterTwoShot === 'origin') categoryIds.add('mexican');
+	if (frame.chapterTwoShot === 'sample' || frame.chapterTwoShot === 'origin') {
+		categoryIds.add('mexican');
+		categoryIds.add('mexican-mexican-american-chicano');
+		yearIds.add('year-1970');
+		yearIds.add('year-1980');
+	}
 	const points = [
 		...Array.from(categoryIds, id => layout.categoryPoints[id]),
 		...Array.from(yearIds, id => layout.yearPoints[id]),
@@ -114,10 +119,10 @@ export function evidenceCameraBox(layout: ReturnType<typeof createNetworkLayout>
 		}
 	}
 	if (frame.chapterTwoShot === 'sample' || frame.chapterTwoShot === 'origin') {
-		const points = [layout.categoryPoints.mexican, layout.yearPoints['year-1970']];
-		if (frame.chapterTwoShot === 'origin') {
-			points.push(layout.categoryPoints['mexican-mexican-american-chicano'], layout.yearPoints['year-1980']);
-		}
+		const points = [
+			layout.categoryPoints.mexican, layout.yearPoints['year-1970'],
+			layout.categoryPoints['mexican-mexican-american-chicano'], layout.yearPoints['year-1980'],
+		];
 		const centerX = (Math.min(...points.map(({ x }) => x)) + Math.max(...points.map(({ x }) => x))) / 2;
 		const centerY = (points[0].y + points[1].y) / 2;
 		const scale = 0.82;
