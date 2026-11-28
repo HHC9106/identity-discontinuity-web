@@ -28,6 +28,7 @@
 	const openingQuestion = openingQuestionLines.join(' ');
 	const openingQuestionFadeMs = 560;
 	let openingComplete = false;
+	let openingNetworkCenter = { x: 50, y: 50 };
 	let openingControlsReady = false;
 	let openingControlsTimer: ReturnType<typeof setTimeout>;
 	let openingHolding = false;
@@ -43,6 +44,7 @@
 	let openingSkipButton: HTMLButtonElement;
 	let endingComplete = false;
 	let evidenceCanScroll = false;
+	let evidenceHasOverflow = false;
 	let openingNextButton: HTMLButtonElement;
 	let continueButton: HTMLButtonElement;
 	let keyboardNavigation = false;
@@ -274,7 +276,9 @@
 		element.scrollTop = evidenceScroll.get(frameId) ?? 0;
 		const update = () => {
 			if (element.clientHeight) evidenceScroll.set(frameId, element.scrollTop);
-			evidenceCanScroll = element.scrollHeight - element.clientHeight - element.scrollTop > 5;
+			const scrollDistance = element.scrollHeight - element.clientHeight;
+			evidenceHasOverflow = scrollDistance > 5;
+			evidenceCanScroll = scrollDistance - element.scrollTop > 5;
 		};
 		const observer = new ResizeObserver(update);
 		observer.observe(element);
@@ -403,7 +407,7 @@
 		<NetworkStage {layoutPreset} artworkView={true} landscapeChapterOneReading={mobilePresentation === 'landscape-first'} {selectedEdgeId} onSelect={(id) => (selectedEdgeId = id)}
 			chapterThreeRelayStarted={chapterThreeRelayStarted} islandShot={chapter === 'chapter3' && phase === 'enter' ? islandShot : undefined}
 			cameraFrame={cameraFrame} {cameraDestination} cameraEdgeId={chapterOneCameraEdge} chapterOneGuideReturning={chapter === 'chapter1' && keepReadingDuringReturn} outgoingFrame={keepReadingDuringReturn || chapter === 'chapter2' && phase === 'guide-return' ? frame : undefined} onCameraSettled={finishCamera} onOpeningHold={beginOpeningHold} onOpeningSettled={finishOpening} onOpeningAssetError={() => (openingAssetsFailed = true)}
-			openingHandoffActive={chapter === 'opening' && phase === 'overview' && openingComplete} openingCameraActive={useCombinedOpening && !reducedMotion && chapter === 'opening' && phase === 'enter'}
+			openingHandoffActive={chapter === 'opening' && phase === 'overview' && openingComplete} onOpeningNetworkCenter={(x, y) => (openingNetworkCenter = { x, y })} openingCameraActive={useCombinedOpening && !reducedMotion && chapter === 'opening' && phase === 'enter'}
 			evidenceAssociation={phase === 'continue' || phase === 'overview' || phase === 'ending' || phase === 'enter' ? undefined : association} evidenceLocated={phase === 'camera' || phase === 'evidence' || phase === 'explore' || phase === 'line-focus'} evidenceExamining={phase === 'evidence' || keepReadingDuringReturn} evidenceTrace={phase === 'explore'} hideFocusPanel={evidenceFromFullNetwork} edgeEvidenceFrames={phase === 'explore' ? chapter === 'opening' ? allEvidenceFrames : frames : []} onEvidenceOpen={reopenEvidence}
 			openingActive={chapter === 'opening' && phase === 'enter'}
 			openingHover={chapter === 'opening' && openingHolding && phase === 'enter' && !reducedMotion}
@@ -443,7 +447,8 @@
 
 	{#if phase === 'overview'}
 		{#if openingComplete}
-			<p class="opening-network-question" style:--opening-question-fade={openingQuestionFadeMs + 'ms'}>
+			<p class="opening-network-question" style:--opening-question-fade={openingQuestionFadeMs + 'ms'}
+				style:left={openingNetworkCenter.x + '%'} style:top={openingNetworkCenter.y + '%'}>
 				<span>{openingQuestionLines[0]}</span><br />{' '}<span>{openingQuestionLines[1]}</span>
 			</p>
 		{/if}
@@ -507,22 +512,26 @@
 			{#key frame.frameId}
 				{#if chapter === 'chapter2'}{@render chapterTwoEvidence()}{:else}{@render evidenceBlock(copy)}{/if}
 			{/key}
-			{#if evidenceCanScroll}<p class="evidence-scroll-hint">Scroll to read <span aria-hidden="true">↓</span></p>{/if}
-			<nav class="evidence-actions" aria-label="Evidence sequence">
-			{#if evidenceFromFullNetwork}
-				<span>{focusedEvidenceLabel}</span>
-				{#if !compactLandscape}
-					<button class="quiet-action" bind:this={annotationCloseButton} onclick={() => { phase = 'line-focus'; void tick().then(() => reopenAnnotationButton?.focus({ preventScroll: true })); }}>Close evidence</button>
+			<footer class="evidence-footer">
+				{#if evidenceHasOverflow}
+					<p class="evidence-scroll-hint" class:scroll-hint-hidden={!evidenceCanScroll}>Scroll to read <span aria-hidden="true">↓</span></p>
 				{/if}
-				<button class="quiet-action" bind:this={evidenceAction} onclick={returnToFullNetwork}>Return to network</button>
-			{:else}
-				<button type="button" class="directional-action" bind:this={evidenceBack} onclick={(event) => changeEvidence(-1, event)} disabled={evidenceIndex === 0}>{@render chevron(true)} Back</button>
-				<span class="evidence-count" aria-live="polite" aria-atomic="true" aria-label={`Evidence ${evidenceIndex + 1} of ${frames.length}: ${frame.label}`}>{evidenceIndex + 1} / {frames.length}</span>
-				{#if evidenceIndex < frames.length - 1}<button class="directional-action evidence-primary" bind:this={evidenceAction} onclick={(event) => changeEvidence(1, event)}>Next {@render chevron()}</button>
-				{:else if finalGuidedReading}<button class="directional-action evidence-primary" bind:this={evidenceAction} onclick={startEnding}>Next · Ending {@render chevron()}</button>
-				{:else}<button class="quiet-action evidence-primary" bind:this={evidenceAction} onclick={explore}>Return to chapter network</button>{/if}
-			{/if}
-			</nav>
+				<nav class="evidence-actions" aria-label="Evidence sequence">
+				{#if evidenceFromFullNetwork}
+					<span>{focusedEvidenceLabel}</span>
+					{#if !compactLandscape}
+						<button class="quiet-action" bind:this={annotationCloseButton} onclick={() => { phase = 'line-focus'; void tick().then(() => reopenAnnotationButton?.focus({ preventScroll: true })); }}>Close evidence</button>
+					{/if}
+					<button class="quiet-action" bind:this={evidenceAction} onclick={returnToFullNetwork}>Return to network</button>
+				{:else}
+					<button type="button" class="directional-action" bind:this={evidenceBack} onclick={(event) => changeEvidence(-1, event)} disabled={evidenceIndex === 0}>{@render chevron(true)} Back</button>
+					<span class="evidence-count" aria-live="polite" aria-atomic="true" aria-label={`Evidence ${evidenceIndex + 1} of ${frames.length}: ${frame.label}`}>{evidenceIndex + 1} / {frames.length}</span>
+					{#if evidenceIndex < frames.length - 1}<button class="directional-action evidence-primary" bind:this={evidenceAction} onclick={(event) => changeEvidence(1, event)}>Next {@render chevron()}</button>
+					{:else if finalGuidedReading}<button class="directional-action evidence-primary" bind:this={evidenceAction} onclick={startEnding}>Next · Ending {@render chevron()}</button>
+					{:else}<button class="quiet-action evidence-primary" bind:this={evidenceAction} onclick={explore}>Return to chapter network</button>{/if}
+				{/if}
+				</nav>
+			</footer>
 		</div>
 	{:else if phase === 'ending'}
 		{#if endingComplete}
@@ -592,7 +601,7 @@
 			{#if shot === 'community'}
 				<h2>1936 · A neighborhood in Los Angeles</h2>
 				<ArchiveArtifact {asset} evidenceDetail={frame} />
-				<p>{evidenceReading[frame.frameId]}</p>
+				<p class="evidence-narrative">{evidenceReading[frame.frameId]}</p>
 			{:else}
 				<h2>{selectedMexicanContext ? mexican1930Context.heading : frame.textHeading ?? (shot === 'sample' ? '1970 · Origin or descent' : '1980 · Spanish/Hispanic origin')}</h2>
 				<p class="chapter-two-scope">{shot === 'sample' ? 'Separate origin question · 5% population sample' : shot === 'origin' ? 'Separate origin question · asked of everyone' : 'Enumerator instructions · Color or Race'}</p>
@@ -603,7 +612,7 @@
 						<figcaption>{document.caption}</figcaption>
 					</figure>
 				{/each}
-				<p>{evidenceReading[frame.frameId]}</p>
+				<p class="evidence-narrative">{evidenceReading[frame.frameId]}</p>
 			{/if}
 
 			<details class="chapter-two-source">
@@ -645,12 +654,12 @@
 		{/if}
 		{#if frame.visualBlocked}<p class="visual-blocked">VISUAL BLOCKED · {frame.visualBlocked}</p>{/if}
 		<div class="evidence-copy">
-			<p class="historical-evidence">{evidenceReading[frame.frameId]}</p>
-			{#if frame.frameId === 'island-census-scope'}<p>Hawaiʻi is not one of these four Island Areas.</p>{/if}
+			<p class="historical-evidence evidence-narrative">{evidenceReading[frame.frameId]}</p>
+			{#if frame.frameId === 'island-census-scope'}<p class="evidence-narrative">Hawaiʻi is not one of these four Island Areas.</p>{/if}
 		</div>
 		{#if frame.frameId === '2000-multiple-races'}
 			<aside class="reading-note" aria-label="Civil-rights context">
-				<p>{evidenceReading[mcdougallContext.frameId]}</p>
+				<p class="evidence-narrative">{evidenceReading[mcdougallContext.frameId]}</p>
 				<p>{mcdougallContext.textCredit} {mcdougallContext.textStatus}</p>
 				<a href={mcdougallContext.sourceUrl} target="_blank" rel="noreferrer">Read the hearing record ↗</a>
 			</aside>
@@ -719,8 +728,6 @@
 	.opening-network-question {
 		position: absolute;
 		z-index: 3;
-		left: calc(50% - 2.55cqw);
-		top: 55.5%;
 		transform: translate(-50%, -50%);
 		width: max-content;
 		max-width: 72%;
@@ -739,9 +746,9 @@
 		position: absolute;
 		z-index: -1;
 		inset: 0;
-		border-radius: 8px;
-		background: rgb(0 0 0 / .66);
-		filter: blur(5px);
+		border-radius: 3px;
+		background: rgb(0 0 0 / .64);
+		filter: blur(4px);
 	}
 	@keyframes opening-network-question { from { opacity: 0; } to { opacity: 1; } }
 	@media (prefers-reduced-motion: reduce) {
@@ -1057,7 +1064,7 @@
 	@media (orientation: landscape) and (max-height: 500px) {
 		.chapter-menu { top: 16px; right: 18px; left: auto; width: min(376px, 57%); }
 		.chapter-evidence :is(h2, .documentary-summary) { font-size: 22px; }
-		.chapter-two-reading p:not([class]), .chapter-one-annotation .text-evidence { font: 15px/1.4 Georgia, serif; }
+		.chapter-one-annotation .text-evidence { font: 15px/1.4 Georgia, serif; }
 		.ending-caption .return-action { font-size: 14px; }
 	}
 	.opening-title { position: absolute; z-index: 3; left: 5%; bottom: 8%; max-width: min(85%, 540px); pointer-events: none; color: var(--paper); text-shadow: 0 1px 6px #111315, 0 0 14px #111315; animation: opening-title 2850ms 300ms both; }
@@ -1067,8 +1074,9 @@
 	@keyframes combined-opening-title { 0%, 100% { opacity: 0; } 9%, 84% { opacity: 1; } }
 	@keyframes opening-title { 0%, 100% { opacity: 0; } 20%, 63% { opacity: 1; } }
 	.located-evidence { grid-template-rows: minmax(0, 1fr) auto; }
-	.located-evidence:has(.evidence-scroll-hint) { grid-template-rows: minmax(0, 1fr) auto auto; }
+	.located-evidence:has(.evidence-scroll-hint) { row-gap: 6px; }
 	.evidence-scroll-hint { margin: 0; padding-top: 4px; border-top: 1px solid currentColor; color: #c2cbc5; font: 11px/1.25 "SFMono-Regular", Consolas, monospace; }
+	.scroll-hint-hidden { visibility: hidden; }
 	[data-evidence-frame="1930-enumerator-rules"] .chapter-evidence :is(.evidence-copy, .source-provenance) { border: 0; }
 	[data-evidence-frame="1930-enumerator-rules"] .source-provenance summary { text-decoration: underline; text-underline-offset: 3px; }
 	[data-evidence-frame="1930-enumerator-rules"] .evidence-scroll-hint { border: 0; }
@@ -1212,4 +1220,18 @@
 	.compact-landscape .opening-handoff .opening-next { right: max(12px, env(safe-area-inset-right)); }
 	.compact-landscape .narrative-caption:is(.chapter-enter, .chapter-live, .chapter-three-settled) { left: max(18px, env(safe-area-inset-left)); }
 	.compact-landscape .chapter-menu-exploring { left: max(18px, env(safe-area-inset-left)); right: max(18px, env(safe-area-inset-right)); }
+
+	@font-face {
+		font-family: 'Source Serif 4';
+		src: url('../assets/fonts/SourceSerif4-Latin.woff2') format('woff2');
+		font-weight: 380 450;
+		font-style: normal;
+		font-display: swap;
+	}
+	.located-evidence .chapter-evidence p.evidence-narrative {
+		font-family: 'Source Serif 4', Georgia, 'Times New Roman', serif;
+		font-weight: 380;
+		font-optical-sizing: none;
+		font-variation-settings: 'opsz' 13;
+	}
 </style>

@@ -49,10 +49,11 @@
 	export let onOpeningSettled: () => void = () => {};
 	export let onOpeningAssetError: () => void = () => {};
 	export let openingHandoffActive = false;
+	export let onOpeningNetworkCenter: (x: number, y: number) => void = () => {};
 	let openingViewport: CameraBox | undefined;
 	let handoffViewport: CameraBox | undefined;
 	let handoffResize: ResizeObserver | undefined;
-	$: watchOpeningHandoff(svg, openingHandoffActive);
+	$: watchOpeningHandoff(svg, openingHandoffActive, networkLayout);
 
 	function openingWideViewport(width: number, height: number): CameraBox {
 		const ratio = width / height || 16 / 9;
@@ -64,13 +65,20 @@
 		return [(1920 - wideWidth) / 2, (1080 - wideHeight) / 2, wideWidth, wideHeight];
 	}
 
-	function watchOpeningHandoff(element: SVGSVGElement, active: boolean) {
+	function watchOpeningHandoff(element: SVGSVGElement, active: boolean, layout: typeof networkLayout) {
 		handoffResize?.disconnect();
 		handoffViewport = undefined;
 		if (!active || !element) return;
+		const points = [...Object.values(layout.categoryPoints), ...years
+			.filter(({ role }) => role !== 'speculative-marker')
+			.map(({ id }) => layout.yearPoints[id])];
+		const centerX = (Math.min(...points.map(point => point.x)) + Math.max(...points.map(point => point.x))) / 2;
+		const centerY = (Math.min(...points.map(point => point.y)) + Math.max(...points.map(point => point.y))) / 2;
 		const fit = () => {
 			const { width, height } = element.getBoundingClientRect();
 			handoffViewport = openingWideViewport(width, height);
+			const [x, y, viewWidth, viewHeight] = handoffViewport;
+			onOpeningNetworkCenter((centerX - x) / viewWidth * 100, (centerY - y) / viewHeight * 100);
 		};
 		fit();
 		handoffResize = new ResizeObserver(fit);
