@@ -80,7 +80,7 @@ export const chapterCopy: Record<Exclude<Chapter, 'opening'>, ChapterEditorial> 
 	chapter1: {
 		number: '01',
 		title: 'Nationality vs Color',
-		line: 'Why are the Asian categories based on countries, while black and mixed-black categories are based on the one-drop rule?',
+		line: 'Why are Asian categories based on places of origin, while Black categories are based on ancestry?',
 		evidence: 'In 1930, enumerators were told to stop using “Mulatto.” A person of mixed Black and White lineage was to be recorded as Black, while “Mexican” appeared as a race for the first and only time.',
 		question: 'The art places diffuse color relationships beside crisp national-origin lines. This is a situated comparison, not one rule applied uniformly across every era.',
 		archiveLabel: 'TEXT TRANSCRIPTION · 1930 CENSUS',
@@ -105,7 +105,7 @@ export const chapterCopy: Record<Exclude<Chapter, 'opening'>, ChapterEditorial> 
 	chapter3: {
 		number: '03',
 		title: 'Beyond the Border',
-		line: 'Why are people outside the States included in the Census?',
+		line: 'Why does the U.S. Census count people beyond its states?',
 		evidence: 'The Census Bureau first conducted decennial censuses of American Samoa and Guam in 1920, and of CNMI in 1970. For the U.S. Virgin Islands, a 1917 census preceded a territory-government census in 1930 and Census Bureau enumeration in 1940.',
 		question: 'Liliuokalani’s portrait introduces Hawaiian sovereignty as a distinct political context, not a Census classification. Hawaii is not one of the four Island Areas enumerated above. The curves preserve the 2024 script’s visual links, not verified classifications or migration routes.',
 		archiveLabel: 'CENSUS TIMELINES · ISLAND AREAS',

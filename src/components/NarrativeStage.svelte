@@ -670,6 +670,9 @@
 		{/if}
 		<details class="source-provenance">
 			<summary>{@render sourceDisclosureLabel()}</summary>
+			{#if frame.frameId === '1930-enumerator-rules'}
+				<p>The chapter question groups several categories for comparison. The 1930 instructions specifically classified people of mixed White and Black ancestry as Black regardless of proportion; this was not one uniform rule across every earlier census.</p>
+			{/if}
 			{#if frame.frameId === 'hawaii-federal-census-1900'}
 				<p>The island curves are relationships from the earlier artwork. The chapter’s portrait, petitions, and letter provide political context without establishing a Census response or verifying a plotted connection.</p>
 			{:else if chapter === 'chapter1' && frame.associationType === 'contextual'}
