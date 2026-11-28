@@ -69,6 +69,7 @@
 	});
 	let chapterThreeTitleRetiring = false;
 	let chapterThreeRelayStarted = false;
+	let chapterThreeEntryFocus = false;
 	$: if (chapter !== 'chapter3') chapterThreeRelayStarted = false;
 	else if (phase === 'enter') chapterThreeRelayStarted = !reducedMotion;
 	$: if (reducedMotion) chapterThreeTitleRetiring = false;
@@ -130,9 +131,15 @@
 		islandRun = key;
 		islandTimers.forEach(clearTimeout);
 		islandTimers = [];
+		chapterThreeEntryFocus = false;
 		islandShot = current === 'chapter3' && state === 'enter' && !reduced ? 'origins' : 'network';
 		if (islandShot !== 'origins') return;
-		islandTimers = [setTimeout(() => islandShot = 'incoming', 1700), setTimeout(() => islandShot = 'network', 4500)];
+		islandTimers = [
+			setTimeout(() => islandShot = 'incoming', 1700),
+			setTimeout(() => islandShot = 'network', 4500),
+			// Finish the 1900 emphasis while the wide camera is still stationary.
+			setTimeout(() => chapterThreeEntryFocus = true, territorialRelaySettledMs + chapterQuestionHoldMs - 1350),
+		];
 	}
 	$: frames = evidenceFrames[chapter] ?? [];
 	$: frame = frames[evidenceIndex];
@@ -430,7 +437,7 @@
 			lightweightChapterTwo={compactLandscape || isPortrait}
 			lightweightEnding={compactLandscape || isPortrait}
 			indianNamingCueActive={chapter === 'chapter2' && phase === 'evidence' && frame?.frameId === '1930-mexican-rule' && indianNamingCueActive}
-			chapterThreeRelayStarted={chapterThreeRelayStarted} islandShot={chapter === 'chapter3' && phase === 'enter' ? islandShot : undefined}
+			chapterThreeRelayStarted={chapterThreeRelayStarted} chapterThreePreviewFrame={chapter === 'chapter3' && phase === 'enter' && chapterThreeEntryFocus ? frames[0] : undefined} islandShot={chapter === 'chapter3' && phase === 'enter' ? islandShot : undefined}
 			cameraFrame={cameraFrame} {cameraDestination} cameraEdgeId={chapterOneCameraEdge} chapterOneGuideReturning={chapter === 'chapter1' && keepReadingDuringReturn} outgoingFrame={keepReadingDuringReturn || chapter === 'chapter2' && phase === 'guide-return' ? frame : undefined} onCameraSettled={finishCamera} onOpeningHold={beginOpeningHold} onOpeningSettled={finishOpening} onOpeningAssetError={() => (openingAssetsFailed = true)}
 			openingHandoffActive={chapter === 'opening' && phase === 'overview' && openingComplete} onOpeningNetworkCenter={(x, y) => (openingNetworkCenter = { x, y })} openingCameraActive={useCombinedOpening && !reducedMotion && chapter === 'opening' && phase === 'enter'}
 			evidenceAssociation={phase === 'continue' || phase === 'overview' || phase === 'ending' || phase === 'enter' ? undefined : association} evidenceLocated={chapterFourGuide || phase === 'camera' || phase === 'evidence' || phase === 'explore' || phase === 'line-focus'} evidenceExamining={phase === 'evidence' || keepReadingDuringReturn} evidenceTrace={phase === 'explore'} hideFocusPanel={evidenceFromFullNetwork} edgeEvidenceFrames={phase === 'explore' ? chapter === 'opening' ? allEvidenceFrames : frames : []} onEvidenceOpen={reopenEvidence}

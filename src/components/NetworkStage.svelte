@@ -161,10 +161,11 @@
 	export let cameraEdgeId: string | undefined = undefined;
 	export let chapterOneGuideReturning = false;
 	export let chapterThreeRelayStarted = false;
+	export let chapterThreePreviewFrame: EvidenceFrame | undefined = undefined;
 	export let lightweightChapterTwo = false;
 	export let lightweightEnding = false;
 	export let indianNamingCueActive = false;
-	$: territorialRoutes = chapter === 'chapter3' && cameraFrame ? chapterThreeEvidenceRoutes[cameraFrame.frameId] ?? [] : [];
+	$: territorialRoutes = chapter === 'chapter3' && (cameraFrame || chapterThreePreviewFrame) ? chapterThreeEvidenceRoutes[(cameraFrame ?? chapterThreePreviewFrame)!.frameId] ?? [] : [];
 	$: emphasizedIslands = new Set(territorialRoutes.map(({ island }) => island));
 	$: emphasizedCategories = new Set(territorialRoutes.map(({ category }) => category));
 	$: territorialEdgeIds = new Set(sourceIslandCategoryLinks
