@@ -428,6 +428,7 @@
 	<div class="narrative-network" class:finale={phase === 'ending'} style={`--ending-fade-start:${endingMotion.fadeStartMs}ms;--ending-fade:${endingMotion.fadeMs}ms`} onanimationend={finishEnding} inert={phase !== 'explore' && !(chapter === 'opening' && openingHolding && phase === 'enter')}>
 		<NetworkStage {layoutPreset} artworkView={true} landscapeChapterOneReading={mobilePresentation === 'landscape-first'} {selectedEdgeId} onSelect={(id) => (selectedEdgeId = id)}
 			lightweightChapterTwo={compactLandscape || isPortrait}
+			lightweightEnding={compactLandscape || isPortrait}
 			indianNamingCueActive={chapter === 'chapter2' && phase === 'evidence' && frame?.frameId === '1930-mexican-rule' && indianNamingCueActive}
 			chapterThreeRelayStarted={chapterThreeRelayStarted} islandShot={chapter === 'chapter3' && phase === 'enter' ? islandShot : undefined}
 			cameraFrame={cameraFrame} {cameraDestination} cameraEdgeId={chapterOneCameraEdge} chapterOneGuideReturning={chapter === 'chapter1' && keepReadingDuringReturn} outgoingFrame={keepReadingDuringReturn || chapter === 'chapter2' && phase === 'guide-return' ? frame : undefined} onCameraSettled={finishCamera} onOpeningHold={beginOpeningHold} onOpeningSettled={finishOpening} onOpeningAssetError={() => (openingAssetsFailed = true)}

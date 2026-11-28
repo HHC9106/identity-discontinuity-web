@@ -162,6 +162,7 @@
 	export let chapterOneGuideReturning = false;
 	export let chapterThreeRelayStarted = false;
 	export let lightweightChapterTwo = false;
+	export let lightweightEnding = false;
 	export let indianNamingCueActive = false;
 	$: territorialRoutes = chapter === 'chapter3' && cameraFrame ? chapterThreeEvidenceRoutes[cameraFrame.frameId] ?? [] : [];
 	$: emphasizedIslands = new Set(territorialRoutes.map(({ island }) => island));
@@ -305,7 +306,7 @@
 	const imaginedCategoryCount = 64;
 	const imaginedBranchStaggerMs = endingMotion.branchStaggerMs;
 	const imaginedBranchDrawMs = endingMotion.branchDrawMs;
-	const futureRevealMs = (imaginedCategoryCount - 1) * imaginedBranchStaggerMs + imaginedBranchDrawMs;
+	const futureRevealMs = 0;
 	const imaginedCategories = Array.from({ length: imaginedCategoryCount }, (_, index) => index);
 	const diffuseGlowWidths = [8, 7, 6, 5, 4, 3, 2];
 	const chapterOneGlowWidths = [8, 5.5, 3];
@@ -673,12 +674,17 @@
 					{@const angle = Math.atan2(future.y - y, future.x - x) * 180 / Math.PI}
 					<g class="imagined-origin" style={`--branch-delay:${index * imaginedBranchStaggerMs}ms;--branch-draw:${imaginedBranchDrawMs}ms`}>
 						<circle cx={x} cy={y} r="2.8" />
-						<clipPath id={`imagined-growth-${index}`} transform={`translate(${x} ${y}) rotate(${angle})`}>
-							<rect class="imagined-growth" x="-4" y="-8" width={Math.hypot(future.x - x, future.y - y) + 8} height="16" />
-						</clipPath>
-						<g class="imagined-branch-glow">
+						{#if !lightweightEnding}
+							<clipPath id={`imagined-growth-${index}`} transform={`translate(${x} ${y}) rotate(${angle})`}>
+								<rect class="imagined-growth" x="-4" y="-8" width={Math.hypot(future.x - x, future.y - y) + 8} height="16" />
+							</clipPath>
+						{/if}
+						<g class="imagined-branch-glow" class:imagined-direct={lightweightEnding}>
+							{#if lightweightEnding}
+								<line class="imagined-branch-halo" pathLength="1" x1={x} y1={y} x2={future.x} y2={future.y} aria-hidden="true" />
+							{/if}
 							<line data-speculative-destination="year-2050" pathLength="1" x1={x} y1={y} x2={future.x} y2={future.y}
-								clip-path={`url(#imagined-growth-${index})`} />
+								clip-path={lightweightEnding ? undefined : `url(#imagined-growth-${index})`} />
 						</g>
 					</g>
 				{/each}

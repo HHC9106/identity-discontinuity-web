@@ -247,6 +247,18 @@ main, .topbar { width: min(1480px, 100% - 96px); margin-inline: auto; }
 	animation: imagined-branch-light var(--branch-draw) var(--branch-delay) ease-out both;
 }
 .imagined-branch-glow { filter: drop-shadow(0 0 2.3px var(--future-light)); }
+.imagined-branch-glow.imagined-direct { filter: none; }
+.imagined-branch-glow.imagined-direct line {
+	stroke-dasharray: 1 1;
+	animation: imagined-branch-direct var(--branch-draw) var(--branch-delay) ease-out both,
+		imagined-branch-light var(--branch-draw) var(--branch-delay) ease-out both;
+}
+.imagined-branch-glow.imagined-direct .imagined-branch-halo {
+	stroke-width: 3.4;
+	opacity: .2;
+	animation: imagined-branch-direct var(--branch-draw) var(--branch-delay) ease-out both;
+}
+@keyframes imagined-branch-direct { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 .imagined-growth {
 	transform-box: fill-box;
 	transform-origin: left center;
@@ -462,6 +474,7 @@ main, .topbar { width: min(1480px, 100% - 96px); margin-inline: auto; }
 	.chapter-edge-growth, .opening-edge-growth { animation: none; }
 	.territorial-arc.territorial-entering { animation: none; stroke-dasharray: none; stroke-dashoffset: 0; }
 	.imagined-origin circle, .imagined-origin line, .imagined-growth, .final-future-point { animation: none; }
+	.imagined-branch-glow.imagined-direct line { stroke-dasharray: none; stroke-dashoffset: 0; }
 	[data-narrative-phase] .narrative-reveal [data-reveal-role] { transition: none; }
 	.category-node, .data-edge, .data-edge.chapter-two-spotlight, .data-edge.chapter-one-red-core, .edge-halo, .edge-halo.chapter1-layered-halo, .year-tick, .year-label { transition: none; }
 	.data-edge.indian-naming-line, .guided-edge-halo.indian-naming-halo { animation: none; }
