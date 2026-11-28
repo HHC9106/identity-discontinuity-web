@@ -14,6 +14,7 @@
 	import { createNetworkLayout, type LayoutPresetId } from '../layout';
 	import { motion, visual } from '../config/phase1';
 	import { chapterOneEmphasis, chapterTwoMotion, endingMotion, narrativeMotion, narrativeVisual, revealRole, type Chapter } from '../config/narrative';
+	import { chapterThreeEvidenceCues } from '../config/chapterThreeEvidenceCues';
 	import type { EvidenceAssociation } from '../data/evidenceAssociations';
 	import { mexican1930Context, type EvidenceFrame } from '../data/evidenceFrames';
 	import { landscapeReadingCamera, chapterOneLineCamera, chapterTwoFocusEdge, chapterTwoLineCamera, evidenceCameraBox, islandOpeningCamera, type CameraBox } from '../networkCamera';
@@ -118,6 +119,8 @@
 	export let cameraEdgeId: string | undefined = undefined;
 	export let chapterOneGuideReturning = false;
 	export let chapterThreeRelayStarted = false;
+	export let territorialCueFrame = '';
+	$: territorialCue = chapterThreeEvidenceCues[territorialCueFrame] ?? [];
 	export let outgoingFrame: EvidenceFrame | undefined = undefined;
 	let chapterTwoCategoryApproach = false;
 	let chapterTwoAbsenceSettled = false;
@@ -302,7 +305,6 @@
 	$: mexicanContextSelected = focusedEdgeFrame?.frameId === mexican1930Context.frameId;
 	$: focusHasCategoryEvidence = Boolean(inspectedCategoryId && evidenceAssociation?.relatedCategoryIds.includes(inspectedCategoryId));
 	$: if (!activeInteractionEnabled && !openingHover) clear();
-	$: hawaiiReading = chapter === 'chapter3' && Boolean(readingFrame?.frameId.startsWith('hawaii'));
 	function chapterRole(emphasis: readonly Chapter[], current: Chapter) {
 		const role = revealRole(emphasis, current);
 		const handingOff = narrativePhase ? narrativePhase === 'continue' : !interactionEnabled && !chapterEntering;
@@ -413,7 +415,6 @@
 	viewBox={(openingViewport ?? handoffViewport ?? cameraBox).join(' ')}
 	class:opening-close={openingCameraActive}
 	class:island-intro={chapter === 'chapter3' && islandShot === 'origins' && activeChapterEntering}
-	class:hawaii-reading={hawaiiReading}
 	data-camera-frame={islandShot ?? cameraFrame?.frameId ?? 'wide'}
 	role="group"
 	onpointermove={previewPointer}
@@ -589,7 +590,7 @@
 				{@const control1Y = link.anchor.y + (point.y - link.anchor.y) * 0.3 - 60}
 				{@const control2X = link.anchor.x + (point.x - link.anchor.x) * 0.7}
 				{@const control2Y = link.anchor.y + (point.y - link.anchor.y) * 0.7 - 60}
-				<path class="territorial-arc" class:territorial-entering={chapterThreeRelayStarted && chapter === 'chapter3' && !reducedMotion} pathLength="1" class:evidence-island-context={hawaiiReading ? link.islandLabel === 'Hawaii' : evidenceExamining && Boolean(evidenceAssociation?.relatedCategoryIds.includes(link.categoryId))} data-island-label={link.islandLabel} data-linked-category-id={link.categoryId} data-category-year-edge-ids={link.categoryYearEdgeIds.join(' ')} data-source-record-count={link.rawDrawRecordIds.length} style={`--arc-delay:${territorialArcTimings[index].start}ms;--territorial-draw:${territorialArcTimings[index].duration}ms;--island-link-color:${category.color}`} d={`M${link.anchor.x} ${link.anchor.y} C${control1X} ${control1Y}, ${control2X} ${control2Y}, ${point.x} ${point.y}`} aria-label={`${link.islandLabel} to ${category.label}; 2024 source visual mapping, Census relationship not independently verified`} />
+				<path class="territorial-arc" class:territorial-entering={chapterThreeRelayStarted && chapter === 'chapter3' && !reducedMotion} pathLength="1" data-island-label={link.islandLabel} data-linked-category-id={link.categoryId} data-category-year-edge-ids={link.categoryYearEdgeIds.join(' ')} data-source-record-count={link.rawDrawRecordIds.length} style={`--arc-delay:${territorialArcTimings[index].start}ms;--territorial-draw:${territorialArcTimings[index].duration}ms;--island-link-color:${category.color}`} d={`M${link.anchor.x} ${link.anchor.y} C${control1X} ${control1Y}, ${control2X} ${control2Y}, ${point.x} ${point.y}`} aria-label={`${link.islandLabel} to ${category.label}; 2024 source visual mapping, Census relationship not independently verified`} />
 			{/each}
 			{#each sourceIslandAnchors as anchor (anchor.id)}
 				<circle class="territorial-anchor" data-island-anchor-label={anchor.label} cx={anchor.x} cy={anchor.y} r="6" fill={anchor.color} />
@@ -665,6 +666,22 @@
 			</g>
 		{/each}
 	</g>
+	{#if territorialCue.length}
+		{#key territorialCueFrame}
+			<g class="territorial-evidence-cues" data-territorial-cue={territorialCueFrame} aria-hidden="true" pointer-events="none">
+				{#each territorialCue as cue, index}
+					{@const point = cue.anchor ? sourceIslandAnchors.find(({ label }) => label === cue.anchor)
+						: cue.category ? networkLayout.categoryPoints[cue.category]
+						: cue.year ? networkLayout.yearPoints[cue.year] : undefined}
+					{#if point}
+						<circle class="territorial-evidence-cue" data-cue-target={cue.anchor ?? cue.category ?? cue.year}
+							cx={point.x} cy={point.y} r={cue.anchor ? 10 : 8} style:--cue-delay={(index * 110) + 'ms'} />
+					{/if}
+				{/each}
+			</g>
+		{/key}
+	{/if}
+
 	{#if evidenceAssociation?.associationType === 'directEvidence' && evidenceLocated && !cameraFrame?.chapterTwoShot && chapter !== 'chapter3'}
 		<g class="evidence-reference-layer" aria-label="Document references; not verified graph edges">
 			{#each [...evidenceAssociation.relatedYearIds, ...evidenceAssociation.relatedCategoryIds] as referenceId (referenceId)}

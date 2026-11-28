@@ -199,7 +199,6 @@ main, .topbar { width: min(1480px, 100% - 96px); margin-inline: auto; }
 	opacity: .68;
 	filter: var(--arc-rest-glow);
 }
-.territorial-arc.evidence-island-context { opacity: 1; stroke-width: 2; }
 .territorial-arc.territorial-entering { stroke-dasharray: 1; stroke-dashoffset: 1; animation: territorial-arrive var(--territorial-draw) var(--arc-delay) cubic-bezier(.2,.65,.25,1) forwards; }
 .territorial-anchor { stroke: #111315; stroke-width: 1.5; }
 .territorial-anchor-label { fill: #d3d8d1; font: 10px sans-serif; }
@@ -471,6 +470,21 @@ main.artwork-viewport:has(.combined-opening) { width: 100vw; height: 100dvh; }
 }
 
 .island-intro :is(.edge-layer, .category-layer, .year-layer) { visibility: hidden; }
-.hawaii-reading .territorial-arc:not(.evidence-island-context) { opacity: .18; }
-.hawaii-reading .territorial-arc.evidence-island-context { opacity: .92; }
 .preview-edge { filter: brightness(1.28); }
+
+.territorial-evidence-cue {
+	fill: none;
+	stroke: #e5d8b1;
+	stroke-width: 1.3px;
+	vector-effect: non-scaling-stroke;
+	opacity: .39;
+	animation: territorial-evidence-cue 840ms var(--cue-delay) ease-in-out both;
+}
+@keyframes territorial-evidence-cue {
+	0% { opacity: 0; }
+	42% { opacity: .83; }
+	100% { opacity: .39; }
+}
+@media (prefers-reduced-motion: reduce) {
+	.territorial-evidence-cue { animation: none; }
+}
