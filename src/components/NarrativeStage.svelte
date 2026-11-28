@@ -715,17 +715,14 @@
 		inset-inline: max(12px, env(safe-area-inset-left)) max(12px, env(safe-area-inset-right));
 		top: 55.5%;
 		transform: translate(-2.4cqw, -50%);
-		width: 47.6%;
-		min-height: 16.6cqh;
-		display: grid;
-		align-content: center;
-		padding: 1em clamp(24px, 3.5cqw, 65px);
+		width: 37%;
+		padding: 1em clamp(24px, 3.25cqw, 56px);
 		isolation: isolate;
 		margin: 0 auto;
 		color: var(--paper);
-		font: 400 clamp(14px, calc(3px + 3.6cqh), 26px)/1.15 Georgia, serif;
+		font: 400 clamp(10.5px, calc(2.25px + 2.7cqh), 19.5px)/1.15 Georgia, serif;
 		text-align: left;
-		text-wrap: pretty;
+		text-wrap: balance;
 		pointer-events: none;
 		animation: opening-network-question var(--opening-question-fade) ease-out both;
 	}
@@ -739,7 +736,7 @@
 		filter: blur(5px);
 	}
 	@media (orientation: landscape) and (max-height: 500px) {
-		.opening-network-question { width: 60%; padding: 1em clamp(18px, 4cqw, 34px); }
+		.opening-network-question { width: 37%; padding: 1.1em clamp(18px, 2.85cqw, 28px); }
 	}
 	@keyframes opening-network-question { from { opacity: 0; } to { opacity: 1; } }
 	@media (prefers-reduced-motion: reduce) {
@@ -1060,7 +1057,7 @@
 	}
 	.opening-title { position: absolute; z-index: 3; left: 5%; bottom: 8%; max-width: min(85%, 540px); pointer-events: none; color: var(--paper); text-shadow: 0 1px 6px #111315, 0 0 14px #111315; animation: opening-title 2850ms 300ms both; }
 	.combined-opening .opening-title { animation: combined-opening-title 4200ms 250ms both; }
-	.opening-title h1 { margin: 0 0 5px; font: 400 clamp(28px, 4vw, 58px)/1.08 Georgia, serif; }
+	.opening-title h1 { margin: 0 0 5px; font: 400 clamp(23px, 3.32vw, 48px)/1.08 Georgia, serif; }
 	.opening-title p { margin: 0; font: 15px/1.4 Georgia, serif; }
 	@keyframes combined-opening-title { 0%, 100% { opacity: 0; } 9%, 84% { opacity: 1; } }
 	@keyframes opening-title { 0%, 100% { opacity: 0; } 20%, 63% { opacity: 1; } }
