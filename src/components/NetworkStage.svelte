@@ -158,6 +158,7 @@
 	export let openingHover = false;
 	export let cameraDestination: EvidenceFrame | undefined = undefined;
 	export let cameraFrame: EvidenceFrame | undefined = undefined;
+	export let directEvidenceMove = false;
 	export let cameraEdgeId: string | undefined = undefined;
 	export let chapterOneGuideReturning = false;
 	export let chapterThreeRelayStarted = false;
@@ -190,20 +191,20 @@
 	let cameraTargetKey = '';
 	let chapterTwoAbsenceCameraDelay = chapterTwoMotion.cameraMs;
 	let cameraSettleTimer: ReturnType<typeof setTimeout>;
-	$: moveCamera(networkLayout, cameraDestination ?? cameraFrame, reducedMotion, islandShot, ending, cameraEdgeId);
+	$: moveCamera(networkLayout, cameraDestination ?? cameraFrame, reducedMotion, islandShot, ending, cameraEdgeId, directEvidenceMove);
 	onDestroy(() => {
 		stopOpeningCamera();
 		cancelAnimationFrame(cameraRequest);
 		clearTimeout(cameraSettleTimer);
 	});
 
-	function moveCamera(layout: typeof networkLayout, frame: EvidenceFrame | undefined, reduced: boolean, shot?: 'origins' | 'incoming' | 'network', speculativeFuture = false, edgeId?: string) {
+	function moveCamera(layout: typeof networkLayout, frame: EvidenceFrame | undefined, reduced: boolean, shot?: 'origins' | 'incoming' | 'network', speculativeFuture = false, edgeId?: string, direct = false) {
 		const desktopTarget = shot ? islandOpeningCamera(layout, shot) : speculativeFuture && !frame ? [0, 0, 2380, layout.stage.height] as CameraBox : evidenceCameraBox(layout, frame, edgeId);
 		const mobileReading = svg && frame && landscapeChapterOneReading && window.matchMedia('(orientation: landscape) and (max-height: 500px)').matches;
 		const target = mobileReading
 			? landscapeReadingCamera(layout, frame, desktopTarget, svg.clientWidth, svg.clientHeight, edgeId)
 			: desktopTarget;
-		const key = `${shot ?? edgeId ?? frame?.chapterTwoShot ?? frame?.frameId ?? 'wide'}:${target.join(' ')}:${reduced}`;
+		const key = `${shot ?? edgeId ?? frame?.chapterTwoShot ?? frame?.frameId ?? 'wide'}:${target.join(' ')}:${reduced}:${direct}`;
 		if (key === cameraTargetKey) return;
 		cameraTargetKey = key;
 		cancelAnimationFrame(cameraRequest);
@@ -220,7 +221,7 @@
 		const categoryHoldEnd = chapterOneEmphasis.archiveCategoryApproachMs + chapterOneEmphasis.archiveCategoryHoldMs;
 		// A direct entry to 1980 can follow its own line into the shared frame.
 		const targetLine = chapterTwoFocusEdge(cameraFrame?.chapterTwoShot ?? frame?.chapterTwoShot);
-		const lineEntry = edgeId ? chapterOneLineCamera(layout, edgeId, 0.02) : targetLine ? chapterTwoLineCamera(layout, targetLine, desktopTarget) : undefined;
+		const lineEntry = direct ? undefined : edgeId ? chapterOneLineCamera(layout, edgeId, 0.02) : targetLine ? chapterTwoLineCamera(layout, targetLine, desktopTarget) : undefined;
 		const chapterTwoJourney = Boolean(targetLine && lineEntry);
 		const approachMs = chapterTwoJourney ? chapterTwoMotion.categoryApproachMs : chapterOneEmphasis.archiveCategoryApproachMs;
 		const holdEnd = chapterTwoJourney ? approachMs + chapterTwoMotion.categoryHoldMs : categoryHoldEnd;
