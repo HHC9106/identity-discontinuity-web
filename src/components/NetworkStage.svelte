@@ -350,9 +350,9 @@
 	$: mexicanContextSelected = focusedEdgeFrame?.frameId === mexican1930Context.frameId;
 	$: focusHasCategoryEvidence = Boolean(inspectedCategoryId && evidenceAssociation?.relatedCategoryIds.includes(inspectedCategoryId));
 	$: if (!activeInteractionEnabled && !openingHover) clear();
-	function chapterRole(emphasis: readonly Chapter[], current: Chapter) {
+	function chapterRole(emphasis: readonly Chapter[], current: Chapter, phase = narrativePhase) {
 		const role = revealRole(emphasis, current);
-		const handingOff = narrativePhase ? narrativePhase === 'continue' : !interactionEnabled && !chapterEntering;
+		const handingOff = phase ? phase === 'continue' : !interactionEnabled && !chapterEntering;
 		return handingOff && role === 'current' ? 'unrevealed' : role;
 	}
 
@@ -505,7 +505,7 @@
 				{@const lineFocusEdge = inspectedEdge?.id === edge.id}
 				{@const exhibitSupplement = edge.provenance === 'prior physical exhibition mapping'}
 				{@const emphasis = rolesForEdge(edge.id)}
-				{@const role = chapter && chapter !== 'opening' ? chapterRole(emphasis, chapter) : undefined}
+				{@const role = chapter && chapter !== 'opening' ? chapterRole(emphasis, chapter, narrativePhase) : undefined}
 				{@const edgeEnabled = activeInteractionEnabled && (!role || role === 'current')}
 				{@const chapterOneIsVisible = openingActive || effectMode === 'chapter1' || chapter && chapter !== 'opening' && emphasis.includes('chapter1') && role !== 'unrevealed'}
 				{@const chapter1SourceEdge = chapterOneIsVisible && phase2EdgeIds.has(edge.id)}
@@ -691,7 +691,7 @@
 			{@const labelLines = layoutPreset === 'A' ? category.labelLines : [networkLayout.preset.categoryLabel.displayLabels?.[category.id] ?? category.label]}
 			{@const labelY = point.y + networkLayout.preset.categoryLabel.offsetY - (labelLines.length - 1) * networkLayout.preset.categoryLabel.lineStep}
 			{@const emphasis = (Object.keys(chapterCategories) as Chapter[]).filter((key) => chapterCategories[key].has(category.id))}
-			{@const role = chapter && chapter !== 'opening' ? chapterRole(emphasis, chapter) : undefined}
+			{@const role = chapter && chapter !== 'opening' ? chapterRole(emphasis, chapter, narrativePhase) : undefined}
 			{@const categoryEnabled = activeInteractionEnabled && (!role || role === 'current')}
 			{@const originCategory = originReading && (category.id === 'mexican' || category.id === 'mexican-mexican-american-chicano')}
 			<g data-category-id={category.id} class:territorial-category={chapter === 'chapter3' && islandCategoryIds.has(category.id)} class:territorial-emphasis={emphasizedCategories.has(category.id)} class:origin-endpoint={originCategory} class:origin-endpoint-muted={originCategory && originFocus?.categoryId !== category.id} data-reveal-role={role} opacity={role ? narrativeVisual[role] : undefined} class:inactive-hit={!categoryEnabled} role="button" tabindex={categoryEnabled ? 0 : -1} aria-hidden={categoryEnabled ? undefined : true} aria-label={`Focus category ${category.label}`} aria-pressed={selectedCategoryId === category.id}
@@ -714,7 +714,7 @@
 		{#each activeYears.filter(({ role }) => role !== 'speculative-marker' || ending) as year (year.id)}
 			{@const point = networkLayout.yearPoints[year.id]}
 			{@const emphasis = (Object.keys(chapterYears) as Chapter[]).filter((key) => chapterYears[key].has(year.id))}
-			{@const role = chapter && chapter !== 'opening' ? chapterRole(emphasis, chapter) : undefined}
+			{@const role = chapter && chapter !== 'opening' ? chapterRole(emphasis, chapter, narrativePhase) : undefined}
 			{@const yearEvidence = Boolean(evidenceAssociation?.relatedYearIds.includes(year.id))}
 			{@const originYear = originReading && (year.id === 'year-1970' || year.id === 'year-1980')}
 			<g data-year-id={year.id} class:origin-endpoint={originYear} class:origin-endpoint-muted={originYear && originFocus?.yearId !== year.id} class:final-future-point={ending && year.role === 'speculative-marker'}

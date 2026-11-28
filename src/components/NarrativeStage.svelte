@@ -501,15 +501,14 @@
 	{:else if chapter === 'opening' && phase === 'explore'}
 		{#if !selectedEdgeId}
 		<aside class="chapter-menu chapter-menu-exploring" aria-label="Explore and chapter navigation">
-			<p>FULL NETWORK · EXPLORE</p>
-			{@render chapterNavigation()}
+			<p class="network-provenance">The network adapts the original installation. See Sources &amp; Method for how the lines were made and what they can—and cannot—show.</p>
 			<div class="chapter-menu-actions">
 				<button aria-expanded={showProcess} aria-controls="network-process" onclick={() => (showProcess = !showProcess)}>{showProcess ? 'Close Sources & Method' : 'Sources & Method'}</button>
 				<button onclick={replay}>Replay opening</button>
 				<button onclick={onMotionSettings}>Motion options</button>
 			</div>
-			<p class="network-provenance">The network adapts the original installation. See Sources &amp; Method for how the lines were made and what they can—and cannot—show.</p>
 		</aside>
+		<div class="explore-chapter-row">{@render chapterNavigation()}</div>
 		{#if showProcess}{@render processDisclosure()}{/if}
 		{/if}
 	{:else if phase === 'line-focus' && evidenceFromFullNetwork}
@@ -1181,22 +1180,35 @@
 	.narrative-caption.chapter-enter h1, .narrative-caption.chapter-live h2 { max-width: 34ch; font-size: clamp(17.35px, 2.405vw, 30.75px); text-wrap: balance; text-shadow: 0 1px 8px #111315, 0 0 14px #111315; }
 
 	.narrative-stage .evidence-toggle::before, .narrative-stage .evidence-toggle::after,
-	.chapter-menu .chapter-selection button::before, .chapter-menu .chapter-selection button::after,
+	.explore-chapter-row .chapter-selection button::before, .explore-chapter-row .chapter-selection button::after,
 	.chapter-menu .chapter-menu-actions button::before, .chapter-menu .chapter-menu-actions button::after { content: none; }
 	.narrative-stage .evidence-toggle,
-	.chapter-menu .chapter-selection button, .chapter-menu .chapter-menu-actions button { padding-inline: 6px; }
+	.chapter-menu .chapter-menu-actions button { padding-inline: 6px; }
 	.nga-navigation .chevron-opening { animation: opening-invitation 520ms ease-in-out both; }
 	@keyframes opening-invitation { 50% { transform: translateX(4px); } }
 	.ending-title { top: 24%; max-width: min(440px, 80%); }
 	.ending-title h1 { font-size: clamp(26px, 4vw, 46px); text-wrap: balance; }
 	.reading-note { margin-block: 14px; padding-inline-start: 9px; border-inline-start: 1px solid #938566; font-size: 12px; }
 	.reading-note a { color: var(--accent); }
-	.chapter-menu-exploring { left: 4%; right: 4%; width: auto; top: 1%; border: 0; padding: 0; background: transparent; display: grid; grid-template-columns: 1fr auto; }
-	.chapter-menu-exploring > p:first-child { display: none; }
-	.chapter-menu-exploring .chapter-selection { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 8px; }
-	.chapter-menu-exploring .chapter-selection button { border: 0; padding-inline: 0; }
-	.chapter-menu-exploring > .network-provenance { grid-column: 1; grid-row: 2; margin: 0; font-size: 11px; max-width: 680px; }
-	.chapter-menu-exploring .chapter-menu-actions { grid-column: 2; grid-row: 2; margin: 0; justify-self: end; }
+	.chapter-menu-exploring { top: 2%; left: auto; right: 4%; width: min(620px, 62%); border: 0; padding: 0; background: transparent; display: grid; justify-items: end; gap: 5px; }
+	.chapter-menu-exploring > .network-provenance { margin: 0; max-width: 62ch; color: var(--muted); font: 11px/1.45 "SFMono-Regular", Consolas, monospace; text-align: right; }
+	.chapter-menu-exploring .chapter-menu-actions { margin: 0; justify-content: flex-end; }
+	.explore-chapter-row { position: absolute; z-index: 4; left: 4%; right: 4%; bottom: max(12px, env(safe-area-inset-bottom)); pointer-events: auto; }
+	.explore-chapter-row .chapter-selection { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+	.explore-chapter-row .chapter-selection button { display: flex; align-items: center; gap: 7px; min-height: 36px; border: 0; padding: 4px 0; white-space: nowrap; overflow-wrap: normal; }
+	@media (max-width: 900px) {
+		.chapter-menu-exploring { width: min(520px, 88%); }
+		.chapter-menu-exploring > .network-provenance { max-width: none; font-size: 9px; }
+		.chapter-menu-exploring .chapter-menu-actions button { min-height: 36px; padding: 4px 3px; font-size: 10px; }
+		.explore-chapter-row { overflow-x: auto; scrollbar-width: thin; }
+		.explore-chapter-row .chapter-selection { grid-template-columns: repeat(4, minmax(175px, 1fr)); }
+		.explore-chapter-row .chapter-selection button { min-height: 36px; padding: 4px 0; font-size: 10px; }
+	}
+	@media (max-width: 500px) {
+		.chapter-menu-exploring { left: 4%; width: auto; }
+		.chapter-menu-exploring > .network-provenance { font-size: 9px; }
+		.explore-chapter-row .chapter-selection { grid-template-columns: repeat(4, minmax(160px, 1fr)); }
+	}
 	.motion-reduced .nga-navigation .chevron-opening { animation: none; }
 
 	.narrative-stage[data-chapter]:not([data-chapter="opening"])[data-narrative-phase="explore"] :global(.category-focus-panel) {
@@ -1267,7 +1279,7 @@
 	.compact-landscape .opening-replay { left: max(18px, env(safe-area-inset-left)); bottom: max(8px, env(safe-area-inset-bottom)); }
 	.compact-landscape .opening-handoff .opening-next { right: max(12px, env(safe-area-inset-right)); }
 	.compact-landscape .narrative-caption:is(.chapter-enter, .chapter-live, .chapter-three-settled) { left: max(18px, env(safe-area-inset-left)); }
-	.compact-landscape .chapter-menu-exploring { left: max(18px, env(safe-area-inset-left)); right: max(18px, env(safe-area-inset-right)); }
+	.compact-landscape .chapter-menu-exploring { left: auto; right: max(18px, env(safe-area-inset-right)); width: min(520px, 62%); }
 
 	@font-face {
 		font-family: 'Source Serif 4';
