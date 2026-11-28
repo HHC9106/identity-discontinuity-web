@@ -642,7 +642,16 @@
 		</div>
 	{:else if phase === 'ending'}
 		{#if endingComplete}
-		<div class="narrative-caption ending-title"><p>Ending · Provisional closing text</p><h1>{closingLine}</h1></div>
+		<div class="ending-card">
+			<div class="ending-title"><p>Ending</p><h1>{closingLine}</h1></div>
+			<p class="ending-author">2026 visual essay by HaoChe Hung</p>
+		</div>
+		<div class="ending-honor" aria-label="2025 installation credits">
+			<p class="ending-honor-title">Special thanks to the 2025 dot fill/na team</p>
+			<p class="ending-honor-team">Original installation · Varisa Tanti, HaoChe Hung &amp; HaoLun Hung</p>
+			<p>Varisa Tanti · research &amp; concept development</p>
+			<p>HaoLun Hung · original p5.js prototype</p>
+		</div>
 		<div class="narrative-caption ending-caption">
 			<button class="return-action directional-action ending-explore" onclick={exploreFullNetwork}>Explore full network {@render chevron()}</button>
 			<button class="return-action quiet-action" aria-expanded={showProcess} aria-controls="network-process" onclick={() => (showProcess = !showProcess)}>{showProcess ? 'Close sources & method' : 'Read sources & method'}</button>
@@ -1248,13 +1257,14 @@
 	.chapter-evidence details[open] .source-hide { display: inline; }
 	.chapter-evidence details[open] summary { color: #c8c0ab; }
 	.chapter-one-annotation:not(.wong-annotation) details[open] summary { color: #625846; }
-	.ending-caption { display: grid; grid-template-columns: max-content max-content; column-gap: 16px; border-left: 0; padding: 0; }
+	.ending-caption { display: grid; left: auto; right: 4%; grid-template-columns: max-content max-content; column-gap: 16px; border-left: 0; padding: 0; }
 	.ending-caption .ending-explore { grid-column: 1 / -1; justify-self: start; }
 	.ending-caption .return-action { font: 500 13px/1.3 "SFMono-Regular", Consolas, monospace; }
 	.ending-caption .return-action:is(:hover, :active) { color: #f0d5a1; }
 	@media (orientation: landscape) and (max-height: 500px) {
-		.ending-caption { left: auto; right: max(20px, env(safe-area-inset-right)); bottom: max(18px, env(safe-area-inset-bottom)); grid-template-columns: max-content; justify-items: end; row-gap: 6px; }
-		.ending-caption .ending-explore { justify-self: end; }
+		.ending-caption { top: 56%; left: auto; right: max(20px, env(safe-area-inset-right)); bottom: auto; grid-template-columns: max-content; justify-items: start; row-gap: 6px; }
+		.ending-caption .ending-explore { justify-self: start; }
+		.ending-caption .quiet-action:last-child { justify-self: end; }
 		.ending-caption .quiet-action { font-size: 14px; }
 		.evidence-actions { gap: 3px; }
 	}
@@ -1269,8 +1279,23 @@
 	.chapter-menu .chapter-menu-actions button { padding-inline: 6px; }
 	.nga-navigation .chevron-opening { animation: opening-invitation 520ms ease-in-out both; }
 	@keyframes opening-invitation { 50% { transform: translateX(4px); } }
-	.ending-title { top: 24%; max-width: min(440px, 80%); }
-	.ending-title h1 { font-size: clamp(26px, 4vw, 46px); text-wrap: balance; }
+	.ending-card { position: absolute; z-index: 5; top: 21%; left: 5%; width: min(500px, 45%); padding: 22px 26px; background: #080a0be0; color: var(--paper); pointer-events: none; }
+	.ending-title h1 { margin: 8px 0 18px; font: 400 clamp(27px, 3vw, 40px)/1.12 Georgia, serif; text-wrap: balance; }
+	.ending-title p { margin: 0; color: #d9c599; font: 11px/1.3 "SFMono-Regular", Consolas, monospace; }
+	.ending-author { margin: 0; color: #f0eee7; font: 11px/1.4 "SFMono-Regular", Consolas, monospace; }
+	.ending-honor { position: absolute; z-index: 5; top: 57%; left: 5%; width: min(425px, 43%); padding: 15px 18px; background: #080a0be0; color: #a9afa9; pointer-events: none; }
+	.ending-honor p { margin: 0 0 5px; font: 10px/1.35 "SFMono-Regular", Consolas, monospace; }
+	.ending-honor p:last-child { margin-bottom: 0; }
+	.ending-honor .ending-honor-title { margin-bottom: 10px; color: #d9c599; font-size: 11px; }
+	.ending-honor .ending-honor-team { color: #f0eee7; }
+	@media (orientation: landscape) and (max-height: 500px) {
+		.ending-card { top: 12%; left: max(18px, env(safe-area-inset-left)); width: min(360px, 42%); padding: 12px 15px; }
+		.ending-title h1 { margin: 5px 0 10px; font-size: clamp(21px, 3vw, 27px); }
+		.ending-author { font-size: 9px; }
+		.ending-honor { top: 56%; left: max(18px, env(safe-area-inset-left)); width: min(365px, 46%); padding: 9px 12px; }
+		.ending-honor p { margin-bottom: 3px; font-size: 8px; line-height: 1.25; }
+		.ending-honor .ending-honor-title { margin-bottom: 5px; font-size: 9px; }
+	}
 	.reading-note { margin-block: 14px; padding-inline-start: 9px; border-inline-start: 1px solid #938566; font-size: 12px; }
 	.reading-note a { color: var(--accent); }
 	.chapter-menu-exploring { top: 2%; left: auto; right: 4%; width: min(620px, 62%); border: 0; padding: 0; background: transparent; display: grid; justify-items: end; gap: 5px; }

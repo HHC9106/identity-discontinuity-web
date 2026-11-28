@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { access } from 'node:fs/promises';
 import { createServer } from 'vite';
 
-const server = await createServer({ server: { middlewareMode: true }, appType: 'custom' });
+const server = await createServer({ configLoader: 'runner', cacheDir: process.env.ID_QC_CACHE_DIR, server: { middlewareMode: true }, appType: 'custom' });
 try {
 	const { evidenceFrames } = await server.ssrLoadModule('/src/data/evidenceFrames.ts');
 	const { evidenceCameraBox, islandOpeningCamera, landscapeReadingCamera } = await server.ssrLoadModule('/src/networkCamera.ts');
