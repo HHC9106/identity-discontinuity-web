@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { evidenceReading, installationIntroduction, networkReading } from '../data/editorialPreview';
+	import { evidenceReading, indianNamingContext, installationIntroduction, networkReading } from '../data/editorialPreview';
 	import { onDestroy, onMount, tick, type Snippet } from 'svelte';
 	import NetworkStage from './NetworkStage.svelte';
 	import ArchiveArtifact from './ArchiveArtifact.svelte';
@@ -619,6 +619,15 @@
 				<p class="evidence-narrative">{evidenceReading[frame.frameId]}</p>
 			{/if}
 
+			{#if frame.frameId === '1930-mexican-rule'}
+				<section class="chapter-two-context" aria-labelledby="indian-naming-heading">
+					<h3 id="indian-naming-heading">{indianNamingContext.heading}</h3>
+					<p class="evidence-narrative">{indianNamingContext.body}</p>
+					<p class="chapter-two-context-note">{indianNamingContext.mapping}</p>
+					<a href={indianNamingContext.form} target="_blank" rel="noreferrer">1950 Census Form P1 ↗</a>
+				</section>
+			{/if}
+
 			<details class="chapter-two-source">
 				<summary>{@render sourceDisclosureLabel()}</summary>
 				{#if shot === 'community'}<p>The 1930 line locates the transition. The 1936 photograph is contextual, with no graph edge to 1936. The child is unnamed in the archive record.</p>{/if}
@@ -626,6 +635,13 @@
 				{#if frame.showImage}<p>{asset.credit} · {asset.rightsBasis}</p>{/if}
 				{#each frame.documentImages ?? [] as document (document.file)}<p>{document.caption} · {document.rights}</p>{/each}
 				<a href={frame.sourceUrl} target="_blank" rel="noreferrer">Open source record ↗</a>
+				{#if frame.frameId === '1930-mexican-rule'}
+					<nav class="evidence-sources" aria-label="Sources for the name Indian">
+						{#each indianNamingContext.sources as source (source.url)}
+							<a href={source.url} target="_blank" rel="noreferrer">{source.label} ↗</a>
+						{/each}
+					</nav>
+				{/if}
 			</details>
 		</section>
 	{/snippet}
@@ -891,6 +907,11 @@
 	.chapter-two-reading { padding-right: 4px; color: #f2ead8; }
 	.chapter-two-reading h2 { margin: 0 0 8px; font: 400 clamp(21px, 2.3vw, 32px)/1.12 Georgia, serif; }
 	.chapter-two-reading p { margin: 8px 0; font: 15px/1.4 Georgia, serif; }
+	.chapter-two-context { margin-block: 16px; padding-top: 12px; border-top: 1px solid #726856; }
+	.chapter-two-context h3 { margin: 0; font: 400 19px/1.2 Georgia, serif; }
+	.chapter-two-reading .chapter-two-context-note, .chapter-two-context a { color: #ead5a4; font: 12px/1.45 "SFMono-Regular", Consolas, monospace; }
+	.chapter-two-source .evidence-sources { margin-top: 8px; font-size: inherit; }
+
 	.chapter-two-instruction { margin: 12px 0; }
 	.chapter-two-instruction img { display: block; width: 100%; }
 	.chapter-two-instruction figcaption { margin-top: 5px; color: #d0c6b0; font: 10px/1.3 "SFMono-Regular", Consolas, monospace; }

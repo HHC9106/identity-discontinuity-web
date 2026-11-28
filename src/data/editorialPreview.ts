@@ -29,3 +29,16 @@ export const installationIntroduction = [
 ];
 
 export const networkReading = "The lines are adapted from the original installation and projected animation. They trace changes in the racial categories used by the U.S. Census over time, rather than the identities of individuals or the movement of populations. Some archival records document classification rules; others show the political and social conditions in which those rules existed. The network retains interpretations from the original artwork. Its historical category-to-year mappings have not all been independently verified. Future branches are speculative.";
+
+
+export const indianNamingContext = {
+	heading: 'The name “Indian”',
+	body: 'In 1930, the race column listed “Indian” and “Hindu” separately. For people recorded as Indian, enumerators used the columns normally reserved for parents’ birthplaces to record degree of Indian ancestry and tribal affiliation. By 1950, the form specified “American Indian,” while its instructions called people originating in India “Asiatic Indians.” The wording changed to distinguish people the earlier label could confuse.',
+	mapping: 'The graph follows the earlier artwork, which labels the category “Indian” through 1950 and “American Indian” from 1960. The 1950 form already says “American Indian (Ind).”',
+	form: 'https://www.archives.gov/files/research/census/1950/p1-fr.pdf',
+	sources: [
+		{ label: '1930 Instructions to Enumerators, §§150–154', url: 'https://www2.census.gov/prod2/decennial/documents/1930InstructionstoEnumerators.pdf#page=19' },
+		{ label: '1950 Instructions to Enumerators, §§114, 117, 120', url: 'https://www.census.gov/content/dam/Census/programs-surveys/decennial/technical-documentation/questionnaires/1950instructions.pdf' },
+		{ label: '1980 coding table, Appendix 12C, Figure 1', url: 'https://www2.census.gov/library/publications/1980/decennial/1980-procedural-history/chapter-12.pdf' },
+	],
+};
