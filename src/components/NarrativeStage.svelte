@@ -1276,7 +1276,7 @@
 		.evidence-actions button:not(:disabled):hover { background: #232627; color: #f0d5a1; }
 		.chapter-one-annotation:not(.wong-annotation) .evidence-actions button:not(:disabled):hover { background: #ddd3be; color: #654618; }
 	}
-	.chapter-evidence details summary { list-style: none; padding-inline: 8px; -webkit-tap-highlight-color: transparent; }
+	.chapter-evidence details summary { display: block; width: fit-content; max-width: 100%; margin-left: auto; padding-inline: 0; text-align: right; list-style: none; -webkit-tap-highlight-color: transparent; }
 	.chapter-evidence details summary:active { background: #323534; }
 	.chapter-one-annotation:not(.wong-annotation) details summary:active { background: #d0c2a5; }
 	.chapter-evidence details summary::-webkit-details-marker { display: none; }
