@@ -1355,6 +1355,7 @@
 	}
 	@media (orientation: portrait) and (max-width: 800px) {
 		.full-explore .narrative-network { bottom: 56px; }
+		.narrative-stage .located-evidence.chapter-two-evidence { inset: auto 0 0; width: 100%; min-width: 0; height: 58dvh; max-height: 58dvh; box-sizing: border-box; padding: 12px 14px; border-left: 0; border-top: 1px solid #98886d; }
 	}
 	@media (max-width: 500px) {
 		.chapter-menu-exploring { left: auto; max-width: 92%; }
