@@ -28,7 +28,7 @@ export const installationIntroduction = [
 	"In 2026, I returned to the work as an interactive visual essay, bringing archival photographs, census documents, and historical narratives into the original visualization."
 ];
 
-export const networkReading = "The lines are adapted from the original installation and projected animation. They trace changes in the racial categories used by the U.S. Census over time, rather than the identities of individuals or the movement of populations. Some archival records document classification rules; others show the political and social conditions in which those rules existed. The network retains interpretations from the original artwork. Its historical category-to-year mappings have not all been independently verified. Future branches are speculative.";
+export const networkReading = "The lines trace changes in the racial categories used by the U.S. Census over time, rather than the identities of individuals or the movement of populations. Some archival records document classification rules; others show the political and social conditions in which those rules existed. The network has been adjusted for this version. Future branches are speculative.";
 
 
 export const indianNamingContext = {
