@@ -415,8 +415,8 @@
 		if (state === 'camera' || state === 'return' || state === 'guide-return') finishCamera();
 	}
 
-	function watchEvidenceScroll(element: HTMLElement) {
-		const frameId = frame?.frameId;
+	function watchEvidenceScroll(element: HTMLElement, initialFrameId: string) {
+		let frameId = initialFrameId;
 		element.scrollTop = evidenceScroll.get(frameId) ?? 0;
 		const update = () => {
 			if (element.clientHeight) evidenceScroll.set(frameId, element.scrollTop);
@@ -431,6 +431,14 @@
 		element.addEventListener('toggle', update, true);
 		update();
 		return {
+			update(nextFrameId: string) {
+				if (nextFrameId === frameId) return;
+				evidenceScroll.set(frameId, element.scrollTop);
+				frameId = nextFrameId;
+				element.querySelectorAll('details[open]').forEach((details) => { (details as HTMLDetailsElement).open = false; });
+				element.scrollTop = evidenceScroll.get(frameId) ?? 0;
+				void tick().then(update);
+			},
 			destroy() {
 				observer.disconnect();
 				element.removeEventListener('scroll', update);
@@ -662,9 +670,13 @@
 	{:else if (phase === 'evidence' || phase === 'direct-camera' || keepReadingDuringReturn) && chapter !== 'opening'}
 		{@const copy = chapterCopy[chapter]}
 		<div class="located-evidence" inert={keepReadingDuringReturn || phase === 'direct-camera'} tabindex="-1" class:direct-outgoing={phase === 'direct-camera' && !directPanelVisible} class:territorial-context={chapter === 'chapter3'} class:chapter-two-evidence={chapter === 'chapter2'} class:chapter-two-photograph={chapter === 'chapter2' && frame.chapterTwoShot === 'community'} class:chapter-one-annotation={chapter === 'chapter1'} class:wong-annotation={chapter === 'chapter1' && frame.perspective === 'lived'} class:archive-dark={chapter !== 'chapter1' || frame.perspective === 'lived'} data-evidence-beat="hold" data-evidence-frame={frame.frameId}>
-			{#key frame.frameId}
-				{#if chapter === 'chapter2'}{@render chapterTwoEvidence()}{:else}{@render evidenceBlock(copy)}{/if}
-			{/key}
+			{#if chapter === 'chapter3'}
+				{@render evidenceBlock(copy)}
+			{:else}
+				{#key frame.frameId}
+					{#if chapter === 'chapter2'}{@render chapterTwoEvidence()}{:else}{@render evidenceBlock(copy)}{/if}
+				{/key}
+			{/if}
 			<footer class="evidence-footer">
 				{#if evidenceHasOverflow}
 					<p class="evidence-scroll-hint" class:scroll-hint-hidden={!evidenceCanScroll}>Scroll to read <span class="scroll-chevron" aria-hidden="true">{@render chevron()}</span></p>
@@ -759,7 +771,7 @@
 		{@const shot = frame.chapterTwoShot}
 		{@const selectedMexicanContext = evidenceFromFullNetwork && frame.frameId === mexican1930Context.frameId}
 		{@const asset = archiveAssets[frame.archivalItemId]}
-		<section use:watchEvidenceScroll class="chapter-evidence chapter-two-reading" data-chapter-two-shot={shot} aria-label={frame.label}>
+		<section use:watchEvidenceScroll={frame.frameId} class="chapter-evidence chapter-two-reading" data-chapter-two-shot={shot} aria-label={frame.label}>
 			<p class="selected-edge-note">{evidenceEyebrow[frame.frameId]}</p>
 			<p class="perspective-label">{shot === 'community' ? 'A Person and Place' : 'How the Institution Classified People'}</p>
 			{#if shot === 'community'}
@@ -809,7 +821,7 @@
 {#snippet evidenceBlock(copy: ChapterEditorial)}
 	{@const asset = archiveAssets[frame.archivalItemId]}
 	{@const paperAnnotation = chapter === 'chapter1'}
-	<section use:watchEvidenceScroll class="chapter-evidence" data-chapter-one-frame={paperAnnotation ? frame.frameId : undefined} aria-label={`${copy.title}: historical evidence, editorial context, and sources`}>
+	<section use:watchEvidenceScroll={frame.frameId} class="chapter-evidence" data-chapter-one-frame={paperAnnotation ? frame.frameId : undefined} aria-label={`${copy.title}: historical evidence, editorial context, and sources`}>
 		<p class="selected-edge-note">{evidenceEyebrow[frame.frameId]}</p>
 		<p class="perspective-label">{frame.perspective === 'institutional' ? 'How the Institution Classified People' : frame.perspective === 'testimony' ? 'A Named Account' : frame.perspective === 'collective' ? 'Collective Political Experience' : 'A Person and Place'}</p>
 		{#if association}<p class="association-label">{association.associationType === 'directEvidence' ? 'From the document' : 'Historical context'}: {association.label}</p>{/if}
@@ -1502,5 +1514,8 @@
 	.located-evidence.archive-dark .evidence-actions { background: #26221e; }
 	.located-evidence.archive-dark .chapter-evidence :is(.source-provenance, .chapter-two-source) :is(summary, a) { color: #dbc5a0; }
 
-	.located-evidence .chapter-evidence > .perspective-label { letter-spacing: .015em; }
+	.located-evidence .chapter-evidence > .perspective-label { font-size: 15px; font-weight: 300; line-height: 1.4; letter-spacing: .015em; margin-bottom: 6px; }
+	@media (orientation: landscape) and (max-height: 500px) {
+		.compact-landscape .located-evidence .chapter-evidence > .perspective-label { font-size: 13px; }
+	}
 </style>
