@@ -755,7 +755,7 @@
 					<h3 id="indian-naming-heading">{indianNamingContext.heading}</h3>
 					<p class="evidence-narrative">{indianNamingContext.body}</p>
 					<p class="chapter-two-context-note">{indianNamingContext.mapping}</p>
-					<a href={indianNamingContext.form} target="_blank" rel="noreferrer">1950 Census Form P1 ↗</a>
+					<a href={indianNamingContext.form} target="_blank" rel="noreferrer">1950 Census Form P1</a>
 				</section>
 			{/if}
 
@@ -765,11 +765,11 @@
 				{#if selectedMexicanContext}<p>{mexican1930Context.caveat}</p>{:else if shot !== 'community' && shot !== 'absence'}<p>The document shows the question wording; the plotted mapping is drawn from the earlier artwork.</p>{/if}
 				{#if frame.showImage}<p>{asset.credit} · {asset.rightsBasis}</p>{/if}
 				{#each frame.documentImages ?? [] as document (document.file)}<p>{document.caption} · {document.rights}</p>{/each}
-				<a href={frame.sourceUrl} target="_blank" rel="noreferrer">Open source record ↗</a>
+				<a href={frame.sourceUrl} target="_blank" rel="noreferrer">Open source record</a>
 				{#if frame.frameId === '1930-mexican-rule'}
 					<nav class="evidence-sources" aria-label="Sources for the name Indian">
 						{#each indianNamingContext.sources as source (source.url)}
-							<a href={source.url} target="_blank" rel="noreferrer">{source.label} ↗</a>
+							<a href={source.url} target="_blank" rel="noreferrer">{source.label}</a>
 						{/each}
 					</nav>
 				{/if}
@@ -812,7 +812,7 @@
 			<aside class="reading-note" aria-label="Civil-rights context">
 				<p class="evidence-narrative">{evidenceReading[mcdougallContext.frameId]}</p>
 				<p>{mcdougallContext.textCredit} {mcdougallContext.textStatus}</p>
-				<a href={mcdougallContext.sourceUrl} target="_blank" rel="noreferrer">Read the hearing record ↗</a>
+				<a href={mcdougallContext.sourceUrl} target="_blank" rel="noreferrer">Read the hearing record</a>
 			</aside>
 		{/if}
 		<details class="source-provenance">
@@ -836,9 +836,9 @@
 			{/if}
 			<nav class="evidence-sources" aria-label="Chapter sources">
 				<a href={frame.sourceUrl} target="_blank" rel="noreferrer">Source for this evidence frame</a>
-				{#each frame.additionalSources ?? [] as source (source.url)}<a href={source.url} target="_blank" rel="noreferrer">{source.label} ↗</a>{/each}
+				{#each frame.additionalSources ?? [] as source (source.url)}<a href={source.url} target="_blank" rel="noreferrer">{source.label}</a>{/each}
 				{#if !paperAnnotation}
-					{#each copy.sources as source (source.url)}<a href={source.url} target="_blank" rel="noreferrer">{source.label} <span aria-hidden="true">↗</span></a>{/each}
+					{#each copy.sources as source (source.url)}<a href={source.url} target="_blank" rel="noreferrer">{source.label}</a>{/each}
 				{/if}
 			</nav>
 		</details>
@@ -855,7 +855,7 @@
 		{#each processCopy.paragraphs as paragraph (paragraph)}<p>{paragraph}</p>{/each}
 		<nav class="evidence-sources" aria-label="Historical sources">
 			<a href="https://www.archives.gov/research/census/1790" target="_blank" rel="noreferrer">Opening / NARA 1790 classification summary; no schedule image reproduced</a>
-			{#each Object.values(chapterCopy).flatMap((copy) => copy.sources) as source (source.url)}<a href={source.url} target="_blank" rel="noreferrer">{source.label} <span aria-hidden="true">↗</span></a>{/each}
+			{#each Object.values(chapterCopy).flatMap((copy) => copy.sources) as source (source.url)}<a href={source.url} target="_blank" rel="noreferrer">{source.label}</a>{/each}
 		</nav>
 	</aside>
 {/snippet}
