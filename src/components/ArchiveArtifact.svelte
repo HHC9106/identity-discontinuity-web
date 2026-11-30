@@ -54,7 +54,7 @@
 	.archive-image-trigger img { display: block; width: 100%; max-height: 210px; object-fit: contain; object-position: center; }
 	.archive-image-trigger.field-detail { position: relative; max-height: 190px; }
 	.archive-artifact figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 5px 12px; padding-top: 5px; color: #b9c0ba; font: 12px/1.45 "Helvetica Neue", Helvetica, Arial, sans-serif; }
-	.archive-detail-trigger, .archive-detail footer button { border: 0; border-bottom: 1px solid #77817e; padding: 0; background: transparent; color: var(--paper); font: inherit; cursor: pointer; }
+	.archive-detail-trigger, .archive-detail footer button { border: 0; padding: 0; background: transparent; color: var(--paper); font: inherit; text-decoration: underline; text-decoration-color: #77817e; text-decoration-thickness: 1px; text-underline-offset: var(--text-underline-gap); cursor: pointer; }
 	.archive-dialog { width: min(940px, calc(100vw - 32px)); max-width: none; max-height: min(92vh, 900px); overflow: auto; border: 1px solid #59615e; padding: 0; background: #111516; color: var(--paper); }
 	.archive-dialog::backdrop { background: #070909d9; }
 	.archive-detail { padding: clamp(16px, 3vw, 30px); }
@@ -65,7 +65,7 @@
 	.archive-credit { margin: 14px 0 6px; }
 	.archive-rights { margin: 0; }
 	.archive-detail footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; margin-top: 20px; font: 11px/1.4 "Helvetica Neue", Helvetica, Arial, sans-serif; }
-	.archive-detail footer a { color: var(--accent); text-underline-offset: 3px; }
+	.archive-detail footer a { color: var(--accent); text-underline-offset: var(--text-underline-gap); }
 	.archive-detail footer button { padding: 5px 0; }
 	@media (max-width: 800px) {
 		.archive-image-trigger, .archive-image-trigger img { max-height: 150px; }
