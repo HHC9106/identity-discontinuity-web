@@ -601,7 +601,7 @@
 	{:else if chapter === 'opening' && phase === 'explore'}
 		{#if !selectedEdgeId}
 		<aside class="chapter-menu chapter-menu-exploring" aria-label="Explore and chapter navigation">
-			<p class="network-provenance">The network adapts the original installation. See Sources &amp; Method for how the lines were made and what they can—and cannot—show.</p>
+			<p class="network-provenance">The network has been adjusted for this version. See Sources &amp; Method.</p>
 			<div class="chapter-menu-actions">
 				<button aria-expanded={showProcess} aria-controls="network-process" onclick={() => (showProcess = !showProcess)}>{showProcess ? 'Close Sources & Method' : 'Sources & Method'}</button>
 				<button onclick={replay}>Replay opening</button>
@@ -1321,8 +1321,8 @@
 	.chapter-menu-exploring > .network-provenance { margin: 0; max-width: 62ch; color: var(--muted); font: 11px/1.45 "Helvetica Neue", Helvetica, Arial, sans-serif; text-align: right; }
 	.chapter-menu-exploring .chapter-menu-actions { margin: 0; justify-content: flex-end; }
 	.explore-chapter-row { position: absolute; z-index: 4; left: 4%; right: 4%; bottom: max(12px, env(safe-area-inset-bottom)); pointer-events: auto; }
-	.explore-chapter-row .chapter-selection { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-	.explore-chapter-row .chapter-selection button { display: flex; flex: 0 0 auto; align-items: center; gap: 7px; min-height: 36px; border: 0; padding: 4px 0; white-space: nowrap; overflow-wrap: normal; }
+	.explore-chapter-row .chapter-selection { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 8px; }
+	.explore-chapter-row .chapter-selection button { display: flex; flex: 0 0 auto; align-items: center; gap: 7px; min-height: 36px; border: 0; padding: 4px 0; font-size: 15px; white-space: nowrap; overflow-wrap: normal; }
 	@media (max-width: 900px) {
 		.chapter-menu-exploring { width: min(520px, 88%); }
 		.chapter-menu-exploring > .network-provenance { max-width: none; font-size: 9px; }
