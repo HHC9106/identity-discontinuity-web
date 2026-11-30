@@ -703,6 +703,10 @@
 		<div class="ending-card">
 			<div class="ending-title"><p>Ending</p><h1>{closingLine}</h1></div>
 			<p class="ending-author">2026 visual essay by HaoChe Hung</p>
+			<section class="ending-introduction" aria-label="From Installation to Visual Essay">
+				<h2>From Installation to Visual Essay</h2>
+				{#each installationIntroduction as paragraph}<p>{paragraph}</p>{/each}
+			</section>
 			<div class="ending-honor" aria-label="2025 installation credits">
 				<p class="ending-honor-title">Special thanks to the 2025 dot fill/na team</p>
 				<p class="ending-honor-team">Original installation | Varisa Tanti, HaoChe Hung &amp; HaoLun Hung</p>
@@ -887,8 +891,6 @@
 
 {#snippet processDisclosure()}
 	<aside id="network-process" class="process-note" aria-label="Process, source status, and credits">
-		<h3>From installation to visual essay</h3>
-		{#each installationIntroduction as paragraph}<p>{paragraph}</p>{/each}
 		<h3>How to read the network</h3>
 		<p>{networkReading}</p>
 		<h3>Technical note</h3>
@@ -1018,7 +1020,7 @@
 	.orientation-prompt p { margin: 0; color: var(--muted); font: 10px/1.5 "Helvetica Neue", Helvetica, Arial, sans-serif; }
 	.orientation-prompt p:first-child { color: var(--accent); }
 	.orientation-prompt h2 { max-width: 13em; margin: 0; font: 400 clamp(24px, 5vw, 42px)/1.08 Georgia, serif; }
-	.orientation-prompt button { min-height: 44px; margin-top: 8px; border: 0; border-bottom: 1px solid var(--accent); padding: 8px 0; background: transparent; color: var(--paper); cursor: pointer; }
+	.orientation-prompt button { min-height: 44px; margin-top: 8px; border: 0; padding: 8px 0; background: transparent; color: var(--paper); text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: var(--text-underline-gap); cursor: pointer; }
 		.line-focus-actions { position: absolute; z-index: 4; left: 3%; top: 3%; display: grid; gap: 4px; max-width: 290px; color: var(--paper); }
 		.line-focus-actions p { margin: 0; color: var(--muted); font: 8px/1.4 "Helvetica Neue", Helvetica, Arial, sans-serif; }
 	.ending-caption { z-index: 5; top: auto; bottom: 4%; pointer-events: none; }
@@ -1046,7 +1048,7 @@
 	.chapter-one-annotation .source-provenance { margin-top: 8px; border-top: 1px solid #b6ad98; padding-top: 7px; color: #554f43; font: 9px/1.5 "Helvetica Neue", Helvetica, Arial, sans-serif; }
 	.chapter-one-annotation .source-provenance summary { color: #655536; cursor: pointer; }
 	.chapter-one-annotation .source-provenance p { margin: 7px 0; }
-	.chapter-one-annotation .source-provenance a { color: #5d543f; text-underline-offset: 2px; }
+	.chapter-one-annotation .source-provenance a { color: #5d543f; text-underline-offset: var(--text-underline-gap); }
 	.chapter-one-annotation .evidence-actions { background: #e9e2d2; }
 	.chapter-one-annotation .evidence-actions button { color: #302d26; }
 	.chapter-one-annotation .chapter-evidence, .chapter-one-annotation .documentary-summary, .chapter-one-annotation .text-evidence { color: #29271f; }
@@ -1078,7 +1080,7 @@
 
 
 	:global(.located-evidence.chapter-one-annotation .archive-artifact figcaption) { color: #625d52; }
-	:global(.located-evidence.chapter-one-annotation .archive-detail-trigger) { color: #302d26; border-color: #96896d; }
+	:global(.located-evidence.chapter-one-annotation .archive-detail-trigger) { color: #302d26; text-decoration-color: #96896d; }
 	.located-evidence.chapter-two-evidence { top: 10%; right: 3%; width: min(510px, 35%); height: 83%; max-height: 83%; padding: 15px 20px; border-left: 1px solid #98886d; background: #1a1c1b; }
 	.located-evidence.chapter-two-photograph { animation: chapter-two-context-arrive 700ms ease-out both; }
 	@keyframes chapter-two-context-arrive { from { opacity: 0; } to { opacity: 1; } }
@@ -1119,7 +1121,7 @@
 	.evidence-copy { background: #111315ed; padding: 8px 10px; }
 	.evidence-copy p { margin: 0 0 8px; padding: 0; font: 11px/1.45 "Helvetica Neue", Helvetica, Arial, sans-serif; }
 	.evidence-sources { display: grid; gap: 5px; }
-	.evidence-sources a { width: fit-content; color: inherit; text-decoration-color: #b6a771; text-underline-offset: 3px; pointer-events: auto; }
+	.evidence-sources a { width: fit-content; color: inherit; text-decoration-color: #b6a771; text-underline-offset: var(--text-underline-gap); pointer-events: auto; }
 	.evidence-sources a:hover { color: var(--paper); }
 	.process-note { position: absolute; z-index: 4; left: 8%; bottom: 18%; width: min(620px, 72%); max-height: 40%; overflow: auto; padding: 14px 18px; border-left: 1px solid var(--accent); background: #111315eb; color: var(--paper); }
 	.process-note h3 { margin: 0 0 8px; font: 400 18px/1.1 Georgia, serif; }
@@ -1286,7 +1288,7 @@
 	.scroll-chevron .control-chevron { width: 12px; height: 16px; transform: rotate(90deg); }
 	.scroll-hint-hidden { visibility: hidden; }
 	[data-evidence-frame="1930-enumerator-rules"] .chapter-evidence :is(.evidence-copy, .source-provenance) { border: 0; }
-	[data-evidence-frame="1930-enumerator-rules"] .source-provenance summary { text-decoration: underline; text-underline-offset: 3px; }
+	[data-evidence-frame="1930-enumerator-rules"] .source-provenance summary { text-decoration: underline; text-underline-offset: var(--text-underline-gap); }
 	[data-evidence-frame="1930-enumerator-rules"] .evidence-scroll-hint { border: 0; }
 	.chapter-one-annotation .evidence-scroll-hint { color: #645434; }
 	.wong-annotation .evidence-scroll-hint { color: #dcc5a6; }
@@ -1309,7 +1311,7 @@
 	:is(.evidence-actions, .ending-caption) button::before,
 	:is(.evidence-actions, .ending-caption) button::after { content: none; }
 	.directional-action { display: inline-flex; align-items: center; gap: 5px; }
-	.quiet-action, .chapter-evidence details summary { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; text-decoration-color: color-mix(in srgb, currentColor 65%, transparent); }
+	.quiet-action, .chapter-evidence details summary { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: var(--text-underline-gap); text-decoration-color: color-mix(in srgb, currentColor 65%, transparent); }
 	.quiet-action:is(:hover, :active), .chapter-evidence summary:is(:hover, :active) { text-decoration-color: currentColor; }
 	.evidence-actions { border-top: 1px solid color-mix(in srgb, var(--control-accent) 45%, transparent); }
 	.evidence-actions button:not(:disabled):active { background: #323534; }
@@ -1585,5 +1587,15 @@
 			width: auto;
 			max-height: none;
 		}
+	}
+
+	.ending-card { max-height: 63%; overflow-y: auto; pointer-events: auto; }
+	.ending-introduction { margin-top: 18px; }
+	.ending-introduction h2 { margin: 0 0 10px; color: #eeeae1; font: 400 18px/1.2 'Source Serif 4', Georgia, serif; }
+	.ending-introduction p { margin: 0 0 9px; color: #d0d4ce; font: 400 13px/1.45 "Helvetica Neue", Helvetica, Arial, sans-serif; }
+	.ending-introduction p:last-child { margin-bottom: 0; }
+	@media (max-width: 600px) and (orientation: portrait) {
+		.narrative-stage[data-narrative-phase="ending"]:has(.process-note) .ending-card { visibility: hidden; }
+		.narrative-stage[data-narrative-phase="ending"] .process-note { top: max(24px, env(safe-area-inset-top)); }
 	}
 </style>
