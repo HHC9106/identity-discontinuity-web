@@ -732,7 +732,7 @@
 		{@const selectedMexicanContext = evidenceFromFullNetwork && frame.frameId === mexican1930Context.frameId}
 		{@const asset = archiveAssets[frame.archivalItemId]}
 		<section use:watchEvidenceScroll class="chapter-evidence chapter-two-reading" data-chapter-two-shot={shot} aria-label={frame.label}>
-			<p class="perspective-label">{shot === 'community' ? 'A Person and Place' : 'How the institution classified people'}</p>
+			<p class="perspective-label">{shot === 'community' ? 'A Person and Place' : 'How the Institution Classified People'}</p>
 			{#if shot === 'community'}
 				<h2>1936: A neighborhood in Los Angeles</h2>
 				<ArchiveArtifact {asset} evidenceDetail={frame} />
@@ -782,7 +782,7 @@
 	{@const paperAnnotation = chapter === 'chapter1'}
 	<section use:watchEvidenceScroll class="chapter-evidence" data-chapter-one-frame={paperAnnotation ? frame.frameId : undefined} aria-label={`${copy.title}: historical evidence, editorial context, and sources`}>
 		{#if paperAnnotation}<p class="selected-edge-note">{frame.frameId === '1930-enumerator-rules' ? 'From the earlier artwork: Mixed Black, 1920–1930' : 'Selected line: Chinese to 1930'}</p>{/if}
-		<p class="perspective-label">{frame.perspective === 'institutional' ? 'How the institution classified people' : frame.perspective === 'testimony' ? 'A named account' : frame.perspective === 'collective' ? 'Collective political experience' : 'A Person and Place'}</p>
+		<p class="perspective-label">{frame.perspective === 'institutional' ? 'How the Institution Classified People' : frame.perspective === 'testimony' ? 'A Named Account' : frame.perspective === 'collective' ? 'Collective Political Experience' : 'A Person and Place'}</p>
 		{#if association}<p class="association-label">{association.associationType === 'directEvidence' ? 'From the document' : 'Historical context'}: {association.label}</p>{/if}
 		{#if frame.showImage}
 			<ArchiveArtifact {asset} evidenceDetail={frame} />
