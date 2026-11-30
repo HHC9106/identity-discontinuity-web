@@ -1350,7 +1350,7 @@
 	.chapter-menu .chapter-menu-actions button { padding-inline: 6px; }
 	.nga-navigation .chevron-opening { animation: opening-invitation 520ms ease-in-out both; }
 	@keyframes opening-invitation { 50% { transform: translateX(4px); } }
-	.ending-card { position: absolute; z-index: 5; top: 16%; left: 5%; box-sizing: border-box; width: min(560px, 47%); padding: 24px 28px; border-left: 1px solid #a78c62; background: #171a19ed; color: #eeeae1; pointer-events: none; }
+	.ending-card { position: absolute; z-index: 5; top: 16%; left: 5%; box-sizing: border-box; width: min(600px, 49%); padding: 24px 28px; border-left: 1px solid #a78c62; background: #171a19ed; color: #eeeae1; pointer-events: none; }
 	.ending-title h1 { margin: 8px 0 18px; font: 400 clamp(27px, 3vw, 40px)/1.12 Georgia, serif; text-wrap: balance; }
 	.ending-title p, .ending-author { margin: 0; color: #b8c2bd; font: 400 13px/1.45 "Helvetica Neue", Helvetica, Arial, sans-serif; }
 	.ending-honor { margin-top: 22px; padding-top: 15px; border-top: 1px solid #6f746d; color: #b8c2bd; }
@@ -1560,7 +1560,7 @@
 			box-sizing: border-box;
 			top: 16%;
 			bottom: 18%;
-			left: calc(5% + min(560px, 47%) + 24px);
+			left: calc(5% + min(600px, 49%) + 24px);
 			right: 5%;
 			width: auto;
 			max-height: none;
