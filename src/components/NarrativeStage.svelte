@@ -924,6 +924,9 @@
 		right: auto;
 		width: min(94px, calc(106px - env(safe-area-inset-right)));
 	}
+	@media (orientation: portrait) and (max-width: 600px) {
+		.opening-first-handoff .opening-next.nga-navigation { top: auto; bottom: 86px; left: auto; right: max(12px, env(safe-area-inset-right)); }
+	}
 	@media (orientation: landscape) and (max-height: 500px) {
 		.opening-first-handoff .nga-navigation .opening-next-label { font-size: 12px; }
 	}
