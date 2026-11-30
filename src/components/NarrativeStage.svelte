@@ -1072,7 +1072,7 @@
 	.evidence-actions span { color: var(--muted); font: 12px/1.4 "Helvetica Neue", Helvetica, Arial, sans-serif; font-variant-numeric: tabular-nums; }
 	.documentary-summary { font: 400 22px/1.5 Georgia, serif; color: var(--paper); }
 	.text-evidence { margin: 12px 0; font: 18px/1.5 Georgia, serif; color: var(--paper); }
-	.perspective-label { margin: 0 0 6px; color: #c4d4cd; font: 600 10px/1.4 "Helvetica Neue", Helvetica, Arial, sans-serif; letter-spacing: .015em; }
+	.perspective-label { margin: 0 0 6px; color: #c4d4cd; font: 400 14px/1.4 "Helvetica Neue", Helvetica, Arial, sans-serif; letter-spacing: .015em; }
 	.visual-blocked { border-left: 1px solid #d6b473; padding-left: 8px; color: #d6b473; font: 10px/1.4 "Helvetica Neue", Helvetica, Arial, sans-serif; }
 	.association-label { color: #d8c28e; margin: 0 0 8px; font: 400 10px/1.4 "Helvetica Neue", Helvetica, Arial, sans-serif; }
 	.chapter-evidence { min-height: 0; overflow: auto; color: var(--paper); }
@@ -1444,10 +1444,10 @@
 		letter-spacing: 0;
 	}
 	.chapter-one-annotation .chapter-evidence > .selected-edge-note { color: #716a5b; }
-	.chapter-one-annotation .chapter-evidence > .perspective-label { color: #3f3a32; font-size: 12px; font-weight: 600; }
-	.chapter-two-evidence .chapter-evidence > .perspective-label { color: #b8bfba; font-size: 12px; font-weight: 600; letter-spacing: 0; }
+	.chapter-one-annotation .chapter-evidence > .perspective-label { color: #3f3a32; font-size: 14px; font-weight: 400; }
+	.chapter-two-evidence .chapter-evidence > .perspective-label { color: #b8bfba; font-size: 14px; font-weight: 400; letter-spacing: .015em; }
 	.wong-annotation .chapter-evidence > .selected-edge-note { color: #cbbba5; }
-	.wong-annotation .chapter-evidence > .perspective-label { color: #f3e5cf; font-size: 13px; font-weight: 600; }
+	.wong-annotation .chapter-evidence > .perspective-label { color: #f3e5cf; font-size: 14px; font-weight: 400; }
 	.located-evidence.wong-annotation .chapter-evidence > .association-label { color: #dbc5a0; margin-bottom: 10px; }
 	.chapter-one-annotation .chapter-evidence > .association-label { color: #756343; margin-bottom: 8px; }
 	.chapter-one-annotation .chapter-evidence .source-provenance summary {
@@ -1460,5 +1460,5 @@
 		.compact-landscape .chapter-one-annotation .chapter-evidence .source-provenance summary { font-size: 13px; }
 	}
 
-	.located-evidence .chapter-evidence > .perspective-label { letter-spacing: .02em; }
+	.located-evidence .chapter-evidence > .perspective-label { letter-spacing: .015em; }
 </style>
