@@ -1589,12 +1589,13 @@
 		}
 	}
 
-	.ending-card { max-height: 63%; overflow-y: auto; pointer-events: auto; }
+	.ending-card { max-height: 72%; overflow-y: auto; pointer-events: auto; }
 	.ending-introduction { margin-top: 18px; }
 	.ending-introduction h2 { margin: 0 0 10px; color: #eeeae1; font: 400 18px/1.2 'Source Serif 4', Georgia, serif; }
 	.ending-introduction p { margin: 0 0 9px; color: #d0d4ce; font: 400 13px/1.45 "Helvetica Neue", Helvetica, Arial, sans-serif; }
 	.ending-introduction p:last-child { margin-bottom: 0; }
 	@media (max-width: 600px) and (orientation: portrait) {
+		.ending-card { max-height: 63%; }
 		.narrative-stage[data-narrative-phase="ending"]:has(.process-note) .ending-card { visibility: hidden; }
 		.narrative-stage[data-narrative-phase="ending"] .process-note { top: max(24px, env(safe-area-inset-top)); }
 	}
