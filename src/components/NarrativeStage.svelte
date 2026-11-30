@@ -1479,6 +1479,8 @@
 	}
 	.located-evidence .chapter-evidence p.evidence-narrative {
 		font-family: 'Source Serif 4', Georgia, 'Times New Roman', serif;
+		font-size: 15px;
+		line-height: 1.45;
 		font-weight: 380;
 		font-optical-sizing: none;
 		font-variation-settings: 'opsz' 13;
@@ -1521,5 +1523,29 @@
 	.located-evidence .chapter-evidence > .perspective-label { font-size: 15px; font-weight: 300; line-height: 1.4; letter-spacing: .015em; margin-bottom: 6px; }
 	@media (orientation: landscape) and (max-height: 500px) {
 		.compact-landscape .located-evidence .chapter-evidence > .perspective-label { font-size: 13px; }
+	}
+
+	@media (min-width: 700px) {
+		.narrative-stage[data-chapter="chapter1"] .chapter-live {
+			display: grid;
+			width: min(84%, 900px);
+			grid-template-columns: minmax(0, 1fr) max-content;
+			column-gap: 24px;
+		}
+		.narrative-stage[data-chapter="chapter1"] .chapter-live :is(p, h2) { grid-column: 1; }
+		.narrative-stage[data-chapter="chapter1"] .chapter-live .evidence-toggle {
+			grid-column: 2;
+			grid-row: 1 / 3;
+			justify-self: end;
+			align-self: start;
+			margin-top: 0;
+			white-space: nowrap;
+		}
+	}
+	@media (orientation: portrait) and (max-width: 600px) {
+		.narrative-stage[data-narrative-phase="ending"] .ending-future-label {
+			inset: auto 5% 26% 5%;
+			text-align: left;
+		}
 	}
 </style>
