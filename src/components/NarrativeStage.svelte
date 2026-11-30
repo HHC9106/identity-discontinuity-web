@@ -564,7 +564,7 @@
 			<p>Chapter {chapterCopy.chapter3.number}. {chapterCopy.chapter3.title}</p>
 			<h1>{chapterCopy.chapter3.line}</h1>
 			{#if phase === 'explore' && !chapterThreeTitleRetiring}
-				<button class="evidence-toggle quiet-action" onclick={() => reopenEvidence()}>Evidence + sources</button>
+				<button class="evidence-toggle quiet-action" onclick={() => reopenEvidence()}>Evidence + Sources</button>
 			{/if}
 		</div>
 	{/if}
@@ -583,8 +583,8 @@
 					{#if ngaNavigation}{@render chevron(false, true)}{:else}<span class="opening-fallback-arrow" aria-hidden="true">→</span>{/if}
 					<span class="opening-next-label" aria-hidden="true"><span class="nga-chapter-number">01</span>Nationality<br />vs Color</span>
 				</button>
-				<button class="opening-replay quiet-action" onclick={replay}>Replay opening</button>
-				<button class="opening-motion quiet-action" onclick={onMotionSettings}>Motion options</button>
+				<button class="opening-replay quiet-action" onclick={replay}>Replay Opening</button>
+				<button class="opening-motion quiet-action" onclick={onMotionSettings}>Motion Options</button>
 			</div>
 		{/if}
 	{:else if chapter === 'opening' && phase === 'enter'}
@@ -595,7 +595,7 @@
 			</div>
 		{/if}
 		{#if useCombinedOpening}
-			{#if !openingHolding}<button class="opening-skip" bind:this={openingSkipButton} onclick={finishOpening}>Skip opening</button>{/if}
+			{#if !openingHolding}<button class="opening-skip" bind:this={openingSkipButton} onclick={finishOpening}>Skip Opening</button>{/if}
 		{:else}
 			{@render opening(finishOpening)}
 		{/if}
@@ -605,8 +605,8 @@
 			<p class="network-provenance">The network has been adjusted for this version. See Sources &amp; Method.</p>
 			<div class="chapter-menu-actions">
 				<button aria-expanded={showProcess} aria-controls="network-process" onclick={() => (showProcess = !showProcess)}>{showProcess ? 'Close Sources & Method' : 'Sources & Method'}</button>
-				<button onclick={replay}>Replay opening</button>
-				<button onclick={onMotionSettings}>Motion options</button>
+				<button onclick={replay}>Replay Opening</button>
+				<button onclick={onMotionSettings}>Motion Options</button>
 			</div>
 		</aside>
 		<div class="explore-chapter-row" use:alignChapterRow>{@render chapterNavigation()}</div>
@@ -615,8 +615,8 @@
 	{:else if phase === 'line-focus' && evidenceFromFullNetwork}
 		<div class="line-focus-actions" aria-label="Selected connection actions">
 			<p>{focusedEvidenceLabel}</p>
-			<button class="evidence-toggle quiet-action" bind:this={reopenAnnotationButton} onclick={() => { phase = 'evidence'; void tick().then(() => annotationCloseButton?.focus({ preventScroll: true })); }}>Reopen evidence</button>
-			<button class="evidence-toggle quiet-action" onclick={returnToFullNetwork}>Return to network</button>
+			<button class="evidence-toggle quiet-action" bind:this={reopenAnnotationButton} onclick={() => { phase = 'evidence'; void tick().then(() => annotationCloseButton?.focus({ preventScroll: true })); }}>Reopen Evidence</button>
+			<button class="evidence-toggle quiet-action" onclick={returnToFullNetwork}>Return to Network</button>
 		</div>
 	{:else if phase === 'continue'}
 		<div class="memory-pause" aria-hidden="true" onanimationend={finishContinue}></div>
@@ -646,15 +646,15 @@
 				{#if evidenceFromFullNetwork}
 					<span>{focusedEvidenceLabel}</span>
 					{#if !compactLandscape}
-						<button class="quiet-action" bind:this={annotationCloseButton} onclick={() => { phase = 'line-focus'; void tick().then(() => reopenAnnotationButton?.focus({ preventScroll: true })); }}>Close evidence</button>
+						<button class="quiet-action" bind:this={annotationCloseButton} onclick={() => { phase = 'line-focus'; void tick().then(() => reopenAnnotationButton?.focus({ preventScroll: true })); }}>Close Evidence</button>
 					{/if}
-					<button class="quiet-action" bind:this={evidenceAction} onclick={returnToFullNetwork}>Return to network</button>
+					<button class="quiet-action" bind:this={evidenceAction} onclick={returnToFullNetwork}>Return to Network</button>
 				{:else}
 					<button type="button" class="directional-action" bind:this={evidenceBack} onclick={(event) => changeEvidence(-1, event)} disabled={evidenceIndex === 0}>{@render chevron(true)} Back</button>
 					<span class="evidence-count" aria-live="polite" aria-atomic="true" aria-label={`Evidence ${evidenceIndex + 1} of ${frames.length}: ${frame.label}`}>{evidenceIndex + 1} / {frames.length}</span>
 					{#if evidenceIndex < frames.length - 1}<button class="directional-action evidence-primary" bind:this={evidenceAction} onclick={(event) => changeEvidence(1, event)}>Next {@render chevron()}</button>
 					{:else if finalGuidedReading}<button class="directional-action evidence-primary" bind:this={evidenceAction} onclick={startEnding}>Next: Ending {@render chevron()}</button>
-					{:else}<button class="quiet-action evidence-primary" bind:this={evidenceAction} onclick={explore}>Return to chapter network</button>{/if}
+					{:else}<button class="quiet-action evidence-primary" bind:this={evidenceAction} onclick={explore}>Return to Chapter Network</button>{/if}
 				{/if}
 				</nav>
 			</footer>
@@ -672,9 +672,9 @@
 			<p>HaoLun Hung · original p5.js prototype</p>
 		</div>
 		<div class="narrative-caption ending-caption">
-			<button class="return-action directional-action ending-explore" onclick={exploreFullNetwork}>Explore full network {@render chevron()}</button>
-			<button class="return-action quiet-action" aria-expanded={showProcess} aria-controls="network-process" onclick={() => (showProcess = !showProcess)}>{showProcess ? 'Close sources & method' : 'Read sources & method'}</button>
-			<button class="return-action quiet-action" bind:this={continueButton} onclick={replay}>Replay the work</button>
+			<button class="return-action directional-action ending-explore" onclick={exploreFullNetwork}>Explore Full Network {@render chevron()}</button>
+			<button class="return-action quiet-action" aria-expanded={showProcess} aria-controls="network-process" onclick={() => (showProcess = !showProcess)}>{showProcess ? 'Close Sources & Method' : 'Read Sources & Method'}</button>
+			<button class="return-action quiet-action" bind:this={continueButton} onclick={replay}>Replay the Work</button>
 		</div>
 		{#if showProcess}
 			{@render processDisclosure()}
@@ -687,7 +687,7 @@
 			<div class="narrative-caption chapter-live">
 				<p>Chapter {copy.number}. {chapter === 'chapter1' ? 'Nationality and Color' : copy.title}</p>
 				<h2>{copy.line}</h2>
-				<button class="evidence-toggle quiet-action" onclick={() => reopenEvidence()}>Evidence + sources</button>
+				<button class="evidence-toggle quiet-action" onclick={() => reopenEvidence()}>Evidence + Sources</button>
 			</div>
 		{/if}
 		{#if destination && destination !== 'opening'}
@@ -705,7 +705,7 @@
 			<p>LANDSCAPE-FIRST MOBILE STUDY</p>
 			<h2 id="orientation-prompt-title">Turn your device sideways</h2>
 			<p>The network and archive are composed across a wider field.</p>
-			<button bind:this={orientationContinueButton} onclick={continueInPortrait}>Continue in portrait</button>
+			<button bind:this={orientationContinueButton} onclick={continueInPortrait}>Continue in Portrait</button>
 		</dialog>
 	{/if}
 </div>
@@ -717,7 +717,7 @@
 {/snippet}
 
 {#snippet sourceDisclosureLabel()}
-	<span class="source-show">Source and reproduction</span><span class="source-hide">Hide source and reproduction</span>
+	<span class="source-show">Source and Reproduction</span><span class="source-hide">Hide Source and Reproduction</span>
 {/snippet}
 
 {#snippet chapterNavigation()}
@@ -915,9 +915,10 @@
 	.opening-handoff { position: absolute; z-index: 4; inset: 0; pointer-events: none; }
 	.opening-handoff button { position: absolute; border: 0; min-height: 44px; background: #111315ed; color: var(--paper); cursor: pointer; pointer-events: auto; }
 	.opening-next { top: 50%; right: max(2%, env(safe-area-inset-right)); transform: translateY(-50%); display: flex; align-items: center; gap: 14px; padding: 0 12px; font: 32px/1 Georgia, serif; }
-	.opening-next-label, .opening-replay, .opening-motion { font: 12px/1.3 "Helvetica Neue", Helvetica, Arial, sans-serif; letter-spacing: .015em; }
+	.opening-next-label { font: 12px/1.3 "Helvetica Neue", Helvetica, Arial, sans-serif; letter-spacing: .015em; }
+	.opening-replay, .opening-motion { font: 400 14px/1.4 "Helvetica Neue", Helvetica, Arial, sans-serif; letter-spacing: .025em; }
 	.opening-replay { left: max(4%, env(safe-area-inset-left)); bottom: max(2%, env(safe-area-inset-bottom)); padding: 0 10px; }
-	.opening-motion { left: max(calc(4% + 120px), calc(env(safe-area-inset-left) + 120px)); bottom: max(2%, env(safe-area-inset-bottom)); padding: 0 10px; }
+	.opening-motion { left: max(calc(4% + 145px), calc(env(safe-area-inset-left) + 145px)); bottom: max(2%, env(safe-area-inset-bottom)); padding: 0 10px; }
 	.opening-first-handoff .opening-next.nga-navigation {
 		left: min(calc(50% + min(41cqw, 72.889cqh) + 24px), calc(100% - 106px));
 		right: auto;
@@ -1219,7 +1220,7 @@
 		margin: 8px 0 0;
 		padding: 8px 0 0;
 		border-top: 1px solid #726856;
-		font: 12px/1.45 "Helvetica Neue", Helvetica, Arial, sans-serif;
+		font: 300 14px/1.45 "Helvetica Neue", Helvetica, Arial, sans-serif;
 	}
 	.chapter-evidence :is(.source-provenance, .chapter-two-source) summary { min-height: 44px; padding-block: 12px; cursor: pointer; }
 	.source-provenance .evidence-sources { font-size: inherit; }
@@ -1447,12 +1448,13 @@
 	.located-evidence.wong-annotation .chapter-evidence > .association-label { color: #dbc5a0; margin-bottom: 10px; }
 	.chapter-one-annotation .chapter-evidence > .association-label { color: #756343; margin-bottom: 8px; }
 	.chapter-one-annotation .chapter-evidence .source-provenance summary {
-		font: 400 12px/1.35 "Helvetica Neue", Helvetica, Arial, sans-serif;
+		font: 300 14px/1.4 "Helvetica Neue", Helvetica, Arial, sans-serif;
+		letter-spacing: .015em;
 		color: #675536;
 	}
 	.located-evidence.wong-annotation .chapter-evidence .source-provenance :is(summary, a) { color: #dbc5a0; }
 	@media (orientation: landscape) and (max-height: 500px) {
-		.compact-landscape .chapter-one-annotation .chapter-evidence .source-provenance summary { font-size: 12px; }
+		.compact-landscape .chapter-one-annotation .chapter-evidence .source-provenance summary { font-size: 13px; }
 	}
 
 	.located-evidence .chapter-evidence > .perspective-label { letter-spacing: .02em; }
