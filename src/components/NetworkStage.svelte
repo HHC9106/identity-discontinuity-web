@@ -350,8 +350,8 @@
 	// On small screens, let the camera settle before the speculative strokes begin.
 	// A shorter draw and wider stagger keep fewer strokes repainting at once.
 	const mobileFutureStartMs = 1200;
-	const mobileBranchStaggerMs = 80;
-	const mobileBranchDrawMs = 1200;
+	const mobileBranchStaggerMs = 90;
+	const mobileBranchDrawMs = 650;
 	$: futureRevealMs = lightweightEnding && !reducedMotion ? mobileFutureStartMs : 0;
 	const imaginedCategories = Array.from({ length: imaginedCategoryCount }, (_, index) => index);
 	const diffuseGlowWidths = [8, 7, 6, 5, 4, 3, 2];
