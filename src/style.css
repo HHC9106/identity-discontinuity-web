@@ -324,8 +324,8 @@ main, .topbar { width: min(1480px, 100% - 96px); margin-inline: auto; }
 .source-anomalies li { max-width: 1000px; font-size: 11px; line-height: 1.5; }
 
 .opening-overlay { position: absolute; z-index: 3; inset: 0; overflow: hidden; pointer-events: none; background: transparent; animation: opening-recede var(--opening-duration) linear forwards; }
-.opening-skip { position: absolute; z-index: 4; right: 20px; bottom: 18px; min-height: 44px; border: 0; border-bottom: 1px solid #aeb5ae; padding: 6px 0; background: transparent; color: #e8e8df; font: 400 13px/1.4 "Helvetica Neue", Helvetica, Arial, sans-serif; letter-spacing: .025em; pointer-events: auto; cursor: pointer; }
-.opening-skip:hover { color: #e0cf9a; border-color: #e0cf9a; }
+.opening-skip { position: absolute; z-index: 4; right: 20px; bottom: 18px; min-height: 44px; border: 0; padding: 6px 0; background: transparent; color: #e8e8df; font: 400 13px/1.4 "Helvetica Neue", Helvetica, Arial, sans-serif; letter-spacing: .025em; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; text-decoration-color: #aeb5ae; pointer-events: auto; cursor: pointer; }
+.opening-skip:hover { color: #e0cf9a; text-decoration-color: #e0cf9a; }
 .opening-images { position: absolute; inset: 0; }
 .opening-1790 { position: absolute; left: 5%; top: 7%; max-width: 34%; color: var(--paper); animation: archive-fragment-coexist var(--artifact-duration) ease var(--artifact-delay) both; }
 .opening-1790 span, .opening-1790 small { font: 9px/1.4 "Helvetica Neue", Helvetica, Arial, sans-serif; color: var(--accent); }
