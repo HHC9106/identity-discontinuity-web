@@ -1548,4 +1548,42 @@
 			text-align: left;
 		}
 	}
+
+	/* Keep ending credits and the expanded method in one readable layout. */
+	.narrative-stage[data-narrative-phase="ending"] .ending-title p { color: #d9bf83; }
+	.narrative-stage[data-narrative-phase="ending"] .ending-author { color: #eeeae1; }
+	.narrative-stage[data-narrative-phase="ending"] .process-note { border-left-color: #a78c62; }
+	@media (min-width: 801px) {
+		.narrative-stage[data-narrative-phase="ending"] .process-note {
+			box-sizing: border-box;
+			top: 16%;
+			bottom: 18%;
+			left: calc(5% + min(560px, 47%) + 24px);
+			right: 5%;
+			width: auto;
+			max-height: none;
+		}
+	}
+	@media (max-width: 800px) and (orientation: landscape) {
+		.narrative-stage[data-narrative-phase="ending"] .process-note {
+			box-sizing: border-box;
+			top: 8%;
+			bottom: 24%;
+			left: 50%;
+			right: 3%;
+			width: auto;
+			max-height: none;
+		}
+	}
+	@media (max-width: 600px) and (orientation: portrait) {
+		.narrative-stage[data-narrative-phase="ending"] .process-note {
+			box-sizing: border-box;
+			top: 46%;
+			bottom: 31%;
+			left: 5%;
+			right: 5%;
+			width: auto;
+			max-height: none;
+		}
+	}
 </style>
