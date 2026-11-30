@@ -582,8 +582,8 @@
 				{@const chapterTwoShot = chapter === 'chapter2' ? readingFrame?.chapterTwoShot : undefined}
 				{@const chapterTwoDisappearing = chapterTwoShot === 'absence' && edge.id === 'edge-mexican-year-1930'}
 				{@const chapterTwoContextLine = chapterTwoShot === 'community' && edge.id === 'edge-mexican-year-1930'}
-				{@const chapterTwoFocus = Boolean(chapterTwoShot && chapterTwoShot !== 'community' && chapterTwoShot !== 'naming' && edge.id === chapterTwoFocusEdge(chapterTwoShot))}
-				{@const indianNamingLine = indianNamingCueActive && chapterTwoShot === 'naming' && edge.id === 'edge-indian-year-1930'}
+				{@const chapterTwoFocus = Boolean(chapterTwoShot && chapterTwoShot !== 'community' && edge.id === chapterTwoFocusEdge(chapterTwoShot))}
+				{@const indianNamingLine = indianNamingCueActive && chapterTwoShot === 'race' && edge.id === 'edge-indian-year-1930'}
 				{@const indianNamingRest = .82}
 				{@const originComparison = originReading && (edge.id === chapterTwoFocusEdge('sample') || edge.id === chapterTwoFocusEdge('origin'))}
 				{@const chapterTwoGrowing = !reducedMotion && activeChapterEntering && chapter === 'chapter2' && role === 'current'}
