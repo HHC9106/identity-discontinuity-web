@@ -42,25 +42,25 @@
 	const allEvidenceFrames = Object.values(evidenceFrames).flat();
 	const evidenceEyebrow: Record<string, string> = {
 		'1930-enumerator-rules': '(Adjusted Category) Mixed Black, 1920–1930',
-		'1930-color': 'Chinese · 1930 Census',
-		'1930-birthplace': 'Chinese · 1930 Census',
-		'wong-kim-ark-return': 'Wong Kim Ark · 1894–1895',
-		'wong-kim-ark-decision': 'Wong Kim Ark · 1898–1904',
-		'1930-mexican-rule': 'Mexican · 1930 Census',
-		'1930-indian-naming': 'Indian · 1930–1950 Wording',
-		'lange-community-1936': 'Los Angeles · 1936',
-		'1940-mexican-absence': 'Mexican · 1940 Census',
-		'1970-origin-field': 'Mexican Origin · 1970 Census',
-		'1980-origin-field': 'Mexican Origin · 1980 Census',
-		'hawaii-federal-census-1900': 'Hawaiʻi · 1900 Census',
-		'hawaiian-petition-1897': 'Hawaiʻi · 1897 Petition',
-		'hawaiian-womens-petition-1897': 'Hawaiʻi · 1897 Petition',
-		'hawaiian-political-context': 'Hawaiʻi · Political Context',
-		'hawaiian-letter-1898': 'Hawaiʻi · 1898 Letter',
-		'island-census-scope': 'Island Areas · Census Timelines',
-		'1990-race-instructions': 'Race Question · 1990 Census',
-		'ryan-graham-1997': 'Ryan Graham · 1997 Hearing',
-		'2000-multiple-races': 'Race Question · 2000 Census',
+		'1930-color': 'Chinese | 1930 Census',
+		'1930-birthplace': 'Chinese | 1930 Census',
+		'wong-kim-ark-return': 'Wong Kim Ark | 1894–1895',
+		'wong-kim-ark-decision': 'Wong Kim Ark | 1898–1904',
+		'1930-mexican-rule': 'Mexican | 1930 Census',
+		'1930-indian-naming': 'Indian | 1930–1950 Wording',
+		'lange-community-1936': 'Los Angeles | 1936',
+		'1940-mexican-absence': 'Mexican | 1940 Census',
+		'1970-origin-field': 'Mexican Origin | 1970 Census',
+		'1980-origin-field': 'Mexican Origin | 1980 Census',
+		'hawaii-federal-census-1900': 'Hawaiʻi | 1900 Census',
+		'hawaiian-petition-1897': 'Hawaiʻi | 1897 Petition',
+		'hawaiian-womens-petition-1897': 'Hawaiʻi | 1897 Petition',
+		'hawaiian-political-context': 'Hawaiʻi | Political Context',
+		'hawaiian-letter-1898': 'Hawaiʻi | 1898 Letter',
+		'island-census-scope': 'Island Areas | Census Timelines',
+		'1990-race-instructions': 'Race Question | 1990 Census',
+		'ryan-graham-1997': 'Ryan Graham | 1997 Hearing',
+		'2000-multiple-races': 'Race Question | 2000 Census',
 	};
 
 	$: focusedEvidenceEdge = evidenceFromFullNetwork ? displayEdges.find((edge) => edge.id === selectedEdgeId) : undefined;
@@ -203,7 +203,8 @@
 		if (!item) return '';
 		if (item.frameId === '1930-enumerator-rules') return 'mixed-black-rules';
 		if (['1930-color', '1930-birthplace', 'wong-kim-ark-return', 'wong-kim-ark-decision'].includes(item.frameId)) return 'chinese-1930';
-		if (item.chapterTwoShot === 'race' || item.chapterTwoShot === 'naming' || item.chapterTwoShot === 'community') return 'mexican-1930';
+		if (item.chapterTwoShot === 'race' || item.chapterTwoShot === 'community') return 'mexican-1930';
+		if (item.chapterTwoShot === 'naming') return 'indian-1930';
 		if (item.chapterTwoShot === 'sample' || item.chapterTwoShot === 'origin') return 'mexican-origin-comparison';
 		if (['hawaiian-petition-1897', 'hawaiian-womens-petition-1897', 'hawaiian-political-context', 'hawaiian-letter-1898'].includes(item.frameId)) return 'hawaiian-context';
 		if (chapter === 'chapter4' && ['ryan-graham-1997', '2000-multiple-races'].includes(item.frameId)) return 'year-2000';
@@ -1058,7 +1059,7 @@
 	.chapter-two-reading p { margin: 8px 0; font: 15px/1.4 Georgia, serif; }
 	.chapter-two-context { margin-block: 16px; padding-top: 12px; border-top: 1px solid #726856; }
 	.chapter-two-context h3 { margin: 0; font: 400 19px/1.2 Georgia, serif; }
-	.chapter-two-reading .chapter-two-context-note, .chapter-two-context a { color: #ead5a4; font: 12px/1.45 "Helvetica Neue", Helvetica, Arial, sans-serif; }
+	.chapter-two-reading .chapter-two-context-note, .chapter-two-reading > a { color: #ead5a4; font: 12px/1.45 "Helvetica Neue", Helvetica, Arial, sans-serif; }
 	.chapter-two-source .evidence-sources { margin-top: 8px; font-size: inherit; }
 
 	.chapter-two-instruction { margin: 12px 0; }
