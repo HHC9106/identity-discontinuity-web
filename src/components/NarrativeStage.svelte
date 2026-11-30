@@ -1023,7 +1023,7 @@
 	}
 	@keyframes finale-black { from { opacity: 1; } to { opacity: 0; } }
 	.evidence-toggle { margin-top: 8px; border: 0; border-bottom: 1px solid #879191; padding: 5px 0; background: transparent; color: var(--paper); font-size: 10px; cursor: pointer; pointer-events: auto; }
-	.located-evidence { position: absolute; z-index: 5; right: 4%; top: 18%; width: min(460px, 30%); height: 72%; max-height: 72%; display: grid; grid-template-rows: minmax(0, 1fr) auto; overflow: hidden; pointer-events: auto; background: #111315f2; padding: 12px; }
+	.located-evidence { position: absolute; z-index: 5; right: 4%; top: 18%; width: min(460px, 30%); height: 72%; max-height: 72%; display: grid; grid-template-rows: minmax(0, 1fr) auto; overflow: hidden; pointer-events: auto; background: #1a1c1b; padding: 12px; }
 	.located-evidence.direct-outgoing { opacity: 0; transition: opacity 220ms ease-out; pointer-events: none; }
 	.located-evidence.chapter-one-annotation { top: 12%; right: 3%; width: min(470px, 30%); height: 76%; max-height: 76%; padding: 16px 18px; border-left: 2px solid #9a8d70; background: #e9e2d2; color: #29271f; }
 	.chapter-one-annotation .selected-edge-note { margin: 0 0 7px; color: #6b6048; font: 8px/1.4 "Helvetica Neue", Helvetica, Arial, sans-serif; }
@@ -1067,7 +1067,7 @@
 
 	:global(.located-evidence.chapter-one-annotation .archive-artifact figcaption) { color: #625d52; }
 	:global(.located-evidence.chapter-one-annotation .archive-detail-trigger) { color: #302d26; border-color: #96896d; }
-	.located-evidence.chapter-two-evidence { top: 10%; right: 3%; width: min(510px, 35%); height: 83%; max-height: 83%; padding: 15px 20px; border-left: 1px solid #98886d; background: #171a1b; }
+	.located-evidence.chapter-two-evidence { top: 10%; right: 3%; width: min(510px, 35%); height: 83%; max-height: 83%; padding: 15px 20px; border-left: 1px solid #98886d; background: #1a1c1b; }
 	.located-evidence.chapter-two-photograph { animation: chapter-two-context-arrive 700ms ease-out both; }
 	@keyframes chapter-two-context-arrive { from { opacity: 0; } to { opacity: 1; } }
 	.chapter-two-reading { padding-right: 4px; color: #f2ead8; }
@@ -1083,7 +1083,7 @@
 	.chapter-two-instruction figcaption { margin-top: 6px; color: #d0c6b0; font: 12px/1.45 "Helvetica Neue", Helvetica, Arial, sans-serif; }
 	.chapter-two-source { padding-top: 6px; border-top: 1px solid #726856; }
 	.chapter-two-source a { color: #ead5a4; }
-	.chapter-two-evidence .evidence-actions { margin-top: 5px; background: #171a1b; }
+	.chapter-two-evidence .evidence-actions { margin-top: 5px; background: #1a1c1b; }
 	.chapter-two-reading[data-chapter-two-shot="community"] :global(.archive-artifact img) { max-height: 44dvh; object-fit: contain; }
 	@media (min-height: 501px) {
 		.located-evidence.chapter-two-photograph { width: min(625px, 42%); }
@@ -1407,7 +1407,8 @@
 		touch-action: pan-y;
 		scroll-padding-block: 6px;
 	}
-	.compact-landscape .chapter-evidence :is(.evidence-copy p, .historical-evidence, .text-evidence, .chapter-two-source p) { font-size: 15px; line-height: 1.4; }
+	.compact-landscape .chapter-evidence :is(.evidence-copy p, .historical-evidence, .text-evidence) { font-size: 15px; line-height: 1.4; }
+	.compact-landscape .chapter-evidence :is(.source-provenance, .chapter-two-source) :is(p, li, a) { font-size: 13px; line-height: 1.5; }
 	.compact-landscape .chapter-evidence :is(.source-provenance, .chapter-two-source) summary { font-size: 13px; }
 	.compact-landscape .located-evidence .evidence-actions button { min-width: 54px; padding-inline: 8px; font-size: 13px; }
 	.compact-landscape .evidence-actions .evidence-primary {
@@ -1474,12 +1475,13 @@
 		letter-spacing: 0;
 	}
 	.chapter-evidence > .selected-edge-note { color: #aeb7b1; }
+	.chapter-evidence > :is(.perspective-label, .association-label) { color: #d8c28e; }
 	.chapter-one-annotation .chapter-evidence > .selected-edge-note { color: #716a5b; }
 	.chapter-one-annotation .chapter-evidence > .perspective-label { color: #756343; font-size: 14px; font-weight: 400; }
 	.chapter-two-evidence .chapter-evidence > .perspective-label { color: #d8c28e; font-size: 14px; font-weight: 400; letter-spacing: .015em; }
-	.wong-annotation .chapter-evidence > .selected-edge-note { color: #cbbba5; }
-	.wong-annotation .chapter-evidence > .perspective-label { color: #dbc5a0; font-size: 14px; font-weight: 400; }
-	.located-evidence.wong-annotation .chapter-evidence > .association-label { color: #dbc5a0; margin-bottom: 10px; }
+	.wong-annotation .chapter-evidence > .selected-edge-note { color: #aeb7b1; }
+	.wong-annotation .chapter-evidence > .perspective-label { color: #d8c28e; font-size: 14px; font-weight: 400; }
+	.located-evidence.wong-annotation .chapter-evidence > .association-label { color: #d8c28e; margin-bottom: 10px; }
 	.chapter-one-annotation .chapter-evidence > .association-label { color: #756343; margin-bottom: 8px; }
 	.chapter-one-annotation .chapter-evidence .source-provenance summary {
 		font: 300 14px/1.4 "Helvetica Neue", Helvetica, Arial, sans-serif;
