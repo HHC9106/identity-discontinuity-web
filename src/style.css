@@ -595,3 +595,15 @@ main.artwork-viewport:has(.combined-opening) { width: 100vw; height: 100dvh; }
 .motion-choice button { min-height: 44px; border: 0; padding: 8px 2px; background: transparent; color: inherit; font: 400 13px/1.35 "Helvetica Neue", Helvetica, Arial, sans-serif; letter-spacing: .045em; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: var(--text-underline-gap); cursor: pointer; }
 .motion-choice button:first-child { color: #f0d5a1; }
 .motion-choice button:focus-visible { outline: 2px solid #f0d5a1; outline-offset: 4px; }
+
+/* Temporary mobile fallback: the 2050 branch animation crashes on a physical phone.
+   Restore motion after profiling that device path; desktop animation remains intact. */
+@media (max-width: 800px), (orientation: landscape) and (max-height: 500px) {
+	.chapter-speculative :is(.imagined-origin circle, .imagined-origin line, .imagined-growth, .imagined-branch-glow.imagined-direct, .final-future-point) { animation: none !important; }
+	.chapter-speculative .imagined-origin circle { opacity: .85; }
+	.chapter-speculative .imagined-origin line { stroke-dasharray: none; }
+	.chapter-speculative .imagined-growth { transform: none; }
+	.chapter-speculative .imagined-branch-glow.imagined-direct { stroke-dashoffset: 0; opacity: .66; }
+	.chapter-speculative .imagined-branch-glow.imagined-direct line { animation: none !important; stroke-dasharray: none; stroke-dashoffset: 0; }
+	.chapter-speculative .final-future-point { opacity: 1; }
+}
