@@ -40,6 +40,28 @@
 	let selectedEdgeId = '';
 	let evidenceFromFullNetwork = false;
 	const allEvidenceFrames = Object.values(evidenceFrames).flat();
+	const evidenceEyebrow: Record<string, string> = {
+		'1930-enumerator-rules': '(Adjusted Category) Mixed Black, 1920–1930',
+		'1930-color': 'Chinese · 1930 Census',
+		'1930-birthplace': 'Chinese · 1930 Census',
+		'wong-kim-ark-return': 'Wong Kim Ark · 1894–1895',
+		'wong-kim-ark-decision': 'Wong Kim Ark · 1898–1904',
+		'1930-mexican-rule': 'Mexican · 1930 Census',
+		'lange-community-1936': 'Los Angeles · 1936',
+		'1940-mexican-absence': 'Mexican · 1940 Census',
+		'1970-origin-field': 'Mexican Origin · 1970 Census',
+		'1980-origin-field': 'Mexican Origin · 1980 Census',
+		'hawaii-federal-census-1900': 'Hawaiʻi · 1900 Census',
+		'hawaiian-petition-1897': 'Hawaiʻi · 1897 Petition',
+		'hawaiian-womens-petition-1897': 'Hawaiʻi · 1897 Petition',
+		'hawaiian-political-context': 'Hawaiʻi · Political Context',
+		'hawaiian-letter-1898': 'Hawaiʻi · 1898 Letter',
+		'island-census-scope': 'Island Areas · Census Timelines',
+		'1990-race-instructions': 'Race Question · 1990 Census',
+		'ryan-graham-1997': 'Ryan Graham · 1997 Hearing',
+		'2000-multiple-races': 'Race Question · 2000 Census',
+	};
+
 	$: focusedEvidenceEdge = evidenceFromFullNetwork ? displayEdges.find((edge) => edge.id === selectedEdgeId) : undefined;
 	$: focusedEvidenceLabel = focusedEvidenceEdge ? `${categories.find((item) => item.id === focusedEvidenceEdge.categoryId)?.label} · ${years.find((item) => item.id === focusedEvidenceEdge.yearId)?.year}` : '';
 	let openingSkipButton: HTMLButtonElement;
@@ -733,6 +755,7 @@
 		{@const selectedMexicanContext = evidenceFromFullNetwork && frame.frameId === mexican1930Context.frameId}
 		{@const asset = archiveAssets[frame.archivalItemId]}
 		<section use:watchEvidenceScroll class="chapter-evidence chapter-two-reading" data-chapter-two-shot={shot} aria-label={frame.label}>
+			<p class="selected-edge-note">{evidenceEyebrow[frame.frameId]}</p>
 			<p class="perspective-label">{shot === 'community' ? 'A Person and Place' : 'How the Institution Classified People'}</p>
 			{#if shot === 'community'}
 				<h2>1936: A neighborhood in Los Angeles</h2>
@@ -782,7 +805,7 @@
 	{@const asset = archiveAssets[frame.archivalItemId]}
 	{@const paperAnnotation = chapter === 'chapter1'}
 	<section use:watchEvidenceScroll class="chapter-evidence" data-chapter-one-frame={paperAnnotation ? frame.frameId : undefined} aria-label={`${copy.title}: historical evidence, editorial context, and sources`}>
-		{#if paperAnnotation}<p class="selected-edge-note">{frame.frameId === '1930-enumerator-rules' ? '(Adjusted Category) Mixed Black, 1920–1930' : 'Selected line: Chinese to 1930'}</p>{/if}
+		<p class="selected-edge-note">{evidenceEyebrow[frame.frameId]}</p>
 		<p class="perspective-label">{frame.perspective === 'institutional' ? 'How the Institution Classified People' : frame.perspective === 'testimony' ? 'A Named Account' : frame.perspective === 'collective' ? 'Collective Political Experience' : 'A Person and Place'}</p>
 		{#if association}<p class="association-label">{association.associationType === 'directEvidence' ? 'From the document' : 'Historical context'}: {association.label}</p>{/if}
 		{#if frame.showImage}
@@ -1443,6 +1466,7 @@
 		line-height: 1.4;
 		letter-spacing: 0;
 	}
+	.chapter-evidence > .selected-edge-note { color: #aeb7b1; }
 	.chapter-one-annotation .chapter-evidence > .selected-edge-note { color: #716a5b; }
 	.chapter-one-annotation .chapter-evidence > .perspective-label { color: #756343; font-size: 14px; font-weight: 400; }
 	.chapter-two-evidence .chapter-evidence > .perspective-label { color: #d8c28e; font-size: 14px; font-weight: 400; letter-spacing: .015em; }
