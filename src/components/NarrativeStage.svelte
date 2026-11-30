@@ -732,6 +732,7 @@
 		{@const selectedMexicanContext = evidenceFromFullNetwork && frame.frameId === mexican1930Context.frameId}
 		{@const asset = archiveAssets[frame.archivalItemId]}
 		<section use:watchEvidenceScroll class="chapter-evidence chapter-two-reading" data-chapter-two-shot={shot} aria-label={frame.label}>
+			<p class="perspective-label">{shot === 'community' ? 'A person and place' : 'How the institution classified people'}</p>
 			{#if shot === 'community'}
 				<h2>1936: A neighborhood in Los Angeles</h2>
 				<ArchiveArtifact {asset} evidenceDetail={frame} />
@@ -1436,6 +1437,7 @@
 	}
 	.chapter-one-annotation .chapter-evidence > .selected-edge-note { color: #716a5b; }
 	.chapter-one-annotation .chapter-evidence > .perspective-label { color: #3f3a32; font-size: 12px; font-weight: 500; }
+	.chapter-two-evidence .chapter-evidence > .perspective-label { color: #b8bfba; font-size: 12px; font-weight: 500; letter-spacing: 0; }
 	.chapter-one-annotation .chapter-evidence > .association-label { color: #756343; margin-bottom: 8px; }
 	.chapter-one-annotation .chapter-evidence .source-provenance summary {
 		font: 400 12px/1.35 "Helvetica Neue", Helvetica, Arial, sans-serif;
