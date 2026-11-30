@@ -1425,4 +1425,23 @@
 		font-optical-sizing: none;
 		font-variation-settings: 'opsz' 13;
 	}
+	/* Keep the three documentary cues quiet and consistent above the serif title. */
+	.chapter-evidence > :is(.selected-edge-note, .perspective-label, .association-label) {
+		margin: 0 0 4px;
+		font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+		font-size: 11px;
+		font-weight: 400;
+		line-height: 1.35;
+		letter-spacing: 0;
+	}
+	.chapter-one-annotation .chapter-evidence > .selected-edge-note { color: #716a5b; }
+	.chapter-one-annotation .chapter-evidence > .perspective-label { color: #3f3a32; font-weight: 500; }
+	.chapter-one-annotation .chapter-evidence > .association-label { color: #756343; margin-bottom: 8px; }
+	.chapter-one-annotation .chapter-evidence .source-provenance summary {
+		font: 500 11px/1.35 "Helvetica Neue", Helvetica, Arial, sans-serif;
+		color: #675536;
+	}
+	@media (orientation: landscape) and (max-height: 500px) {
+		.compact-landscape .chapter-one-annotation .chapter-evidence .source-provenance summary { font-size: 11px; }
+	}
 </style>
