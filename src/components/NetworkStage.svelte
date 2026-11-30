@@ -520,7 +520,7 @@
 	onpointerup={selectNearbyPointer}
 	onpointerleave={() => (pointerPreview = undefined)}
 	onpointercancel={() => { pointerPreview = undefined; touchEdge = undefined; }}
-	aria-label={`2024 source-derived graph plus prior exhibition mappings, historically unverified. ${categories.length} category labels, ${years.length} year markers, ${edges.length} displayed category-year connections.`}
+	aria-label={`Category-year network. See Sources and Method for historical context. ${categories.length} category labels, ${years.length} year markers, ${edges.length} displayed category-year connections.`}
 >
 	<defs>
 		<filter id="diffuse-halo" filterUnits="userSpaceOnUse" x="-32" y="-32" width={networkLayout.stage.width + 64} height={networkLayout.stage.height + 64}>
@@ -811,14 +811,14 @@
 		{#if inspectedEdge}
 			<span class="focus-panel-kicker">Category and year</span>
 			<h2>{panelCategory.label}, {yearById[inspectedEdge.yearId].year}</h2>
-			<p class="focus-panel-caveat">{mexicanContextSelected ? mexican1930Context.caveat : 'Adjusted line · See Sources & Method.'}</p>
+			<p class="focus-panel-caveat">{mexicanContextSelected ? mexican1930Context.caveat : 'Adjusted for this version. See Sources & Method.'}</p>
 			{#if inspectedYearContext}
 				<p class="focus-panel-year-summary">{inspectedYearContext.summary}</p>
 			{/if}
 		{:else}
 		<span class="focus-panel-kicker">{inspectedCategoryEdges.length} connections for this category</span>
 		<h2>{panelCategory.label}</h2>
-		<p class="focus-panel-caveat">Adjusted lines · See Sources & Method.</p>
+		<p class="focus-panel-caveat">Adjusted for this version. See Sources & Method.</p>
 		<ol class="focus-year-list" aria-label="Connected year labels">
 			{#each inspectedConnectedYears as edge (edge.id)}
 				{@const exhibitionMapping = edge.provenance === 'prior physical exhibition mapping'}
