@@ -36,17 +36,17 @@ main.artwork-viewport { position: relative; width: min(100vw, 177.7778vh); heigh
 }
 .artwork-network-frame { position: absolute; inset: 0; overflow: hidden; background-color: #121617; background-image: linear-gradient(#b8c2c206 1px, transparent 1px), linear-gradient(90deg, #b8c2c206 1px, transparent 1px); background-size: 40px 40px; }
 .artwork-network-frame .network-svg { width: 100%; height: 100%; }
-.category-focus-panel { position: absolute; z-index: 3; top: 2.2%; left: 2.5%; width: min(740px, calc(100% - 48px)); max-height: 20%; overflow: auto; padding: 10px 16px 10px 14px; border-left: 2px solid var(--focus-category-color, var(--accent)); background: #111315e8; pointer-events: none; animation: focus-enter 180ms ease-out both; }
-.clear-network-focus { float: right; position: relative; margin-left: 12px; border: 1px solid #596161; background: #111315; color: var(--paper); padding: 4px 8px; font-size: 11px; cursor: pointer; pointer-events: auto; }
-.focus-panel-kicker, .focus-panel-provenance, .focus-panel-caveat { font: 9px/1.4 "Helvetica Neue", Helvetica, Arial, sans-serif; }
+.category-focus-panel { position: absolute; z-index: 3; top: 2.2%; left: 2.5%; width: min(740px, calc(100% - 48px)); max-height: 28%; overflow: auto; padding: 16px 20px; border-left: 2px solid var(--focus-category-color, var(--accent)); background: #111315e8; pointer-events: none; animation: focus-enter 180ms ease-out both; }
+.clear-network-focus { float: right; position: relative; display: grid; place-items: center; width: 32px; height: 32px; margin-left: 12px; border: 1px solid #596161; border-radius: 50%; background: #111315; color: var(--paper); padding: 0; font: 20px/1 "Helvetica Neue", Helvetica, Arial, sans-serif; cursor: pointer; pointer-events: auto; }
+.focus-panel-kicker, .focus-panel-provenance, .focus-panel-caveat { font: 11px/1.4 "Helvetica Neue", Helvetica, Arial, sans-serif; }
 .focus-panel-kicker { color: #aab3ae; }
-.category-focus-panel h2 { margin: 3px 0 5px; color: var(--paper); font: 400 22px/1.1 Georgia, "Times New Roman", serif; overflow-wrap: anywhere; }
+.category-focus-panel h2 { margin: 4px 0 10px; color: var(--paper); font: 400 26px/1.15 'Source Serif 4', Georgia, "Times New Roman", serif; overflow-wrap: anywhere; }
 .category-focus-panel [data-focus-kind="category"] h2 { font-size: 28px; }
 .focus-panel-provenance { display: flex; flex-wrap: wrap; gap: 4px 14px; color: #c3cfca; }
 .focus-exhibition-count { color: var(--accent); }
-.focus-panel-caveat { margin: 3px 0 4px; color: #9da7a3; }
-.focus-panel-year-summary { margin: 6px 0 4px; max-width: 68ch; color: #e4e8e2; font: 12px/1.45 Georgia, "Times New Roman", serif; }
-.focus-source-link { display: inline-block; margin: 4px 0; padding: 4px 0; border-bottom: 1px solid var(--accent); color: var(--accent); font: 10px/1.35 "Helvetica Neue", Helvetica, Arial, sans-serif; pointer-events: auto; }
+.focus-panel-caveat { margin: 0 0 10px; color: #b8c2bd; font-size: 12px; }
+.focus-panel-year-summary { margin: 0 0 10px; max-width: 62ch; color: #e4e8e2; font: 380 15px/1.5 'Source Serif 4', Georgia, "Times New Roman", serif; }
+.focus-source-link { display: inline-block; margin: 2px 0 0; padding: 4px 0; border-bottom: 1px solid var(--accent); color: var(--accent); font: 12px/1.35 "Helvetica Neue", Helvetica, Arial, sans-serif; pointer-events: auto; }
 .category-focus-panel.focus-locked { max-height: min(45vh, 310px); pointer-events: auto; }
 .focus-year-list { display: flex; flex-wrap: wrap; gap: 2px 10px; margin: 0; padding: 0; list-style: none; color: #e2e5df; font: 10px/1.35 "Helvetica Neue", Helvetica, Arial, sans-serif; }
 .focus-year-list li.exhibition-year { border-bottom: 1px dashed var(--accent); color: #f0dfab; }
