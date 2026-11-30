@@ -806,27 +806,23 @@
 {#snippet focusPanel()}
 {#if panelCategory}
 	<section class="category-focus-panel" class:focus-locked={Boolean(selection)} class:mexican-context-selected={mexicanContextSelected} style={`--focus-category-color:${panelCategory.color}`} aria-label="Network focus">
-		{#if selection}<button class="clear-network-focus" onclick={() => { svg.focus(); clear(); }}>Clear focus</button>{/if}
+		{#if selection}<button class="clear-network-focus" aria-label="Clear focus" title="Clear focus" onclick={() => { svg.focus(); clear(); }}><span aria-hidden="true">×</span></button>{/if}
 		<div aria-live="polite" aria-atomic="true" data-focus-kind={inspectedEdge ? 'edge' : 'category'}>
 		{#if inspectedEdge}
 			<span class="focus-panel-kicker">Category and year</span>
 			<h2>{panelCategory.label}, {yearById[inspectedEdge.yearId].year}</h2>
-			<p class="focus-panel-caveat">{mexicanContextSelected ? mexican1930Context.caveat : inspectedEdge.provenance === 'prior physical exhibition mapping' ? 'Mapped for the earlier exhibition. Its year-level Census equivalence has not been verified.' : 'Drawn from the 2024 script. Its Census classification has not been independently verified.'}</p>
+			<p class="focus-panel-caveat">{mexicanContextSelected ? mexican1930Context.caveat : 'Adjusted line · See Sources & Method.'}</p>
 			{#if inspectedYearContext}
 				<p class="focus-panel-year-summary">{inspectedYearContext.summary}</p>
 			{/if}
 		{:else}
 		<span class="focus-panel-kicker">{inspectedCategoryEdges.length} connections for this category</span>
 		<h2>{panelCategory.label}</h2>
-		<div class="focus-panel-provenance">
-			{#if inspectedScriptEdgeCount}<span>{inspectedScriptEdgeCount} from the 2024 script</span>{/if}
-			{#if inspectedExhibitionEdgeCount}<span class="focus-exhibition-count">{inspectedExhibitionEdgeCount} from the earlier exhibition</span>{/if}
-		</div>
-		<p class="focus-panel-caveat">{inspectedExhibitionEdgeCount ? 'Prior-exhibition mappings; year-level Census equivalence is unverified.' : '2024 source-derived relationships; historical equivalence is unverified.'}</p>
+		<p class="focus-panel-caveat">Adjusted lines · See Sources & Method.</p>
 		<ol class="focus-year-list" aria-label="Connected year labels">
 			{#each inspectedConnectedYears as edge (edge.id)}
 				{@const exhibitionMapping = edge.provenance === 'prior physical exhibition mapping'}
-				<li class:exhibition-year={exhibitionMapping} aria-label={`${yearById[edge.yearId].year}${exhibitionMapping ? ', prior exhibition mapping, year-level equivalence unverified' : ', 2024 source-derived edge'}`}>{yearById[edge.yearId].year}</li>
+				<li class:exhibition-year={exhibitionMapping} aria-label={`${yearById[edge.yearId].year}, connected year`}>{yearById[edge.yearId].year}</li>
 			{/each}
 		</ol>
 		{/if}
@@ -838,8 +834,6 @@
 			<button class="focus-evidence-command" onclick={() => onEvidenceOpen(focusedEdgeFrame?.frameId, inspectedEdge?.id)}>Document context: {mexicanContextSelected ? mexican1930Context.heading : focusedEdgeFrame.label}</button>
 		{:else if focusHasCategoryEvidence}
 			<button class="focus-evidence-command" onclick={() => onEvidenceOpen(inspectedCategoryId)}>Document context: {evidenceAssociation?.label}</button>
-		{:else if inspectedEdge}
-			<p class="focus-panel-caveat">Year-level source above; this specific plotted connection has not been verified against it.</p>
 		{/if}
 	</section>
 {/if}
