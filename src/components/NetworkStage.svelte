@@ -28,6 +28,9 @@
 		'edge-samoan-year-1980',
 		'edge-indian-year-1890',
 	]);
+	// The iPhone already uses a reduced-load SVG path. Keep that proven path
+	// while testing layer-based camera movement on desktop browsers.
+	const useLayerCamera = typeof navigator === 'undefined' || !/iPhone|iPad|iPod/i.test(navigator.userAgent);
 
 	type EffectMode = 'network' | 'chapter1';
 	type Target = { kind: 'category' | 'edge'; id: string };
@@ -52,6 +55,8 @@
 	export let openingHandoffActive = false;
 	export let onOpeningNetworkCenter: (x: number, y: number) => void = () => {};
 	let openingViewport: CameraBox | undefined;
+	let openingDisplayedViewport: CameraBox | undefined;
+	let openingTransform = 'none';
 	let handoffViewport: CameraBox | undefined;
 	let handoffResize: ResizeObserver | undefined;
 	$: watchOpeningHandoff(svg, openingHandoffActive, networkLayout);
@@ -108,6 +113,8 @@
 		openingResize?.disconnect();
 		openingResize = undefined;
 		openingViewport = undefined;
+		openingDisplayedViewport = undefined;
+		openingTransform = 'none';
 	}
 
 	function runOpeningCamera(element: SVGSVGElement) {
@@ -119,6 +126,11 @@
 			const progress = Math.min(1, Math.max(0, (elapsed - openingCamera.pullbackStartMs) / (openingCamera.pullbackEndMs - openingCamera.pullbackStartMs)));
 			const eased = progress * progress * (3 - 2 * progress);
 			openingViewport = start.map((value, index) => value + (end[index] - value) * eased) as CameraBox;
+			if (useLayerCamera) {
+				// Keep the viewport fixed while the assembled world moves as one layer.
+				const scale = start[2] / openingViewport[2];
+				openingTransform = `translate(${start[0] - openingViewport[0] * scale}px, ${start[1] - openingViewport[1] * scale}px) scale(${scale})`;
+			} else openingDisplayedViewport = openingViewport;
 		}
 
 		function fit() {
@@ -126,6 +138,7 @@
 			const closeHeight = openingCamera.closeWidth / (width / height || 16 / 9);
 			start = [openingCamera.centerX - openingCamera.closeWidth / 2, openingCamera.centerY - closeHeight / 2, openingCamera.closeWidth, closeHeight];
 			end = openingWideViewport(width, height);
+			openingDisplayedViewport = start;
 			renderAt(performance.now() - started);
 		}
 
@@ -136,6 +149,8 @@
 				openingRequest = requestAnimationFrame(pullback);
 				return;
 			}
+			openingDisplayedViewport = end;
+			openingTransform = 'none';
 			onOpeningHold();
 			openingTimer = setTimeout(onOpeningSettled, openingCamera.finishMs - openingCamera.pullbackEndMs);
 		}
@@ -187,6 +202,11 @@
 	export let islandShot: 'origins' | 'incoming' | 'network' | undefined = undefined;
 	export let onCameraSettled: () => void = () => {};
 	let cameraBox: CameraBox = [0, 0, 1920, 1080];
+	// Hold the SVG viewport steady for pans. Moving the world as one layer avoids
+	// asking the browser to rasterize every line against a new viewBox each frame.
+	let displayedCameraBox: CameraBox = cameraBox;
+	let panTransform = 'none';
+	let cameraWorld: SVGGElement;
 	let cameraRequest = 0;
 	let cameraTargetKey = '';
 	let chapterTwoAbsenceCameraDelay = chapterTwoMotion.cameraMs;
@@ -209,9 +229,13 @@
 		cameraTargetKey = key;
 		cancelAnimationFrame(cameraRequest);
 		clearTimeout(cameraSettleTimer);
+		// A new move can interrupt a pan. Preserve its actual current position.
+		displayedCameraBox = cameraBox;
+		panTransform = 'none';
 		chapterTwoAbsenceSettled = false;
 		if (reduced) {
 			cameraBox = target;
+			displayedCameraBox = target;
 			chapterTwoAbsenceSettled = frame?.chapterTwoShot === 'absence';
 			queueMicrotask(onCameraSettled);
 			return;
@@ -229,14 +253,26 @@
 		const samePosition = frame?.chapterTwoShot && start.every((value, index) => Math.abs(value - target[index]) < 0.01);
 		if (frame?.chapterTwoShot === 'absence') chapterTwoAbsenceCameraDelay = samePosition ? 0 : chapterTwoMotion.cameraMs;
 		const duration = chineseJourney ? categoryHoldEnd + chapterOneEmphasis.archiveCameraMs : chapterTwoJourney ? holdEnd + chapterTwoMotion.cameraMs : samePosition ? 0 : frame?.chapterTwoShot ? chapterTwoMotion.cameraMs : lineEntry ? chapterOneEmphasis.archiveCameraMs : shot === 'origins' ? 0 : shot === 'incoming' ? 2400 : shot === 'network' ? 1500 : evidenceCameraDuration(frame);
+		const sameScale = [target, ...(lineEntry ? [lineEntry] : [])].every(box =>
+			Math.abs(box[2] - start[2]) < 0.01 && Math.abs(box[3] - start[3]) < 0.01);
+		// Move the SVG world as one layer. On iOS, retain the established viewBox
+		// path for zooms, but use the layer for fixed-scale pans as well.
+		const layerCamera = !openingCameraActive && !openingHandoffActive && (useLayerCamera || sameScale);
+		function displayCamera() {
+			if (layerCamera) {
+				const scale = start[2] / cameraBox[2];
+				panTransform = `translate(${start[0] - cameraBox[0] * scale}px, ${start[1] - cameraBox[1] * scale}px) scale(${scale})`;
+			} else displayedCameraBox = cameraBox;
+		}
 		if (samePosition) {
 			cameraBox = target;
+			displayedCameraBox = target;
 			if (frame?.chapterTwoShot === 'absence') { chapterTwoAbsenceSettled = true; cameraSettleTimer = setTimeout(onCameraSettled, chapterTwoMotion.absenceDecayMs + chapterTwoMotion.absenceHoldMs); }
 			else if (frame?.chapterTwoShot === 'community') cameraSettleTimer = setTimeout(onCameraSettled, chapterTwoMotion.communityContextMs);
 			else queueMicrotask(onCameraSettled);
 			return;
 		}
-		if (duration === 0) { cameraBox = target; return; }
+		if (duration === 0) { cameraBox = target; displayedCameraBox = target; return; }
 		function step(now: number) {
 			const elapsed = now - started;
 			const progress = Math.min(1, elapsed / duration);
@@ -256,11 +292,14 @@
 				const approach = lineEntry ? eased / 0.4 : eased;
 				cameraBox = destination.map((value, index) => start[index] + (value - start[index]) * approach) as CameraBox;
 			}
+			displayCamera();
 			if (progress < 1) {
 				cameraRequest = requestAnimationFrame(step);
 				return;
 			}
 			cameraBox = target;
+			displayedCameraBox = target;
+			panTransform = 'none';
 			if (frame?.chapterTwoShot === 'absence') { chapterTwoAbsenceSettled = true; cameraSettleTimer = setTimeout(onCameraSettled, chapterTwoMotion.absenceDecayMs + chapterTwoMotion.absenceHoldMs); }
 			else if (lineEntry) cameraSettleTimer = setTimeout(onCameraSettled, chapterTwoJourney ? chapterTwoMotion.raceSettleMs : chapterOneEmphasis.archiveSettleMs);
 			else onCameraSettled();
@@ -311,8 +350,8 @@
 	// On small screens, let the camera settle before the speculative strokes begin.
 	// A shorter draw and wider stagger keep fewer strokes repainting at once.
 	const mobileFutureStartMs = 1200;
-	const mobileBranchStaggerMs = 80;
-	const mobileBranchDrawMs = 1200;
+	const mobileBranchStaggerMs = 90;
+	const mobileBranchDrawMs = 650;
 	$: futureRevealMs = lightweightEnding && !reducedMotion ? mobileFutureStartMs : 0;
 	const imaginedCategories = Array.from({ length: imaginedCategoryCount }, (_, index) => index);
 	const diffuseGlowWidths = [8, 7, 6, 5, 4, 3, 2];
@@ -375,10 +414,14 @@
 		if (category?.dataset.categoryId) return openingHover ? undefined : { kind: 'category', id: category.dataset.categoryId };
 
 		const hit = event.target.closest<SVGLineElement>('.edge-hit');
-		const transform = svg.getScreenCTM();
-		if (!hit || !transform) return;
+		const transform = cameraWorld?.getScreenCTM();
+		const touch = event instanceof PointerEvent && event.pointerType === 'touch';
+		if (!transform || (touch && !hit)) return;
 		const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(transform.inverse());
-		const limit = parseFloat(getComputedStyle(hit).strokeWidth) / 2;
+		// Screen-space radius stays usable at every zoom level. An exact hit is
+		// no longer required, but nearby, unrelated strokes never capture a click.
+		const scale = Math.hypot(transform.a, transform.b) || 1;
+		const limit = (touch ? 14 : 9) / scale;
 		let nearestId = '';
 		let nearestDistance = Infinity;
 		let previousDistance = Infinity;
@@ -398,7 +441,7 @@
 				nearestId = edge.id;
 			}
 		}
-		if (retainPreview && pointerPreview && previousDistance <= nearestDistance + 0.75 && previousDistance < Infinity) return pointerPreview;
+		if (retainPreview && pointerPreview && previousDistance <= nearestDistance + 2 / scale && previousDistance < Infinity) return pointerPreview;
 		return nearestId ? { kind: 'edge', id: nearestId } : undefined;
 	}
 
@@ -406,6 +449,12 @@
 		if (event.pointerType === 'touch') return;
 		const next = targetAt(event, true);
 		if (next?.id !== pointerPreview?.id || next?.kind !== pointerPreview?.kind) pointerPreview = next;
+	}
+
+	function selectNearbyPointer(event: PointerEvent) {
+		if (event.pointerType === 'touch' || !(event.target instanceof Element) || event.target.closest('.edge-hit, [data-category-id], .evidence-year-hit, .evidence-reference')) return;
+		const target = targetAt(event);
+		if (target?.kind === 'edge') lock(target);
 	}
 
 	function previewKeyboard(event: FocusEvent, target: Target) {
@@ -467,15 +516,16 @@
 	style:--territorial-transfer={chapter === 'chapter3' ? evidenceCameraDuration(cameraDestination ?? cameraFrame) + 'ms' : undefined}
 	class:chapter-speculative={chapter === 'chapter4'}
 	data-opening-network={openingActive ? 'source-edges' : undefined}
-	viewBox={(openingViewport ?? handoffViewport ?? cameraBox).join(' ')}
+	viewBox={(openingDisplayedViewport ?? handoffViewport ?? displayedCameraBox).join(' ')}
 	class:opening-close={openingCameraActive}
 	class:island-intro={chapter === 'chapter3' && islandShot === 'origins' && activeChapterEntering}
 	data-camera-frame={islandShot ?? cameraFrame?.frameId ?? 'wide'}
 	role="group"
 	onpointermove={previewPointer}
+	onpointerup={selectNearbyPointer}
 	onpointerleave={() => (pointerPreview = undefined)}
 	onpointercancel={() => { pointerPreview = undefined; touchEdge = undefined; }}
-	aria-label={`2024 source-derived graph plus prior exhibition mappings, historically unverified. ${categories.length} category labels, ${years.length} year markers, ${edges.length} displayed category-year connections.`}
+	aria-label={`Category-year network. See Sources and Method for historical context. ${categories.length} category labels, ${years.length} year markers, ${edges.length} displayed category-year connections.`}
 >
 	<defs>
 		<filter id="diffuse-halo" filterUnits="userSpaceOnUse" x="-32" y="-32" width={networkLayout.stage.width + 64} height={networkLayout.stage.height + 64}>
@@ -492,6 +542,7 @@
 			{/each}
 		{/if}
 	</defs>
+	<g bind:this={cameraWorld} class="camera-world" style:transform={openingDisplayedViewport ? openingTransform : panTransform}>
 
 	{#if networkLayout.frame}
 		<rect class="reference-frame" x={networkLayout.frame.left * networkLayout.stage.width} y={networkLayout.frame.top * networkLayout.stage.height} width={networkLayout.frame.width * networkLayout.stage.width} height={networkLayout.frame.height * networkLayout.stage.height} />
@@ -512,6 +563,7 @@
 				{@const categoryFocusEdge = inspectedCategoryId === edge.categoryId}
 				{@const lineFocusEdge = inspectedEdge?.id === edge.id}
 				{@const exhibitSupplement = edge.provenance === 'prior physical exhibition mapping'}
+				{@const whiteContext = Boolean(chapter && chapter !== 'opening' && exhibitSupplement && edge.categoryId === 'white')}
 				{@const emphasis = rolesForEdge(edge.id)}
 				{@const role = chapter && chapter !== 'opening' ? chapterRole(emphasis, chapter, narrativePhase) : undefined}
 				{@const edgeEnabled = activeInteractionEnabled && (!role || role === 'current')}
@@ -524,7 +576,7 @@
 				{@const crisp = chapterOneEffectActive && chapter1SourceEdge && edge.categoryId !== 'mixed-black'}
 				{@const color = diffuse ? (diffuseGradient ? `url(#diffuse-gradient-${edge.id})` : visual.diffuse) : crisp ? visual.crisp : category.color}
 				{@const chapterOneGrowing = !reducedMotion && activeChapterEntering && chapter === 'chapter1' && role === 'current'}
-				{@const baseOpacity = chapter === 'chapter1' && chapter1ExhibitionBlack ? (chapterOneGrowing ? 0.50 : 0.42) : chapter === 'chapter4' && exhibitSupplement ? (edge.categoryId === 'black' ? .22 : .16) : role ? narrativeVisual[role] : effectMode === 'chapter1' ? (chapter1FocusEdge ? (diffuse ? visual.diffuseOpacity : visual.crispOpacity) : visual.chapter1ContextOpacity) : exhibitSupplement ? (edge.categoryId === 'black' ? 0.20 : 0.34) : visual.neutralOpacity}
+				{@const baseOpacity = whiteContext ? .28 : chapter === 'chapter1' && chapter1ExhibitionBlack ? (chapterOneGrowing ? 0.50 : 0.42) : chapter === 'chapter4' && exhibitSupplement ? (edge.categoryId === 'black' ? .22 : .16) : role ? narrativeVisual[role] : effectMode === 'chapter1' ? (chapter1FocusEdge ? (diffuse ? visual.diffuseOpacity : visual.crispOpacity) : visual.chapter1ContextOpacity) : exhibitSupplement ? (edge.categoryId === 'black' ? 0.20 : 0.34) : visual.neutralOpacity}
 				{@const edgeOpacity = cameraEdgeId ? (lineFocusEdge ? 1 : evidenceExamining ? baseOpacity * (chapter1ExhibitionBlack ? 0.74 : diffuse ? chapterOneEmphasis.archiveRedCoreOpacity : chapterOneEmphasis.archiveContextOpacity) : baseOpacity) : edgeEnabled && visualFocusLocked && (categoryFocusEdge || lineFocusEdge) ? 1 : !visualFocusLocked ? baseOpacity : inspectedEdge ? baseOpacity * 0.72 : inspectedCategoryId ? Math.min(baseOpacity, visual.categoryFocusContextOpacity) : baseOpacity}
 				{@const territorialEdge = territorialEdgeIds.has(edge.id)}
 				{@const evidenceRelevant = Boolean(evidenceAssociation?.relatedYearIds.includes(edge.yearId) || evidenceAssociation?.relatedCategoryIds.includes(edge.categoryId))}
@@ -629,7 +681,7 @@
 					role="button"
 					tabindex={edgeEnabled ? 0 : -1}
 					aria-hidden={edgeEnabled ? undefined : true}
-					aria-label={`${category.label} to ${year.year}, ${exhibitSupplement ? 'prior exhibition mapping, year-level equivalence unverified' : `2024 source-derived edge, present in ${edge.rawDrawRecordIds.length} raw draw records`}`}
+					aria-label={`${category.label} to ${year.year}, ${exhibitSupplement ? 'adjusted category-year line; see Sources & Method' : `2024 source-derived edge, present in ${edge.rawDrawRecordIds.length} raw draw records`}`}
 					aria-pressed={selectedEdgeId === edge.id}
 					onpointerdown={(event) => { touchEdge = event.pointerType === 'touch' ? targetAt(event) : undefined; }}
 					onfocus={(event) => previewKeyboard(event, { kind: 'edge', id: edge.id })}
@@ -650,7 +702,7 @@
 		{/if}
 
 	{#if chapter === 'chapter3' || ending}
-		<g class="territorial-layer" class:ending-trace={ending} aria-label="2024 source-derived Island-to-Category visual relationships; Census verification not asserted">
+		<g class="territorial-layer" class:ending-trace={ending} aria-label="Island-to-Category relationships in the diagram; see Sources & Method">
 			{#each sourceIslandCategoryLinks as link, index (link.id)}
 				{@const category = categoryById[link.categoryId]}
 				{@const point = networkLayout.categoryPoints[link.categoryId]}
@@ -660,13 +712,13 @@
 				{@const control2Y = link.anchor.y + (point.y - link.anchor.y) * 0.7 - 60}
 				{@const geometry = `M${link.anchor.x} ${link.anchor.y} C${control1X} ${control1Y}, ${control2X} ${control2Y}, ${point.x} ${point.y}`}
 				{@const emphasized = territorialRoutes.some(route => route.island === link.islandLabel && route.category === link.categoryId)}
-				<path class="territorial-arc" class:territorial-emphasis={emphasized} class:territorial-entering={chapterThreeRelayStarted && chapter === 'chapter3' && !reducedMotion} pathLength="1" data-island-label={link.islandLabel} data-linked-category-id={link.categoryId} data-category-year-edge-ids={link.categoryYearEdgeIds.join(' ')} data-source-record-count={link.rawDrawRecordIds.length} style={`--arc-delay:${territorialArcTimings[index].start}ms;--territorial-draw:${territorialArcTimings[index].duration}ms;--island-link-color:${category.color}`} d={geometry} aria-label={`${link.islandLabel} to ${category.label}; 2024 source visual mapping, Census relationship not independently verified`} />
+				<path class="territorial-arc" class:territorial-emphasis={emphasized} class:territorial-entering={chapterThreeRelayStarted && chapter === 'chapter3' && !reducedMotion} pathLength="1" data-island-label={link.islandLabel} data-linked-category-id={link.categoryId} data-category-year-edge-ids={link.categoryYearEdgeIds.join(' ')} data-source-record-count={link.rawDrawRecordIds.length} style={`--arc-delay:${territorialArcTimings[index].start}ms;--territorial-draw:${territorialArcTimings[index].duration}ms;--island-link-color:${category.color}`} d={geometry} aria-label={`${link.islandLabel} to ${category.label}; diagram relationship; see Sources & Method`} />
 			{/each}
 			{#each sourceIslandAnchors as anchor (anchor.id)}
 				<circle class="territorial-anchor" class:territorial-emphasis={emphasizedIslands.has(anchor.label)} data-island-anchor-label={anchor.label} cx={anchor.x} cy={anchor.y} r="6" fill={anchor.color} />
 				<text class="territorial-anchor-label" class:territorial-emphasis={emphasizedIslands.has(anchor.label)} data-island-label={anchor.label} x={anchor.x} y={anchor.y - 10} text-anchor="middle">{anchor.label}</text>
 			{/each}
-			<text class="editorial-layer-label" x={networkLayout.stage.width - 24} y="72" text-anchor="end">2024 ISLAND → CATEGORY · CENSUS STATUS UNVERIFIED</text>
+			<text class="editorial-layer-label" x={networkLayout.stage.width - 460} y="72" text-anchor="end">Island–Category links · See Sources & Method</text>
 		</g>
 	{/if}
 
@@ -707,7 +759,7 @@
 			{@const role = chapter && chapter !== 'opening' ? chapterRole(emphasis, chapter, narrativePhase) : undefined}
 			{@const categoryEnabled = activeInteractionEnabled && (!role || role === 'current')}
 			{@const originCategory = originReading && (category.id === 'mexican' || category.id === 'mexican-mexican-american-chicano')}
-			<g data-category-id={category.id} class:territorial-category={chapter === 'chapter3' && islandCategoryIds.has(category.id)} class:territorial-emphasis={emphasizedCategories.has(category.id)} class:origin-endpoint={originCategory} class:origin-endpoint-muted={originCategory && originFocus?.categoryId !== category.id} data-reveal-role={role} opacity={chapter === 'chapter4' && (category.id === 'white' || category.id === 'black') ? .58 : role ? narrativeVisual[role] : undefined} class:inactive-hit={!categoryEnabled} role="button" tabindex={categoryEnabled ? 0 : -1} aria-hidden={categoryEnabled ? undefined : true} aria-label={`Focus category ${category.label}`} aria-pressed={selectedCategoryId === category.id}
+			<g data-category-id={category.id} class:territorial-category={chapter === 'chapter3' && islandCategoryIds.has(category.id)} class:territorial-emphasis={emphasizedCategories.has(category.id)} class:origin-endpoint={originCategory} class:origin-endpoint-muted={originCategory && originFocus?.categoryId !== category.id} data-reveal-role={role} opacity={chapter && chapter !== 'opening' && category.id === 'white' ? .58 : chapter === 'chapter4' && category.id === 'black' ? .58 : role ? narrativeVisual[role] : undefined} class:inactive-hit={!categoryEnabled} role="button" tabindex={categoryEnabled ? 0 : -1} aria-hidden={categoryEnabled ? undefined : true} aria-label={`Focus category ${category.label}`} aria-pressed={selectedCategoryId === category.id}
 				onfocus={(event) => previewKeyboard(event, { kind: 'category', id: category.id })}
 				onblur={() => (keyboardPreview = undefined)}
 				onclick={() => lock({ kind: 'category', id: category.id })}
@@ -743,56 +795,51 @@
 		{/each}
 	</g>
 	{#if evidenceAssociation?.associationType === 'directEvidence' && evidenceLocated && !cameraFrame?.chapterTwoShot && chapter !== 'chapter3' && (!chapterFourReading || cameraFrame)}
-		<g class="evidence-reference-layer" aria-label="Document references; not verified graph edges">
+		<g class="evidence-reference-layer" aria-label="Document references">
 			{#each [...evidenceAssociation.relatedYearIds, ...evidenceAssociation.relatedCategoryIds] as referenceId (referenceId)}
 				{@const point = networkLayout.yearPoints[referenceId] ?? networkLayout.categoryPoints[referenceId]}
 				<g class="evidence-reference" data-evidence-reference={referenceId} role="button" tabindex={evidenceTrace ? 0 : -1} aria-label={`Reopen evidence: ${evidenceAssociation.label}; ${evidenceAssociation.associationType}`} onclick={() => { if (evidenceTrace) onEvidenceOpen(referenceId); }} onkeydown={(event) => { if (evidenceTrace && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); onEvidenceOpen(referenceId); } }}>
-					<rect x={point.x - 35} y={point.y + 33} width="70" height="28" fill="#111315" />
-					<text x={point.x} y={point.y + 51} text-anchor="middle" fill="#e0cf9a" font-size="11">DOCUMENT</text>
+					<rect x={point.x - 49} y={point.y + 31} width="98" height="31" fill="#111315" />
+				<text x={point.x} y={point.y + 51} text-anchor="middle" fill="#e0cf9a" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" letter-spacing="1.15">DOCUMENT</text>
 				</g>
 			{/each}
 		</g>
 	{/if}
 	{/key}
+	</g>
 </svg>
 
 {#snippet focusPanel()}
 {#if panelCategory}
 	<section class="category-focus-panel" class:focus-locked={Boolean(selection)} class:mexican-context-selected={mexicanContextSelected} style={`--focus-category-color:${panelCategory.color}`} aria-label="Network focus">
-		{#if selection}<button class="clear-network-focus" onclick={() => { svg.focus(); clear(); }}>Clear focus</button>{/if}
+		{#if selection}<button class="clear-network-focus" aria-label="Clear focus" title="Clear focus" onclick={() => { svg.focus(); clear(); }}><span aria-hidden="true">×</span></button>{/if}
 		<div aria-live="polite" aria-atomic="true" data-focus-kind={inspectedEdge ? 'edge' : 'category'}>
 		{#if inspectedEdge}
-			<span class="focus-panel-kicker">CATEGORY–YEAR RELATIONSHIP</span>
-			<h2>{panelCategory.label} · {yearById[inspectedEdge.yearId].year}</h2>
-			<p class="focus-panel-caveat">{mexicanContextSelected ? mexican1930Context.caveat : inspectedEdge.provenance === 'prior physical exhibition mapping' ? 'Prior-exhibition curatorial mapping · Year-level Census equivalence unverified.' : '2024 script-derived connection · Census classification not independently verified.'}</p>
+			<span class="focus-panel-kicker">Category and year</span>
+			<h2>{panelCategory.label}, {yearById[inspectedEdge.yearId].year}</h2>
+			<p class="focus-panel-caveat">{mexicanContextSelected ? mexican1930Context.caveat : 'Adjusted for this version. See Sources & Method.'}</p>
 			{#if inspectedYearContext}
 				<p class="focus-panel-year-summary">{inspectedYearContext.summary}</p>
 			{/if}
 		{:else}
-		<span class="focus-panel-kicker">CATEGORY FOCUS · {inspectedCategoryEdges.length} CONNECTIONS</span>
+		<span class="focus-panel-kicker">{inspectedCategoryEdges.length} connections for this category</span>
 		<h2>{panelCategory.label}</h2>
-		<div class="focus-panel-provenance">
-			{#if inspectedScriptEdgeCount}<span>{inspectedScriptEdgeCount} · 2024 SCRIPT</span>{/if}
-			{#if inspectedExhibitionEdgeCount}<span class="focus-exhibition-count">{inspectedExhibitionEdgeCount} · PRIOR EXHIBITION</span>{/if}
-		</div>
-		<p class="focus-panel-caveat">{inspectedExhibitionEdgeCount ? 'Prior-exhibition mappings; year-level Census equivalence is unverified.' : '2024 source-derived relationships; historical equivalence is unverified.'}</p>
+		<p class="focus-panel-caveat">Adjusted for this version. See Sources & Method.</p>
 		<ol class="focus-year-list" aria-label="Connected year labels">
 			{#each inspectedConnectedYears as edge (edge.id)}
 				{@const exhibitionMapping = edge.provenance === 'prior physical exhibition mapping'}
-				<li class:exhibition-year={exhibitionMapping} aria-label={`${yearById[edge.yearId].year}${exhibitionMapping ? ', prior exhibition mapping, year-level equivalence unverified' : ', 2024 source-derived edge'}`}>{yearById[edge.yearId].year}</li>
+				<li class:exhibition-year={exhibitionMapping} aria-label={`${yearById[edge.yearId].year}, connected year`}>{yearById[edge.yearId].year}</li>
 			{/each}
 		</ol>
 		{/if}
 		</div>
 		{#if inspectedYearContext && selection}
-			<a class="focus-source-link" href={inspectedYearContext.sourceUrl} target="_blank" rel="noreferrer">View {inspectedYearContext.year} Census source ↗</a>
+			<a class="focus-source-link" href={inspectedYearContext.sourceUrl} target="_blank" rel="noreferrer">View {inspectedYearContext.year} Census source</a>
 		{/if}
 		{#if focusedEdgeFrame}
 			<button class="focus-evidence-command" onclick={() => onEvidenceOpen(focusedEdgeFrame?.frameId, inspectedEdge?.id)}>Document context: {mexicanContextSelected ? mexican1930Context.heading : focusedEdgeFrame.label}</button>
 		{:else if focusHasCategoryEvidence}
 			<button class="focus-evidence-command" onclick={() => onEvidenceOpen(inspectedCategoryId)}>Document context: {evidenceAssociation?.label}</button>
-		{:else if inspectedEdge}
-			<p class="focus-panel-caveat">Year-level source above; this specific plotted connection has not been verified against it.</p>
 		{/if}
 	</section>
 {/if}

@@ -213,6 +213,7 @@ petition.archivalItemId = 'petitionNara';
 petition.showImage = true;
 petition.rightsStatus = 'public-domain-marked';
 petition.sourceUrl = 'https://www.docsteach.org/documents/document/petition-against-annexation-hawaii';
+petition.textCredit = 'National Archives and Records Administration, Petition Against the Annexation of Hawaii (NAID 595390); reproduction via DocsTeach.';
 petition.detailLabel = 'Bilingual petition / selected NARA page / full image';
 petition.detailCrop = { left: 0, top: 0, width: 1, height: 1, aspect: 1506 / 2500 };
 petition.visualBlocked = undefined;

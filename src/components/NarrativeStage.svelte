@@ -40,6 +40,28 @@
 	let selectedEdgeId = '';
 	let evidenceFromFullNetwork = false;
 	const allEvidenceFrames = Object.values(evidenceFrames).flat();
+	const evidenceEyebrow: Record<string, string> = {
+		'1930-enumerator-rules': '(Adjusted Category) Mixed Black, 1920–1930',
+		'1930-color': 'Chinese | 1930 Census',
+		'1930-birthplace': 'Chinese | 1930 Census',
+		'wong-kim-ark-return': 'Wong Kim Ark | 1894–1895',
+		'wong-kim-ark-decision': 'Wong Kim Ark | 1898–1904',
+		'1930-mexican-rule': 'Mexican | 1930 Census',
+		'lange-community-1936': 'Los Angeles | 1936',
+		'1940-mexican-absence': 'Mexican | 1940 Census',
+		'1970-origin-field': 'Mexican Origin | 1970 Census',
+		'1980-origin-field': 'Mexican Origin | 1980 Census',
+		'hawaii-federal-census-1900': 'Hawaiʻi | 1900 Census',
+		'hawaiian-petition-1897': 'Hawaiʻi | 1897 Petition',
+		'hawaiian-womens-petition-1897': 'Hawaiʻi | 1897 Petition',
+		'hawaiian-political-context': 'Hawaiʻi | Political Context',
+		'hawaiian-letter-1898': 'Hawaiʻi | 1898 Letter',
+		'island-census-scope': 'Island Areas | Census Timelines',
+		'1990-race-instructions': 'Race Question | 1990 Census',
+		'ryan-graham-1997': 'Ryan Graham | 1997 Hearing',
+		'2000-multiple-races': 'Race Question | 2000 Census',
+	};
+
 	$: focusedEvidenceEdge = evidenceFromFullNetwork ? displayEdges.find((edge) => edge.id === selectedEdgeId) : undefined;
 	$: focusedEvidenceLabel = focusedEvidenceEdge ? `${categories.find((item) => item.id === focusedEvidenceEdge.categoryId)?.label} · ${years.find((item) => item.id === focusedEvidenceEdge.yearId)?.year}` : '';
 	let openingSkipButton: HTMLButtonElement;
@@ -47,6 +69,8 @@
 	let evidenceCanScroll = false;
 	let evidenceHasOverflow = false;
 	let indianNamingCueActive = false;
+	let indianNamingCueTimer: ReturnType<typeof setTimeout>;
+	let indianNamingCueKey = '';
 	let openingNextButton: HTMLButtonElement;
 	let continueButton: HTMLButtonElement;
 	let keyboardNavigation = false;
@@ -72,6 +96,7 @@
 		clearTimeout(reducedQuestionHold);
 		clearTimeout(openingControlsTimer);
 		clearTimeout(openingHintTimer);
+		clearTimeout(indianNamingCueTimer);
 		clearTimeout(chapterFourEntryTimer);
 	});
 	let chapterThreeTitleRetiring = false;
@@ -166,6 +191,17 @@
 	}
 	$: frames = evidenceFrames[chapter] ?? [];
 	$: frame = frames[evidenceIndex];
+	$: scheduleIndianNamingCue(chapter, phase, frame?.frameId, reducedMotion);
+	function scheduleIndianNamingCue(current: Chapter, state: Phase, frameId: string | undefined, reduced: boolean) {
+		const key = `${current}:${state}:${frameId}:${reduced}`;
+		if (key === indianNamingCueKey) return;
+		indianNamingCueKey = key;
+		clearTimeout(indianNamingCueTimer);
+		indianNamingCueActive = false;
+		if (current === 'chapter2' && state === 'evidence' && frameId === '1930-mexican-rule') {
+			indianNamingCueTimer = setTimeout(() => indianNamingCueActive = true, reduced ? 0 : 1100);
+		}
+	}
 	$: referenceFrames = chapter === 'chapter1' ? frames.filter((item) => item.associationType === 'directEvidence') : frames;
 	$: chapterFourGuide = chapter === 'chapter4' && phase === 'guide-return';
 	$: association = phase === 'direct-camera' ? frames[pendingEvidenceIndex] : chapterFourGuide && guideOverviewReady ? frames[pendingEvidenceIndex] : chapter === 'opening' ? undefined : phase === 'explore' ? { ...evidenceAssociations[chapter], relatedYearIds: [...new Set(referenceFrames.flatMap((item) => item.relatedYearIds))], relatedCategoryIds: [...new Set(referenceFrames.flatMap((item) => item.relatedCategoryIds))] } : frame;
@@ -209,7 +245,8 @@
 		observer.observe(stage);
 		observer.observe(graph);
 		queue();
-		return { destroy() { observer.disconnect(); cancelAnimationFrame(scheduled); } };
+		const settle = window.setTimeout(queue, 1800);
+		return { destroy() { observer.disconnect(); cancelAnimationFrame(scheduled); clearTimeout(settle); } };
 	}
 
 	function startEnding(event: MouseEvent) {
@@ -341,6 +378,22 @@
 		}
 	}
 
+	function handleStepKeys(event: KeyboardEvent) {
+		if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || showOrientationPrompt || (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight')) return;
+		const target = event.target;
+		if (target instanceof Element && target.closest('input, textarea, select, [contenteditable="true"], details')) return;
+		const forward = event.key === 'ArrowRight';
+		const keyboardClick = new MouseEvent('click', { bubbles: true });
+		if (phase === 'evidence' && !evidenceFromFullNetwork) {
+			if (forward && finalGuidedReading) startEnding(keyboardClick);
+			else if (forward && evidenceIndex === frames.length - 1) explore(keyboardClick);
+			else changeEvidence(forward ? 1 : -1, keyboardClick);
+		} else if (forward && phase === 'overview' && openingControlsReady) selectChapter('chapter1', keyboardClick);
+		else if (forward && (phase === 'explore' || phase === 'line-focus') && chapter !== 'opening') advance(keyboardClick);
+		else return;
+		event.preventDefault();
+	}
+
 	function explore(event: MouseEvent) {
 		keyboardNavigation = event.detail === 0;
 		selectedEdgeId = '';
@@ -362,8 +415,8 @@
 		if (state === 'camera' || state === 'return' || state === 'guide-return') finishCamera();
 	}
 
-	function watchEvidenceScroll(element: HTMLElement) {
-		const frameId = frame?.frameId;
+	function watchEvidenceScroll(element: HTMLElement, initialFrameId: string) {
+		let frameId = initialFrameId;
 		element.scrollTop = evidenceScroll.get(frameId) ?? 0;
 		const update = () => {
 			if (element.clientHeight) evidenceScroll.set(frameId, element.scrollTop);
@@ -378,6 +431,14 @@
 		element.addEventListener('toggle', update, true);
 		update();
 		return {
+			update(nextFrameId: string) {
+				if (nextFrameId === frameId) return;
+				evidenceScroll.set(frameId, element.scrollTop);
+				frameId = nextFrameId;
+				element.querySelectorAll('details[open]').forEach((details) => { (details as HTMLDetailsElement).open = false; });
+				element.scrollTop = evidenceScroll.get(frameId) ?? 0;
+				void tick().then(update);
+			},
 			destroy() {
 				observer.disconnect();
 				element.removeEventListener('scroll', update);
@@ -385,16 +446,6 @@
 				element.removeEventListener('toggle', update, true);
 			},
 		};
-	}
-
-	function watchIndianNaming(element: HTMLElement) {
-		const observer = new IntersectionObserver(([entry]) => {
-			if (!entry?.isIntersecting) return;
-			indianNamingCueActive = true;
-			observer.disconnect();
-		}, { root: element.closest('.chapter-evidence'), threshold: 0.25 });
-		observer.observe(element);
-		return { destroy() { observer.disconnect(); indianNamingCueActive = false; } };
 	}
 
 	function beginOpeningHold() {
@@ -496,6 +547,8 @@
 	}
 </script>
 
+<svelte:window onkeydown={handleStepKeys} />
+
 <div class="narrative-stage" data-chapter={chapter} data-narrative-phase={phase} data-evidence-frame={cameraFrame?.frameId}
 	class:motion-reduced={reducedMotion}
 	data-mobile-presentation={mobilePresentation}
@@ -521,13 +574,13 @@
 			ending={phase === 'ending'}
 			narrativePhase={networkPhase} {reducedMotion} />
 		{#if phase === 'ending'}
-			<p class="ending-future-label">IMAGINED FUTURE · NOT DOCUMENTED</p>
+			<p class="ending-future-label">An imagined future, not a Census record</p>
 		{/if}
 	</div>
 
 	{#if compactLandscape && chapter !== 'opening' && (phase === 'camera' || phase === 'direct-camera' || phase === 'evidence' || phase === 'guide-return' || phase === 'return')}
 		<div class="mobile-reading-heading">
-			<p>{chapterCopy[chapter].number} · {chapterCopy[chapter].title}</p>
+			<p>Chapter {chapterCopy[chapter].number}. {chapterCopy[chapter].title}</p>
 			<h2>{chapterCopy[chapter].line}</h2>
 		</div>
 	{/if}
@@ -543,20 +596,21 @@
 				if (phase === 'enter') finishEnter();
 				else if (chapterThreeTitleRetiring) chapterThreeTitleRetiring = false;
 			}}>
-			<p>{chapterCopy.chapter3.number} · {chapterCopy.chapter3.title}</p>
+			<p>Chapter {chapterCopy.chapter3.number}. {chapterCopy.chapter3.title}</p>
 			<h1>{chapterCopy.chapter3.line}</h1>
 			{#if phase === 'explore' && !chapterThreeTitleRetiring}
-				<button class="evidence-toggle quiet-action" onclick={() => reopenEvidence()}>Evidence + sources</button>
+				<button class="evidence-toggle quiet-action" onclick={() => reopenEvidence()}>Evidence + Sources</button>
 			{/if}
 		</div>
 	{/if}
 
 	{#if phase === 'overview'}
 		{#if openingComplete}
-			<p class="opening-network-question" style:--opening-question-fade={openingQuestionFadeMs + 'ms'}
+			<div class="opening-network-question" style:--opening-question-fade={openingQuestionFadeMs + 'ms'}
 				style:left={openingNetworkCenter.x + '%'} style:top={openingNetworkCenter.y + '%'}>
-				<span>{openingQuestionLines[0]}</span><br />{' '}<span>{openingQuestionLines[1]}</span>
-			</p>
+				<p class="opening-network-question-text"><span>{openingQuestionLines[0]}</span><br />{' '}<span>{openingQuestionLines[1]}</span></p>
+				<p class="opening-network-context">Since 1790, the U.S. Census has counted the population every ten years. This diagram connects category labels above to census years below, tracing changes in how race and origin have been classified.</p>
+			</div>
 		{/if}
 		{#if openingControlsReady}
 			<div class="opening-handoff opening-first-handoff">
@@ -564,8 +618,8 @@
 					{#if ngaNavigation}{@render chevron(false, true)}{:else}<span class="opening-fallback-arrow" aria-hidden="true">→</span>{/if}
 					<span class="opening-next-label" aria-hidden="true"><span class="nga-chapter-number">01</span>Nationality<br />vs Color</span>
 				</button>
-				<button class="opening-replay quiet-action" onclick={replay}>Replay opening</button>
-				<button class="opening-motion quiet-action" onclick={onMotionSettings}>Motion options</button>
+				<button class="opening-replay quiet-action" onclick={replay}>Replay Opening</button>
+				<button class="opening-motion quiet-action" onclick={onMotionSettings}>Motion Options</button>
 			</div>
 		{/if}
 	{:else if chapter === 'opening' && phase === 'enter'}
@@ -576,18 +630,18 @@
 			</div>
 		{/if}
 		{#if useCombinedOpening}
-			{#if !openingHolding}<button class="opening-skip" bind:this={openingSkipButton} onclick={finishOpening}>Skip opening</button>{/if}
+			{#if !openingHolding}<button class="opening-skip" bind:this={openingSkipButton} onclick={finishOpening}>Skip Opening</button>{/if}
 		{:else}
 			{@render opening(finishOpening)}
 		{/if}
 	{:else if chapter === 'opening' && phase === 'explore'}
 		{#if !selectedEdgeId}
 		<aside class="chapter-menu chapter-menu-exploring" aria-label="Explore and chapter navigation">
-			<p class="network-provenance">The network adapts the original installation. See Sources &amp; Method for how the lines were made and what they can—and cannot—show.</p>
+			<p class="network-provenance">The network has been adjusted for this version. See Sources &amp; Method.</p>
 			<div class="chapter-menu-actions">
 				<button aria-expanded={showProcess} aria-controls="network-process" onclick={() => (showProcess = !showProcess)}>{showProcess ? 'Close Sources & Method' : 'Sources & Method'}</button>
-				<button onclick={replay}>Replay opening</button>
-				<button onclick={onMotionSettings}>Motion options</button>
+				<button onclick={replay}>Replay Opening</button>
+				<button onclick={onMotionSettings}>Motion Options</button>
 			</div>
 		</aside>
 		<div class="explore-chapter-row" use:alignChapterRow>{@render chapterNavigation()}</div>
@@ -596,8 +650,8 @@
 	{:else if phase === 'line-focus' && evidenceFromFullNetwork}
 		<div class="line-focus-actions" aria-label="Selected connection actions">
 			<p>{focusedEvidenceLabel}</p>
-			<button class="evidence-toggle quiet-action" bind:this={reopenAnnotationButton} onclick={() => { phase = 'evidence'; void tick().then(() => annotationCloseButton?.focus({ preventScroll: true })); }}>Reopen evidence</button>
-			<button class="evidence-toggle quiet-action" onclick={returnToFullNetwork}>Return to network</button>
+			<button class="evidence-toggle quiet-action" bind:this={reopenAnnotationButton} onclick={() => { phase = 'evidence'; void tick().then(() => annotationCloseButton?.focus({ preventScroll: true })); }}>Reopen Evidence</button>
+			<button class="evidence-toggle quiet-action" onclick={returnToFullNetwork}>Return to Network</button>
 		</div>
 	{:else if phase === 'continue'}
 		<div class="memory-pause" aria-hidden="true" onanimationend={finishContinue}></div>
@@ -605,7 +659,7 @@
 		{#if chapter !== 'chapter3'}
 			{@const copy = chapterCopy[chapter]}
 			<div class="narrative-caption chapter-enter" style={`--chapter-title-duration:${entryDuration}ms`} onanimationend={(event) => { if (event.target === event.currentTarget) finishEnter(); }}>
-				<p>{copy.number} · {copy.title}</p>
+				<p>Chapter {copy.number}. {copy.title}</p>
 				<h1>{copy.line}</h1>
 			</div>
 		{/if}
@@ -615,27 +669,31 @@
 		{/if}
 	{:else if (phase === 'evidence' || phase === 'direct-camera' || keepReadingDuringReturn) && chapter !== 'opening'}
 		{@const copy = chapterCopy[chapter]}
-		<div class="located-evidence" inert={keepReadingDuringReturn || phase === 'direct-camera'} tabindex="-1" class:direct-outgoing={phase === 'direct-camera' && !directPanelVisible} class:territorial-context={chapter === 'chapter3'} class:chapter-two-evidence={chapter === 'chapter2'} class:chapter-two-photograph={chapter === 'chapter2' && frame.chapterTwoShot === 'community'} class:chapter-one-annotation={chapter === 'chapter1'} class:wong-annotation={chapter === 'chapter1' && frame.perspective === 'lived'} data-evidence-beat="hold" data-evidence-frame={frame.frameId}>
-			{#key frame.frameId}
-				{#if chapter === 'chapter2'}{@render chapterTwoEvidence()}{:else}{@render evidenceBlock(copy)}{/if}
-			{/key}
+		<div class="located-evidence" inert={keepReadingDuringReturn || phase === 'direct-camera'} tabindex="-1" class:direct-outgoing={phase === 'direct-camera' && !directPanelVisible} class:territorial-context={chapter === 'chapter3'} class:chapter-two-evidence={chapter === 'chapter2'} class:chapter-two-photograph={chapter === 'chapter2' && frame.chapterTwoShot === 'community'} class:chapter-one-annotation={chapter === 'chapter1'} class:wong-annotation={chapter === 'chapter1' && frame.perspective === 'lived'} class:archive-dark={chapter !== 'chapter1' || frame.perspective === 'lived'} data-evidence-beat="hold" data-evidence-frame={frame.frameId}>
+			{#if chapter === 'chapter3'}
+				{@render evidenceBlock(copy)}
+			{:else}
+				{#key frame.frameId}
+					{#if chapter === 'chapter2'}{@render chapterTwoEvidence()}{:else}{@render evidenceBlock(copy)}{/if}
+				{/key}
+			{/if}
 			<footer class="evidence-footer">
 				{#if evidenceHasOverflow}
-					<p class="evidence-scroll-hint" class:scroll-hint-hidden={!evidenceCanScroll}>Scroll to read <span aria-hidden="true">↓</span></p>
+					<p class="evidence-scroll-hint" class:scroll-hint-hidden={!evidenceCanScroll}>Scroll to read <span class="scroll-chevron" aria-hidden="true">{@render chevron()}</span></p>
 				{/if}
 				<nav class="evidence-actions" aria-label="Evidence sequence">
 				{#if evidenceFromFullNetwork}
 					<span>{focusedEvidenceLabel}</span>
 					{#if !compactLandscape}
-						<button class="quiet-action" bind:this={annotationCloseButton} onclick={() => { phase = 'line-focus'; void tick().then(() => reopenAnnotationButton?.focus({ preventScroll: true })); }}>Close evidence</button>
+						<button class="quiet-action" bind:this={annotationCloseButton} onclick={() => { phase = 'line-focus'; void tick().then(() => reopenAnnotationButton?.focus({ preventScroll: true })); }}>Close Evidence</button>
 					{/if}
-					<button class="quiet-action" bind:this={evidenceAction} onclick={returnToFullNetwork}>Return to network</button>
+					<button class="quiet-action" bind:this={evidenceAction} onclick={returnToFullNetwork}>Return to Network</button>
 				{:else}
 					<button type="button" class="directional-action" bind:this={evidenceBack} onclick={(event) => changeEvidence(-1, event)} disabled={evidenceIndex === 0}>{@render chevron(true)} Back</button>
 					<span class="evidence-count" aria-live="polite" aria-atomic="true" aria-label={`Evidence ${evidenceIndex + 1} of ${frames.length}: ${frame.label}`}>{evidenceIndex + 1} / {frames.length}</span>
 					{#if evidenceIndex < frames.length - 1}<button class="directional-action evidence-primary" bind:this={evidenceAction} onclick={(event) => changeEvidence(1, event)}>Next {@render chevron()}</button>
-					{:else if finalGuidedReading}<button class="directional-action evidence-primary" bind:this={evidenceAction} onclick={startEnding}>Next · Ending {@render chevron()}</button>
-					{:else}<button class="quiet-action evidence-primary" bind:this={evidenceAction} onclick={explore}>Return to chapter network</button>{/if}
+					{:else if finalGuidedReading}<button class="directional-action evidence-primary" bind:this={evidenceAction} onclick={startEnding}>Next: Ending {@render chevron()}</button>
+					{:else}<button class="quiet-action evidence-primary" bind:this={evidenceAction} onclick={explore}>Return to Chapter Network</button>{/if}
 				{/if}
 				</nav>
 			</footer>
@@ -645,17 +703,21 @@
 		<div class="ending-card">
 			<div class="ending-title"><p>Ending</p><h1>{closingLine}</h1></div>
 			<p class="ending-author">2026 visual essay by HaoChe Hung</p>
-		</div>
-		<div class="ending-honor" aria-label="2025 installation credits">
-			<p class="ending-honor-title">Special thanks to the 2025 dot fill/na team</p>
-			<p class="ending-honor-team">Original installation · Varisa Tanti, HaoChe Hung &amp; HaoLun Hung</p>
-			<p>Varisa Tanti · research &amp; concept development</p>
-			<p>HaoLun Hung · original p5.js prototype</p>
+			<section class="ending-introduction" aria-label="From Installation to Visual Essay">
+				<h2>From Installation to Visual Essay</h2>
+				{#each installationIntroduction as paragraph}<p>{paragraph}</p>{/each}
+			</section>
+			<div class="ending-honor" aria-label="2025 installation credits">
+				<p class="ending-honor-title">Special thanks to the 2025 dot fill/na team</p>
+				<p class="ending-honor-team">Original installation | Varisa Tanti, HaoChe Hung &amp; HaoLun Hung</p>
+				<p>Varisa Tanti | Research &amp; Concept Development</p>
+				<p>HaoLun Hung | Original p5.js Prototype</p>
+			</div>
 		</div>
 		<div class="narrative-caption ending-caption">
-			<button class="return-action directional-action ending-explore" onclick={exploreFullNetwork}>Explore full network {@render chevron()}</button>
-			<button class="return-action quiet-action" aria-expanded={showProcess} aria-controls="network-process" onclick={() => (showProcess = !showProcess)}>{showProcess ? 'Close sources & method' : 'Read sources & method'}</button>
-			<button class="return-action quiet-action" bind:this={continueButton} onclick={replay}>Replay the work</button>
+			<button class="return-action directional-action ending-explore" onclick={exploreFullNetwork}>Explore Full Network {@render chevron()}</button>
+			<button class="return-action quiet-action" aria-expanded={showProcess} aria-controls="network-process" onclick={() => (showProcess = !showProcess)}>{showProcess ? 'Close Sources & Method' : 'Read Sources & Method'}</button>
+			<button class="return-action quiet-action" bind:this={continueButton} onclick={replay}>Replay the Work</button>
 		</div>
 		{#if showProcess}
 			{@render processDisclosure()}
@@ -666,9 +728,9 @@
 		{#if chapter !== 'chapter3'}
 			{@const copy = chapterCopy[chapter]}
 			<div class="narrative-caption chapter-live">
-				<p>{copy.number} · {copy.title}</p>
+				<p>Chapter {copy.number}. {copy.title}</p>
 				<h2>{copy.line}</h2>
-				<button class="evidence-toggle quiet-action" onclick={() => reopenEvidence()}>Evidence + sources</button>
+				<button class="evidence-toggle quiet-action" onclick={() => reopenEvidence()}>Evidence + Sources</button>
 			</div>
 		{/if}
 		{#if destination && destination !== 'opening'}
@@ -686,7 +748,7 @@
 			<p>LANDSCAPE-FIRST MOBILE STUDY</p>
 			<h2 id="orientation-prompt-title">Turn your device sideways</h2>
 			<p>The network and archive are composed across a wider field.</p>
-			<button bind:this={orientationContinueButton} onclick={continueInPortrait}>Continue in portrait</button>
+			<button bind:this={orientationContinueButton} onclick={continueInPortrait}>Continue in Portrait</button>
 		</dialog>
 	{/if}
 </div>
@@ -698,13 +760,13 @@
 {/snippet}
 
 {#snippet sourceDisclosureLabel()}
-	<span class="source-show">Source and reproduction</span><span class="source-hide">Hide source and reproduction</span>
+	<span class="source-show">Source and Reproduction</span><span class="source-hide">Hide Source and Reproduction</span>
 {/snippet}
 
 {#snippet chapterNavigation()}
 	<nav class="chapter-selection" aria-label="Choose a chapter">
 		{#each visibleChapterChoices as chapterChoice (chapterChoice)}
-			<button class="directional-action" onclick={(event) => selectChapter(chapterChoice, event)}>{chapterCopy[chapterChoice].number} · {chapterCopy[chapterChoice].title} {@render chevron()}</button>
+			<button class="directional-action" onclick={(event) => selectChapter(chapterChoice, event)}>{chapterCopy[chapterChoice].number} {chapterCopy[chapterChoice].title} {@render chevron()}</button>
 		{/each}
 	</nav>
 {/snippet}
@@ -713,14 +775,16 @@
 		{@const shot = frame.chapterTwoShot}
 		{@const selectedMexicanContext = evidenceFromFullNetwork && frame.frameId === mexican1930Context.frameId}
 		{@const asset = archiveAssets[frame.archivalItemId]}
-		<section use:watchEvidenceScroll class="chapter-evidence chapter-two-reading" data-chapter-two-shot={shot} aria-label={frame.label}>
+		<section use:watchEvidenceScroll={frame.frameId} class="chapter-evidence chapter-two-reading" data-chapter-two-shot={shot} aria-label={frame.label}>
+			<p class="selected-edge-note">{evidenceEyebrow[frame.frameId]}</p>
+			<p class="perspective-label">{shot === 'community' ? 'A Person and Place' : 'How the Institution Classified People'}</p>
 			{#if shot === 'community'}
-				<h2>1936 · A neighborhood in Los Angeles</h2>
+				<h2>1936: A neighborhood in Los Angeles</h2>
 				<ArchiveArtifact {asset} evidenceDetail={frame} />
 				<p class="evidence-narrative">{evidenceReading[frame.frameId]}</p>
 			{:else}
 				<h2>{selectedMexicanContext ? mexican1930Context.heading : frame.textHeading ?? (shot === 'sample' ? '1970 · Origin or descent' : '1980 · Spanish/Hispanic origin')}</h2>
-				<p class="chapter-two-scope">{shot === 'sample' ? 'Separate origin question · 5% population sample' : shot === 'origin' ? 'Separate origin question · asked of everyone' : 'Enumerator instructions · Color or Race'}</p>
+				<p class="chapter-two-scope">{shot === 'sample' ? 'A separate origin question, asked of a 5% sample' : shot === 'origin' ? 'A separate origin question, asked of everyone' : 'Enumerator instructions for “Color or Race”'}</p>
 				{#if frame.showImage}<ArchiveArtifact {asset} evidenceDetail={frame} />{/if}
 				{#each frame.documentImages ?? [] as document (document.file)}
 					<figure class="chapter-two-instruction">
@@ -732,25 +796,25 @@
 			{/if}
 
 			{#if frame.frameId === '1930-mexican-rule'}
-				<section use:watchIndianNaming class="chapter-two-context" aria-labelledby="indian-naming-heading">
+				<section class="chapter-two-context" aria-labelledby="indian-naming-heading">
 					<h3 id="indian-naming-heading">{indianNamingContext.heading}</h3>
 					<p class="evidence-narrative">{indianNamingContext.body}</p>
 					<p class="chapter-two-context-note">{indianNamingContext.mapping}</p>
-					<a href={indianNamingContext.form} target="_blank" rel="noreferrer">1950 Census Form P1 ↗</a>
+					<a href={indianNamingContext.form} target="_blank" rel="noreferrer">1950 Census Form P1</a>
 				</section>
 			{/if}
 
 			<details class="chapter-two-source">
 				<summary>{@render sourceDisclosureLabel()}</summary>
 				{#if shot === 'community'}<p>The 1930 line locates the transition. The 1936 photograph is contextual, with no graph edge to 1936. The child is unnamed in the archive record.</p>{/if}
-				{#if selectedMexicanContext}<p>{mexican1930Context.caveat}</p>{:else if shot !== 'community' && shot !== 'absence'}<p>The document shows the question wording; the plotted mapping is drawn from the earlier artwork.</p>{/if}
+				{#if selectedMexicanContext}<p>{mexican1930Context.caveat}</p>{/if}
 				{#if frame.showImage}<p>{asset.credit} · {asset.rightsBasis}</p>{/if}
 				{#each frame.documentImages ?? [] as document (document.file)}<p>{document.caption} · {document.rights}</p>{/each}
-				<a href={frame.sourceUrl} target="_blank" rel="noreferrer">Open source record ↗</a>
+				<a href={frame.sourceUrl} target="_blank" rel="noreferrer">Open source record</a>
 				{#if frame.frameId === '1930-mexican-rule'}
 					<nav class="evidence-sources" aria-label="Sources for the name Indian">
 						{#each indianNamingContext.sources as source (source.url)}
-							<a href={source.url} target="_blank" rel="noreferrer">{source.label} ↗</a>
+							<a href={source.url} target="_blank" rel="noreferrer">{source.label}</a>
 						{/each}
 					</nav>
 				{/if}
@@ -761,10 +825,10 @@
 {#snippet evidenceBlock(copy: ChapterEditorial)}
 	{@const asset = archiveAssets[frame.archivalItemId]}
 	{@const paperAnnotation = chapter === 'chapter1'}
-	<section use:watchEvidenceScroll class="chapter-evidence" data-chapter-one-frame={paperAnnotation ? frame.frameId : undefined} aria-label={`${copy.title}: historical evidence, editorial context, and sources`}>
-		{#if paperAnnotation}<p class="selected-edge-note">{frame.frameId === '1930-enumerator-rules' ? 'SOURCE-ART CONTEXT · MIXED BLACK · 1920–1930' : 'SELECTED SOURCE LINE · CHINESE → 1930'}</p>{/if}
-		<p class="perspective-label">{frame.perspective === 'institutional' ? 'INSTITUTIONAL CLASSIFICATION' : frame.perspective === 'testimony' ? 'NAMED TESTIMONY / ARGUMENT' : frame.perspective === 'collective' ? 'COLLECTIVE POLITICAL EXPERIENCE' : 'LIVED PLACE / PERSON'}</p>
-		{#if association}<p class="association-label">{association.associationType === 'directEvidence' ? 'DOCUMENTARY WORDING' : 'HISTORICAL CONTEXT'} · {association.label}</p>{/if}
+	<section use:watchEvidenceScroll={frame.frameId} class="chapter-evidence" data-chapter-one-frame={paperAnnotation ? frame.frameId : undefined} aria-label={`${copy.title}: historical evidence, editorial context, and sources`}>
+		<p class="selected-edge-note">{evidenceEyebrow[frame.frameId]}</p>
+		<p class="perspective-label">{frame.perspective === 'institutional' ? 'How the Institution Classified People' : frame.perspective === 'testimony' ? 'A Named Account' : frame.perspective === 'collective' ? 'Collective Political Experience' : 'A Person and Place'}</p>
+		{#if association}<p class="association-label">{association.associationType === 'directEvidence' ? 'From the document' : 'Historical context'}: {association.label}</p>{/if}
 		{#if frame.showImage}
 			<ArchiveArtifact {asset} evidenceDetail={frame} />
 		{:else}
@@ -784,7 +848,7 @@
 			</div>
 
 		{/if}
-		{#if frame.visualBlocked}<p class="visual-blocked">VISUAL BLOCKED · {frame.visualBlocked}</p>{/if}
+		{#if frame.visualBlocked}<p class="visual-blocked">Image unavailable: {frame.visualBlocked}</p>{/if}
 		<div class="evidence-copy">
 			<p class="historical-evidence evidence-narrative">{evidenceReading[frame.frameId]}</p>
 			{#if frame.frameId === 'island-census-scope'}<p class="evidence-narrative">Hawaiʻi is not one of these four Island Areas.</p>{/if}
@@ -793,7 +857,7 @@
 			<aside class="reading-note" aria-label="Civil-rights context">
 				<p class="evidence-narrative">{evidenceReading[mcdougallContext.frameId]}</p>
 				<p>{mcdougallContext.textCredit} {mcdougallContext.textStatus}</p>
-				<a href={mcdougallContext.sourceUrl} target="_blank" rel="noreferrer">Read the hearing record ↗</a>
+				<a href={mcdougallContext.sourceUrl} target="_blank" rel="noreferrer">Read the hearing record</a>
 			</aside>
 		{/if}
 		<details class="source-provenance">
@@ -802,11 +866,10 @@
 				<p>The chapter question groups several categories for comparison. The 1930 instructions specifically classified people of mixed White and Black ancestry as Black regardless of proportion; this was not one uniform rule across every earlier census.</p>
 			{/if}
 			{#if frame.frameId === 'hawaii-federal-census-1900'}
-				<p>The island curves are relationships from the earlier artwork. The chapter’s portrait, petitions, and letter provide political context without establishing a Census response or verifying a plotted connection.</p>
+				<p>The island curves show category relationships in the diagram. The portrait, petitions, and letter provide political context.</p>
 			{:else if chapter === 'chapter1' && frame.associationType === 'contextual'}
 				<p>Shown here for historical context. It does not establish a response or verify the plotted connection.</p>
-			{:else if frame.associationType === 'directEvidence'}
-				<p>The document shows the question wording; the plotted mapping is drawn from the earlier artwork.</p>
+
 			{/if}
 			{#if frame.textCredit}<p>{frame.textCredit}</p>{/if}
 			{#if !frame.showImage && !frame.documentImages}<p>{frame.textStatus ?? 'Attributed source summary, not an image reproduction.'}</p>{/if}
@@ -817,9 +880,9 @@
 			{/if}
 			<nav class="evidence-sources" aria-label="Chapter sources">
 				<a href={frame.sourceUrl} target="_blank" rel="noreferrer">Source for this evidence frame</a>
-				{#each frame.additionalSources ?? [] as source (source.url)}<a href={source.url} target="_blank" rel="noreferrer">{source.label} ↗</a>{/each}
+				{#each frame.additionalSources ?? [] as source (source.url)}<a href={source.url} target="_blank" rel="noreferrer">{source.label}</a>{/each}
 				{#if !paperAnnotation}
-					{#each copy.sources as source (source.url)}<a href={source.url} target="_blank" rel="noreferrer">{source.label} <span aria-hidden="true">↗</span></a>{/each}
+					{#each copy.sources as source (source.url)}<a href={source.url} target="_blank" rel="noreferrer">{source.label}</a>{/each}
 				{/if}
 			</nav>
 		</details>
@@ -828,15 +891,13 @@
 
 {#snippet processDisclosure()}
 	<aside id="network-process" class="process-note" aria-label="Process, source status, and credits">
-		<h3>From installation to visual essay</h3>
-		{#each installationIntroduction as paragraph}<p>{paragraph}</p>{/each}
 		<h3>How to read the network</h3>
 		<p>{networkReading}</p>
 		<h3>Technical note</h3>
 		{#each processCopy.paragraphs as paragraph (paragraph)}<p>{paragraph}</p>{/each}
 		<nav class="evidence-sources" aria-label="Historical sources">
 			<a href="https://www.archives.gov/research/census/1790" target="_blank" rel="noreferrer">Opening / NARA 1790 classification summary; no schedule image reproduced</a>
-			{#each Object.values(chapterCopy).flatMap((copy) => copy.sources) as source (source.url)}<a href={source.url} target="_blank" rel="noreferrer">{source.label} <span aria-hidden="true">↗</span></a>{/each}
+			{#each Object.values(chapterCopy).flatMap((copy) => copy.sources) as source (source.url)}<a href={source.url} target="_blank" rel="noreferrer">{source.label}</a>{/each}
 		</nav>
 	</aside>
 {/snippet}
@@ -848,7 +909,7 @@
 	.narrative-stage[data-chapter="chapter1"] .narrative-network { contain: paint; }
 	.narrative-caption { position: absolute; z-index: 4; left: 8%; top: 5%; max-width: 80%; color: var(--paper); }
 	.narrative-caption h1, .narrative-caption h2 { margin: 4px 0; font: 400 clamp(18px, 3rem, 48px)/1.08 Georgia, serif; }
-	.narrative-caption p { margin: 0; color: var(--muted); font: 12px/1.35 "SFMono-Regular", Consolas, monospace; }
+	.narrative-caption p { margin: 0; color: #b8c2bd; font: 500 12px/1.35 "Helvetica Neue", Helvetica, Arial, sans-serif; letter-spacing: 0; }
 	.chapter-three-title { top: auto; bottom: 15.5%; width: max-content; isolation: isolate; pointer-events: none; }
 	.chapter-three-title::before { content: ""; position: absolute; z-index: -1; inset: -10px -18px; background: radial-gradient(ellipse at 48% 52%, #111315f2 0%, #111315dd 58%, #11131500 80%); }
 	.chapter-three-title h1 { font-size: clamp(17.35px, 2.5626vw, 33.91px); max-width: 29ch; text-wrap: balance; text-shadow: 0 1px 4px #111315, 0 0 9px #111315; }
@@ -876,6 +937,8 @@
 		pointer-events: none;
 		animation: opening-network-question var(--opening-question-fade) ease-out both;
 	}
+	.opening-network-question-text { margin: 0; }
+	.opening-network-context { max-width: 55ch; margin: 10px auto 0; color: #c3cbc6; font: 400 clamp(12px, 1vw, 14px)/1.45 "Helvetica Neue", Helvetica, Arial, sans-serif; text-wrap: pretty; }
 	.opening-network-question::before {
 		content: '';
 		position: absolute;
@@ -893,13 +956,17 @@
 	.opening-handoff { position: absolute; z-index: 4; inset: 0; pointer-events: none; }
 	.opening-handoff button { position: absolute; border: 0; min-height: 44px; background: #111315ed; color: var(--paper); cursor: pointer; pointer-events: auto; }
 	.opening-next { top: 50%; right: max(2%, env(safe-area-inset-right)); transform: translateY(-50%); display: flex; align-items: center; gap: 14px; padding: 0 12px; font: 32px/1 Georgia, serif; }
-	.opening-next-label, .opening-replay, .opening-motion { font: 12px/1.3 "SFMono-Regular", Consolas, monospace; }
+	.opening-next-label { font: 12px/1.3 "Helvetica Neue", Helvetica, Arial, sans-serif; letter-spacing: .015em; }
+	.opening-replay, .opening-motion { font: 400 14px/1.4 "Helvetica Neue", Helvetica, Arial, sans-serif; letter-spacing: .025em; }
 	.opening-replay { left: max(4%, env(safe-area-inset-left)); bottom: max(2%, env(safe-area-inset-bottom)); padding: 0 10px; }
-	.opening-motion { left: max(calc(4% + 120px), calc(env(safe-area-inset-left) + 120px)); bottom: max(2%, env(safe-area-inset-bottom)); padding: 0 10px; }
+	.opening-motion { left: max(calc(4% + 145px), calc(env(safe-area-inset-left) + 145px)); bottom: max(2%, env(safe-area-inset-bottom)); padding: 0 10px; }
 	.opening-first-handoff .opening-next.nga-navigation {
 		left: min(calc(50% + min(41cqw, 72.889cqh) + 24px), calc(100% - 106px));
 		right: auto;
 		width: min(94px, calc(106px - env(safe-area-inset-right)));
+	}
+	@media (orientation: portrait) and (max-width: 600px) {
+		.opening-first-handoff .opening-next.nga-navigation { top: auto; bottom: 86px; left: auto; right: max(12px, env(safe-area-inset-right)); }
 	}
 	@media (orientation: landscape) and (max-height: 500px) {
 		.opening-first-handoff .nga-navigation .opening-next-label { font-size: 12px; }
@@ -933,7 +1000,7 @@
 		padding: 0 3px 6px 5px;
 		background: transparent;
 	}
-	.nga-navigation .opening-next-label { font: 500 13px/1.18 "SFMono-Regular", Consolas, monospace; text-align: left; }
+	.nga-navigation .opening-next-label { font: 500 13px/1.18 "Helvetica Neue", Helvetica, Arial, sans-serif; text-align: left; }
 	.nga-navigation .nga-chapter-number { display: block; margin-bottom: 3px; font-size: 11px; }
 	.nga-navigation:is(:hover, :focus-visible, :active) { color: #f0d5a1; }
 	.nga-navigation:focus-visible { outline: 0; box-shadow: inset 0 0 0 2px #f0d5a1; }
@@ -944,18 +1011,18 @@
 	@keyframes opening-destination-cue { 0%, 72% { opacity: 1; } 100% { opacity: 0; } }
 	.motion-reduced .opening-next-label { animation-timing-function: steps(1, end); }
 	.chapter-menu { position: absolute; z-index: 4; top: 4%; right: 3%; width: min(440px, 34%); padding: 10px 14px 12px; border-left: 1px solid var(--accent); background: #111315e8; color: var(--paper); }
-	.chapter-menu > p { margin: 0 0 8px; color: var(--accent); font: 9px/1.4 "SFMono-Regular", Consolas, monospace; }
+	.chapter-menu > p { margin: 0 0 8px; color: var(--accent); font: 9px/1.4 "Helvetica Neue", Helvetica, Arial, sans-serif; }
 	.chapter-menu > .network-provenance { margin: 8px 0 0; color: var(--muted); font-size: 11px; }
 	.chapter-selection { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px 14px; }
-	.chapter-selection button, .chapter-menu-actions button { min-width: 0; border: 0; border-bottom: 1px solid #53605a; padding: 6px 0; background: transparent; color: var(--paper); text-align: left; font: 10px/1.35 "SFMono-Regular", Consolas, monospace; overflow-wrap: anywhere; cursor: pointer; }
+	.chapter-selection button, .chapter-menu-actions button { min-width: 0; border: 0; border-bottom: 1px solid #53605a; padding: 6px 0; background: transparent; color: var(--paper); text-align: left; font: 10px/1.35 "Helvetica Neue", Helvetica, Arial, sans-serif; overflow-wrap: anywhere; cursor: pointer; }
 	.chapter-menu-actions { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 8px; }
 	.orientation-prompt { position: absolute; z-index: 20; inset: 0; width: auto; height: auto; max-width: none; max-height: none; margin: 0; border: 0; display: grid; align-content: center; justify-items: start; gap: 10px; padding: 8%; background: #111315f7; color: var(--paper); }
-	.orientation-prompt p { margin: 0; color: var(--muted); font: 10px/1.5 "SFMono-Regular", Consolas, monospace; }
+	.orientation-prompt p { margin: 0; color: var(--muted); font: 10px/1.5 "Helvetica Neue", Helvetica, Arial, sans-serif; }
 	.orientation-prompt p:first-child { color: var(--accent); }
 	.orientation-prompt h2 { max-width: 13em; margin: 0; font: 400 clamp(24px, 5vw, 42px)/1.08 Georgia, serif; }
-	.orientation-prompt button { min-height: 44px; margin-top: 8px; border: 0; border-bottom: 1px solid var(--accent); padding: 8px 0; background: transparent; color: var(--paper); cursor: pointer; }
+	.orientation-prompt button { min-height: 44px; margin-top: 8px; border: 0; padding: 8px 0; background: transparent; color: var(--paper); text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: var(--text-underline-gap); cursor: pointer; }
 		.line-focus-actions { position: absolute; z-index: 4; left: 3%; top: 3%; display: grid; gap: 4px; max-width: 290px; color: var(--paper); }
-		.line-focus-actions p { margin: 0; color: var(--muted); font: 8px/1.4 "SFMono-Regular", Consolas, monospace; }
+		.line-focus-actions p { margin: 0; color: var(--muted); font: 8px/1.4 "Helvetica Neue", Helvetica, Arial, sans-serif; }
 	.ending-caption { z-index: 5; top: auto; bottom: 4%; pointer-events: none; }
 	.narrative-stage[data-narrative-phase="ending"] { background: #000; }
 	.finale { animation: finale-black var(--ending-fade) var(--ending-fade-start) ease-in-out both; }
@@ -965,23 +1032,23 @@
 		inset: 6.5% 2.5% auto auto;
 		margin: 0;
 		color: #f3d397;
-		font: 600 clamp(9px, 0.9vw, 14px)/1.3 "SFMono-Regular", Consolas, monospace;
+		font: 600 clamp(9px, 0.9vw, 14px)/1.3 "Helvetica Neue", Helvetica, Arial, sans-serif;
 		text-align: right;
 	}
 	@keyframes finale-black { from { opacity: 1; } to { opacity: 0; } }
 	.evidence-toggle { margin-top: 8px; border: 0; border-bottom: 1px solid #879191; padding: 5px 0; background: transparent; color: var(--paper); font-size: 10px; cursor: pointer; pointer-events: auto; }
-	.located-evidence { position: absolute; z-index: 5; right: 4%; top: 18%; width: min(460px, 30%); height: 72%; max-height: 72%; display: grid; grid-template-rows: minmax(0, 1fr) auto; overflow: hidden; pointer-events: auto; background: #111315f2; padding: 12px; }
+	.located-evidence { position: absolute; z-index: 5; right: 4%; top: 18%; width: min(460px, 30%); height: 72%; max-height: 72%; display: grid; grid-template-rows: minmax(0, 1fr) auto; overflow: hidden; pointer-events: auto; background: #1a1c1b; padding: 12px; }
 	.located-evidence.direct-outgoing { opacity: 0; transition: opacity 220ms ease-out; pointer-events: none; }
 	.located-evidence.chapter-one-annotation { top: 12%; right: 3%; width: min(470px, 30%); height: 76%; max-height: 76%; padding: 16px 18px; border-left: 2px solid #9a8d70; background: #e9e2d2; color: #29271f; }
-	.chapter-one-annotation .selected-edge-note { margin: 0 0 7px; color: #6b6048; font: 8px/1.4 "SFMono-Regular", Consolas, monospace; }
+	.chapter-one-annotation .selected-edge-note { margin: 0 0 7px; color: #6b6048; font: 8px/1.4 "Helvetica Neue", Helvetica, Arial, sans-serif; }
 	.chapter-one-annotation .perspective-label { color: #625e52; }
 	.chapter-one-annotation .association-label { color: #725e38; }
 	.chapter-one-annotation .evidence-copy { padding: 8px 0; background: transparent; }
 	.chapter-one-annotation .evidence-copy p { color: #302d26; font: 13px/1.5 Georgia, "Times New Roman", serif; }
-	.chapter-one-annotation .source-provenance { margin-top: 8px; border-top: 1px solid #b6ad98; padding-top: 7px; color: #554f43; font: 9px/1.5 "SFMono-Regular", Consolas, monospace; }
+	.chapter-one-annotation .source-provenance { margin-top: 8px; border-top: 1px solid #b6ad98; padding-top: 7px; color: #554f43; font: 9px/1.5 "Helvetica Neue", Helvetica, Arial, sans-serif; }
 	.chapter-one-annotation .source-provenance summary { color: #655536; cursor: pointer; }
 	.chapter-one-annotation .source-provenance p { margin: 7px 0; }
-	.chapter-one-annotation .source-provenance a { color: #5d543f; text-underline-offset: 2px; }
+	.chapter-one-annotation .source-provenance a { color: #5d543f; text-underline-offset: var(--text-underline-gap); }
 	.chapter-one-annotation .evidence-actions { background: #e9e2d2; }
 	.chapter-one-annotation .evidence-actions button { color: #302d26; }
 	.chapter-one-annotation .chapter-evidence, .chapter-one-annotation .documentary-summary, .chapter-one-annotation .text-evidence { color: #29271f; }
@@ -991,7 +1058,7 @@
 	.chapter-one-documents { display: grid; gap: 12px; margin: 12px 0; }
 	.chapter-one-documents figure { margin: 0; }
 	.chapter-one-documents img { display: block; width: 100%; height: auto; }
-	.chapter-one-documents figcaption { margin-top: 5px; color: #4f4739; font: 10px/1.4 "SFMono-Regular", Consolas, monospace; }
+	.chapter-one-documents figcaption { margin-top: 6px; color: #4f4739; font: 12px/1.45 "Helvetica Neue", Helvetica, Arial, sans-serif; }
 	.located-evidence.wong-annotation { background: #26221e; border-color: #b69269; }
 	.wong-annotation .chapter-evidence, .wong-annotation .documentary-summary, .wong-annotation .text-evidence,
 	.wong-annotation .evidence-copy p, .wong-annotation .evidence-actions button { color: #f6ead7; }
@@ -1013,8 +1080,8 @@
 
 
 	:global(.located-evidence.chapter-one-annotation .archive-artifact figcaption) { color: #625d52; }
-	:global(.located-evidence.chapter-one-annotation .archive-detail-trigger) { color: #302d26; border-color: #96896d; }
-	.located-evidence.chapter-two-evidence { top: 10%; right: 3%; width: min(510px, 35%); height: 83%; max-height: 83%; padding: 15px 20px; border-left: 1px solid #98886d; background: #171a1b; }
+	:global(.located-evidence.chapter-one-annotation .archive-detail-trigger) { color: #302d26; text-decoration-color: #96896d; }
+	.located-evidence.chapter-two-evidence { top: 10%; right: 3%; width: min(510px, 35%); height: 83%; max-height: 83%; padding: 15px 20px; border-left: 1px solid #98886d; background: #1a1c1b; }
 	.located-evidence.chapter-two-photograph { animation: chapter-two-context-arrive 700ms ease-out both; }
 	@keyframes chapter-two-context-arrive { from { opacity: 0; } to { opacity: 1; } }
 	.chapter-two-reading { padding-right: 4px; color: #f2ead8; }
@@ -1022,15 +1089,15 @@
 	.chapter-two-reading p { margin: 8px 0; font: 15px/1.4 Georgia, serif; }
 	.chapter-two-context { margin-block: 16px; padding-top: 12px; border-top: 1px solid #726856; }
 	.chapter-two-context h3 { margin: 0; font: 400 19px/1.2 Georgia, serif; }
-	.chapter-two-reading .chapter-two-context-note, .chapter-two-context a { color: #ead5a4; font: 12px/1.45 "SFMono-Regular", Consolas, monospace; }
+	.chapter-two-reading .chapter-two-context-note, .chapter-two-context a { color: #ead5a4; font: 12px/1.45 "Helvetica Neue", Helvetica, Arial, sans-serif; }
 	.chapter-two-source .evidence-sources { margin-top: 8px; font-size: inherit; }
 
 	.chapter-two-instruction { margin: 12px 0; }
 	.chapter-two-instruction img { display: block; width: 100%; }
-	.chapter-two-instruction figcaption { margin-top: 5px; color: #d0c6b0; font: 10px/1.3 "SFMono-Regular", Consolas, monospace; }
+	.chapter-two-instruction figcaption { margin-top: 6px; color: #d0c6b0; font: 12px/1.45 "Helvetica Neue", Helvetica, Arial, sans-serif; }
 	.chapter-two-source { padding-top: 6px; border-top: 1px solid #726856; }
 	.chapter-two-source a { color: #ead5a4; }
-	.chapter-two-evidence .evidence-actions { margin-top: 5px; background: #171a1b; }
+	.chapter-two-evidence .evidence-actions { margin-top: 5px; background: #1a1c1b; }
 	.chapter-two-reading[data-chapter-two-shot="community"] :global(.archive-artifact img) { max-height: 44dvh; object-fit: contain; }
 	@media (min-height: 501px) {
 		.located-evidence.chapter-two-photograph { width: min(625px, 42%); }
@@ -1039,26 +1106,26 @@
 
 	.chapter-two-reading[data-chapter-two-shot="absence"] h2 { margin-block: 16px; }
 	.located-evidence.territorial-context { top: 12%; max-height: 78%; width: min(360px, 26%); }
-	.camera-caption { position: absolute; z-index: 3; top: 3.5%; right: 4%; max-width: min(44%, 340px); margin: 0; color: #aab3af; text-align: right; font: 12px/1.35 "SFMono-Regular", Consolas, monospace; text-shadow: 0 1px 4px #111315; pointer-events: none; }
+	.camera-caption { position: absolute; z-index: 3; top: 3.5%; right: 4%; max-width: min(44%, 340px); margin: 0; color: #aab3af; text-align: right; font: 12px/1.35 "Helvetica Neue", Helvetica, Arial, sans-serif; text-shadow: 0 1px 4px #111315; pointer-events: none; }
 	.evidence-actions { position: sticky; bottom: 0; background: #111315; display: flex; justify-content: space-between; gap: 12px; align-items: center; margin-top: 14px; }
 	.evidence-actions button { pointer-events: auto; position: relative; z-index: 6; border: 0; border-bottom: 1px solid currentColor; padding: 8px 0; background: transparent; color: var(--paper); cursor: pointer; min-height: 44px; }
 	.evidence-actions button:disabled { opacity: .3; cursor: default; }
-	.evidence-actions span { color: var(--muted); font: 10px/1.4 "SFMono-Regular", Consolas, monospace; }
+	.evidence-actions span { color: var(--muted); font: 12px/1.4 "Helvetica Neue", Helvetica, Arial, sans-serif; font-variant-numeric: tabular-nums; }
 	.documentary-summary { font: 400 22px/1.5 Georgia, serif; color: var(--paper); }
 	.text-evidence { margin: 12px 0; font: 18px/1.5 Georgia, serif; color: var(--paper); }
-	.perspective-label { margin: 0 0 6px; color: #b6cbc5; font: 10px/1.4 "SFMono-Regular", Consolas, monospace; }
-	.visual-blocked { border-left: 1px solid #d6b473; padding-left: 8px; color: #d6b473; font: 10px/1.4 "SFMono-Regular", Consolas, monospace; }
-	.association-label { color: var(--accent); margin: 0 0 8px; font: 9px/1.4 "SFMono-Regular", Consolas, monospace; }
+	.perspective-label { margin: 0 0 6px; color: #c4d4cd; font: 400 14px/1.4 "Helvetica Neue", Helvetica, Arial, sans-serif; letter-spacing: .015em; }
+	.visual-blocked { border-left: 1px solid #d6b473; padding-left: 8px; color: #d6b473; font: 10px/1.4 "Helvetica Neue", Helvetica, Arial, sans-serif; }
+	.association-label { color: #d8c28e; margin: 0 0 8px; font: 400 10px/1.4 "Helvetica Neue", Helvetica, Arial, sans-serif; }
 	.chapter-evidence { min-height: 0; overflow: auto; color: var(--paper); }
-	.evidence-sources { color: var(--accent); font: 8px/1.5 "SFMono-Regular", Consolas, monospace; }
+	.evidence-sources { color: #b7aa86; font: 400 12px/1.5 "Helvetica Neue", Helvetica, Arial, sans-serif; }
 	.evidence-copy { background: #111315ed; padding: 8px 10px; }
-	.evidence-copy p { margin: 0 0 8px; padding: 0; font: 11px/1.45 "SFMono-Regular", Consolas, monospace; }
+	.evidence-copy p { margin: 0 0 8px; padding: 0; font: 11px/1.45 "Helvetica Neue", Helvetica, Arial, sans-serif; }
 	.evidence-sources { display: grid; gap: 5px; }
-	.evidence-sources a { width: fit-content; color: inherit; text-decoration-color: #b6a771; text-underline-offset: 3px; pointer-events: auto; }
+	.evidence-sources a { width: fit-content; color: inherit; text-decoration-color: #b6a771; text-underline-offset: var(--text-underline-gap); pointer-events: auto; }
 	.evidence-sources a:hover { color: var(--paper); }
 	.process-note { position: absolute; z-index: 4; left: 8%; bottom: 18%; width: min(620px, 72%); max-height: 40%; overflow: auto; padding: 14px 18px; border-left: 1px solid var(--accent); background: #111315eb; color: var(--paper); }
 	.process-note h3 { margin: 0 0 8px; font: 400 18px/1.1 Georgia, serif; }
-	.process-note p { margin: 0 0 8px; color: #b7bfba; font: 10px/1.5 "SFMono-Regular", Consolas, monospace; }
+	.process-note p { margin: 0 0 8px; color: #b7bfba; font: 11px/1.5 "Helvetica Neue", Helvetica, Arial, sans-serif; }
 	.memory-pause { animation: hold-memory var(--chapter-memory) linear; }
 	.return-action { border: 0; border-bottom: 1px solid currentColor; padding: 5px 0; color: var(--paper); background: transparent; cursor: pointer; pointer-events: auto; }
 
@@ -1073,12 +1140,12 @@
 		.narrative-stage.chapter-one-annotation-open .located-evidence.chapter-one-annotation { position: relative; inset: auto; flex: 1 1 auto; width: 100%; height: auto; min-height: 0; max-height: none; padding: 10px 12px; }
 		.narrative-caption { top: 4%; left: 5%; max-width: 90%; }
 		.narrative-caption h1, .narrative-caption h2 { font-size: 18px; }
-		.narrative-caption p { font-size: 9px; }
+		.narrative-caption p { font-size: 12px; line-height: 1.4; }
 
 		.chapter-menu { top: max(8px, env(safe-area-inset-top)); left: 4%; right: 4%; width: auto; padding: 7px 10px; }
 		.chapter-menu > p { margin-bottom: 4px; }
 		.chapter-selection { gap: 2px 12px; }
-		.chapter-selection button, .chapter-menu-actions button { padding: 5px 0; font-size: 9px; }
+		.chapter-selection button, .chapter-menu-actions button { padding: 5px 0; font-size: 12px; }
 		.chapter-menu-actions { margin-top: 3px; }
 		.located-evidence, .located-evidence.territorial-context { left: 5%; top: 42%; width: 90%; max-height: 43%; }
 		.process-note { left: 5%; bottom: 18%; width: 90%; max-height: 58%; }
@@ -1143,7 +1210,8 @@
 		min-height: 44px;
 		min-width: 44px;
 		padding: 6px 3px 6px 22px;
-		font: 500 13px/1.3 "SFMono-Regular", Consolas, monospace;
+		font: 500 13px/1.3 "Helvetica Neue", Helvetica, Arial, sans-serif;
+		letter-spacing: .015em;
 		text-align: left;
 	}
 	:is(.evidence-actions, .ending-caption, .line-focus-actions) button,
@@ -1196,9 +1264,10 @@
 		margin: 8px 0 0;
 		padding: 8px 0 0;
 		border-top: 1px solid #726856;
-		font: 12px/1.45 "SFMono-Regular", Consolas, monospace;
+		font: 400 12px/1.5 "Helvetica Neue", Helvetica, Arial, sans-serif;
 	}
-	.chapter-evidence :is(.source-provenance, .chapter-two-source) summary { min-height: 44px; padding-block: 12px; cursor: pointer; }
+	.chapter-evidence :is(.source-provenance, .chapter-two-source) summary { min-height: 44px; padding-block: 12px; font: 300 14px/1.4 "Helvetica Neue", Helvetica, Arial, sans-serif; letter-spacing: .015em; cursor: pointer; }
+	.chapter-evidence :is(.source-provenance, .chapter-two-source) :is(p, li, a) { font: 400 13px/1.5 "Helvetica Neue", Helvetica, Arial, sans-serif; letter-spacing: .005em; }
 	.source-provenance .evidence-sources { font-size: inherit; }
 	@media (orientation: landscape) and (max-height: 500px) {
 		.chapter-menu { top: 16px; right: 18px; left: auto; width: min(376px, 57%); }
@@ -1214,10 +1283,12 @@
 	@keyframes opening-title { 0%, 100% { opacity: 0; } 20%, 63% { opacity: 1; } }
 	.located-evidence { grid-template-rows: minmax(0, 1fr) auto; }
 	.located-evidence:has(.evidence-scroll-hint) { row-gap: 6px; }
-	.evidence-scroll-hint { margin: 0; padding-top: 4px; border-top: 1px solid currentColor; color: #c2cbc5; font: 11px/1.25 "SFMono-Regular", Consolas, monospace; }
+	.evidence-scroll-hint { display: flex; align-items: center; gap: 7px; margin: 0; padding-top: 5px; border-top: 1px solid currentColor; color: #c2cbc5; font: 400 13px/1.4 "Helvetica Neue", Helvetica, Arial, sans-serif; letter-spacing: .045em; }
+	.scroll-chevron { display: inline-flex; align-items: center; }
+	.scroll-chevron .control-chevron { width: 12px; height: 16px; transform: rotate(90deg); }
 	.scroll-hint-hidden { visibility: hidden; }
 	[data-evidence-frame="1930-enumerator-rules"] .chapter-evidence :is(.evidence-copy, .source-provenance) { border: 0; }
-	[data-evidence-frame="1930-enumerator-rules"] .source-provenance summary { text-decoration: underline; text-underline-offset: 3px; }
+	[data-evidence-frame="1930-enumerator-rules"] .source-provenance summary { text-decoration: underline; text-underline-offset: var(--text-underline-gap); }
 	[data-evidence-frame="1930-enumerator-rules"] .evidence-scroll-hint { border: 0; }
 	.chapter-one-annotation .evidence-scroll-hint { color: #645434; }
 	.wong-annotation .evidence-scroll-hint { color: #dcc5a6; }
@@ -1240,7 +1311,7 @@
 	:is(.evidence-actions, .ending-caption) button::before,
 	:is(.evidence-actions, .ending-caption) button::after { content: none; }
 	.directional-action { display: inline-flex; align-items: center; gap: 5px; }
-	.quiet-action, .chapter-evidence details summary { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; text-decoration-color: color-mix(in srgb, currentColor 65%, transparent); }
+	.quiet-action, .chapter-evidence details summary { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: var(--text-underline-gap); text-decoration-color: color-mix(in srgb, currentColor 65%, transparent); }
 	.quiet-action:is(:hover, :active), .chapter-evidence summary:is(:hover, :active) { text-decoration-color: currentColor; }
 	.evidence-actions { border-top: 1px solid color-mix(in srgb, var(--control-accent) 45%, transparent); }
 	.evidence-actions button:not(:disabled):active { background: #323534; }
@@ -1249,7 +1320,7 @@
 		.evidence-actions button:not(:disabled):hover { background: #232627; color: #f0d5a1; }
 		.chapter-one-annotation:not(.wong-annotation) .evidence-actions button:not(:disabled):hover { background: #ddd3be; color: #654618; }
 	}
-	.chapter-evidence details summary { list-style: none; padding-inline: 8px; -webkit-tap-highlight-color: transparent; }
+	.chapter-evidence details summary { display: block; width: fit-content; max-width: 100%; margin-left: auto; padding-inline: 0; text-align: right; list-style: none; -webkit-tap-highlight-color: transparent; }
 	.chapter-evidence details summary:active { background: #323534; }
 	.chapter-one-annotation:not(.wong-annotation) details summary:active { background: #d0c2a5; }
 	.chapter-evidence details summary::-webkit-details-marker { display: none; }
@@ -1259,7 +1330,7 @@
 	.chapter-one-annotation:not(.wong-annotation) details[open] summary { color: #625846; }
 	.ending-caption { display: grid; left: auto; right: 4%; grid-template-columns: max-content max-content; column-gap: 16px; border-left: 0; padding: 0; }
 	.ending-caption .ending-explore { grid-column: 1 / -1; justify-self: start; }
-	.ending-caption .return-action { font: 500 13px/1.3 "SFMono-Regular", Consolas, monospace; }
+	.ending-caption .return-action { font: 500 13px/1.3 "Helvetica Neue", Helvetica, Arial, sans-serif; }
 	.ending-caption .return-action:is(:hover, :active) { color: #f0d5a1; }
 	@media (orientation: landscape) and (max-height: 500px) {
 		.ending-caption { top: 56%; left: auto; right: max(20px, env(safe-area-inset-right)); bottom: auto; grid-template-columns: max-content; justify-items: start; row-gap: 6px; }
@@ -1279,48 +1350,54 @@
 	.chapter-menu .chapter-menu-actions button { padding-inline: 6px; }
 	.nga-navigation .chevron-opening { animation: opening-invitation 520ms ease-in-out both; }
 	@keyframes opening-invitation { 50% { transform: translateX(4px); } }
-	.ending-card { position: absolute; z-index: 5; top: 21%; left: 5%; width: min(500px, 45%); padding: 22px 26px; background: #080a0be0; color: var(--paper); pointer-events: none; }
+	.ending-card { position: absolute; z-index: 5; top: 16%; left: 5%; box-sizing: border-box; width: min(600px, 49%); padding: 24px 28px; border-left: 1px solid #a78c62; background: #171a19ed; color: #eeeae1; pointer-events: none; }
 	.ending-title h1 { margin: 8px 0 18px; font: 400 clamp(27px, 3vw, 40px)/1.12 Georgia, serif; text-wrap: balance; }
-	.ending-title p { margin: 0; color: #d9c599; font: 11px/1.3 "SFMono-Regular", Consolas, monospace; }
-	.ending-author { margin: 0; color: #f0eee7; font: 11px/1.4 "SFMono-Regular", Consolas, monospace; }
-	.ending-honor { position: absolute; z-index: 5; top: 57%; left: 5%; width: min(425px, 43%); padding: 15px 18px; background: #080a0be0; color: #a9afa9; pointer-events: none; }
-	.ending-honor p { margin: 0 0 5px; font: 10px/1.35 "SFMono-Regular", Consolas, monospace; }
+	.ending-title p, .ending-author { margin: 0; color: #b8c2bd; font: 400 13px/1.45 "Helvetica Neue", Helvetica, Arial, sans-serif; }
+	.ending-honor { margin-top: 22px; padding-top: 15px; border-top: 1px solid #6f746d; color: #b8c2bd; }
+	.ending-honor p { margin: 0 0 7px; font: 400 12px/1.45 "Helvetica Neue", Helvetica, Arial, sans-serif; }
 	.ending-honor p:last-child { margin-bottom: 0; }
-	.ending-honor .ending-honor-title { margin-bottom: 10px; color: #d9c599; font-size: 11px; }
-	.ending-honor .ending-honor-team { color: #f0eee7; }
+	.ending-honor .ending-honor-title { margin-bottom: 10px; font-size: 13px; font-weight: 600; }
 	@media (orientation: landscape) and (max-height: 500px) {
-		.ending-card { top: 12%; left: max(18px, env(safe-area-inset-left)); width: min(360px, 42%); padding: 12px 15px; }
+		.ending-card { top: 8%; left: max(18px, env(safe-area-inset-left)); width: min(370px, 45%); padding: 12px 15px; }
 		.ending-title h1 { margin: 5px 0 10px; font-size: clamp(21px, 3vw, 27px); }
-		.ending-author { font-size: 9px; }
-		.ending-honor { top: 56%; left: max(18px, env(safe-area-inset-left)); width: min(365px, 46%); padding: 9px 12px; }
-		.ending-honor p { margin-bottom: 3px; font-size: 8px; line-height: 1.25; }
-		.ending-honor .ending-honor-title { margin-bottom: 5px; font-size: 9px; }
+		.ending-author { font-size: 11px; }
+		.ending-honor { margin-top: 10px; padding-top: 8px; }
+		.ending-honor p { margin-bottom: 4px; font-size: 10px; line-height: 1.35; }
+		.ending-honor .ending-honor-title { margin-bottom: 5px; font-size: 11px; }
+	}
+	@media (orientation: portrait) and (max-width: 600px) {
+		.ending-card { top: max(24px, env(safe-area-inset-top)); left: 5%; width: 90%; padding: 18px 20px; }
+		.ending-title h1 { font-size: clamp(27px, 8vw, 38px); }
+		.narrative-stage[data-narrative-phase="ending"] .ending-caption { top: auto; bottom: max(24px, env(safe-area-inset-bottom)); left: 5%; right: auto; width: 90%; height: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 22px; }
+		.ending-caption .ending-explore { flex-basis: 100%; }
 	}
 	.reading-note { margin-block: 14px; padding-inline-start: 9px; border-inline-start: 1px solid #938566; font-size: 12px; }
 	.reading-note a { color: var(--accent); }
-	.chapter-menu-exploring { top: 2%; left: auto; right: 4%; width: min(620px, 62%); border: 0; padding: 0; background: transparent; display: grid; justify-items: end; gap: 5px; }
-	.chapter-menu-exploring > .network-provenance { margin: 0; max-width: 62ch; color: var(--muted); font: 11px/1.45 "SFMono-Regular", Consolas, monospace; text-align: right; }
-	.chapter-menu-exploring .chapter-menu-actions { margin: 0; justify-content: flex-end; }
+	.chapter-menu-exploring { top: 2%; left: auto; right: 4%; width: max-content; max-width: min(620px, 92%); border: 0; padding: 0; background: transparent; display: flex; flex-direction: column; gap: 5px; }
+	.chapter-menu-exploring > .network-provenance { margin: 0; max-width: 62ch; color: #b8c2bd; font: 400 12px/1.45 "Helvetica Neue", Helvetica, Arial, sans-serif; text-align: left; }
+	.chapter-menu-exploring .chapter-menu-actions { width: 100%; margin: 0; justify-content: space-between; gap: 12px; }
+	.chapter-menu-exploring .chapter-menu-actions button { padding-inline: 0; }
 	.explore-chapter-row { position: absolute; z-index: 4; left: 4%; right: 4%; bottom: max(12px, env(safe-area-inset-bottom)); pointer-events: auto; }
-	.explore-chapter-row .chapter-selection { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-	.explore-chapter-row .chapter-selection button { display: flex; flex: 0 0 auto; align-items: center; gap: 7px; min-height: 36px; border: 0; padding: 4px 0; white-space: nowrap; overflow-wrap: normal; }
+	.explore-chapter-row .chapter-selection { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 8px; }
+	.explore-chapter-row .chapter-selection button { display: flex; flex: 0 0 auto; align-items: center; gap: 7px; min-height: 40px; border: 0; padding: 4px 0; font-size: 15px; font-weight: 400; white-space: nowrap; overflow-wrap: normal; }
 	@media (max-width: 900px) {
 		.chapter-menu-exploring { width: min(520px, 88%); }
-		.chapter-menu-exploring > .network-provenance { max-width: none; font-size: 9px; }
-		.chapter-menu-exploring .chapter-menu-actions button { min-height: 36px; padding: 4px 3px; font-size: 10px; }
+		.chapter-menu-exploring > .network-provenance { max-width: none; font-size: 12px; }
+		.chapter-menu-exploring .chapter-menu-actions button { min-height: 36px; padding: 4px 0; font-size: 12px; }
 		.explore-chapter-row { overflow-x: auto; scrollbar-width: thin; }
-		.explore-chapter-row .chapter-selection button { min-height: 36px; padding: 4px 0; font-size: 9px; }
+		.explore-chapter-row .chapter-selection button { min-height: 40px; padding: 4px 0; font-size: 12px; }
 	}
 	@media (orientation: landscape) and (max-height: 500px) {
 		.full-explore .narrative-network :global(.network-svg) { transform: scaleY(.9); transform-origin: 50% 90px; }
 	}
 	@media (orientation: portrait) and (max-width: 800px) {
 		.full-explore .narrative-network { bottom: 56px; }
+		.narrative-stage .located-evidence.chapter-two-evidence { inset: auto 0 0; width: 100%; min-width: 0; height: 58dvh; max-height: 58dvh; box-sizing: border-box; padding: 12px 14px; border-left: 0; border-top: 1px solid #98886d; }
 	}
 	@media (max-width: 500px) {
-		.chapter-menu-exploring { left: 4%; width: auto; }
-		.chapter-menu-exploring > .network-provenance { font-size: 9px; }
-		.explore-chapter-row .chapter-selection { min-width: 640px; }
+		.chapter-menu-exploring { left: auto; max-width: 92%; }
+		.chapter-menu-exploring > .network-provenance { font-size: 12px; }
+		.explore-chapter-row .chapter-selection { min-width: 740px; }
 	}
 	.motion-reduced .nga-navigation .chevron-opening { animation: none; }
 
@@ -1350,7 +1427,8 @@
 		touch-action: pan-y;
 		scroll-padding-block: 6px;
 	}
-	.compact-landscape .chapter-evidence :is(.evidence-copy p, .historical-evidence, .text-evidence, .chapter-two-source p) { font-size: 15px; line-height: 1.4; }
+	.compact-landscape .chapter-evidence :is(.evidence-copy p, .historical-evidence, .text-evidence) { font-size: 15px; line-height: 1.4; }
+	.compact-landscape .chapter-evidence :is(.source-provenance, .chapter-two-source) :is(p, li, a) { font-size: 13px; line-height: 1.5; }
 	.compact-landscape .chapter-evidence :is(.source-provenance, .chapter-two-source) summary { font-size: 13px; }
 	.compact-landscape .located-evidence .evidence-actions button { min-width: 54px; padding-inline: 8px; font-size: 13px; }
 	.compact-landscape .evidence-actions .evidence-primary {
@@ -1368,7 +1446,7 @@
 		pointer-events: none;
 		text-shadow: 0 1px 5px #111315, 0 1px 12px #111315;
 	}
-	.mobile-reading-heading p { margin: 0 0 3px; color: var(--muted); font: 11px/1.25 "SFMono-Regular", Consolas, monospace; }
+	.mobile-reading-heading p { margin: 0 0 3px; color: var(--muted); font: 11px/1.25 "Helvetica Neue", Helvetica, Arial, sans-serif; }
 	.mobile-reading-heading h2 { margin: 0; max-width: 34ch; font: 400 14.11px/1.15 Georgia, serif; text-wrap: balance; }
 	.compact-landscape .camera-caption { top: max(18px, env(safe-area-inset-top)); right: max(18px, env(safe-area-inset-right)); color: var(--paper); font-size: 13px; }
 	.compact-landscape :global(.category-label:is(.evidence-label, .reading-endpoint)),
@@ -1403,8 +1481,122 @@
 	}
 	.located-evidence .chapter-evidence p.evidence-narrative {
 		font-family: 'Source Serif 4', Georgia, 'Times New Roman', serif;
+		font-size: 15px;
+		line-height: 1.45;
 		font-weight: 380;
 		font-optical-sizing: none;
 		font-variation-settings: 'opsz' 13;
+	}
+	/* Keep the three documentary cues quiet and consistent above the serif title. */
+	.chapter-evidence > :is(.selected-edge-note, .perspective-label, .association-label) {
+		margin: 0 0 4px;
+		font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+		font-size: 12px;
+		font-weight: 400;
+		line-height: 1.4;
+		letter-spacing: 0;
+	}
+	.chapter-evidence > .selected-edge-note { color: #aeb7b1; }
+	.chapter-evidence > :is(.perspective-label, .association-label) { color: #d8c28e; }
+	.chapter-one-annotation .chapter-evidence > .selected-edge-note { color: #716a5b; }
+	.chapter-one-annotation .chapter-evidence > .perspective-label { color: #756343; font-size: 14px; font-weight: 400; }
+	.chapter-two-evidence .chapter-evidence > .perspective-label { color: #d8c28e; font-size: 14px; font-weight: 400; letter-spacing: .015em; }
+	.wong-annotation .chapter-evidence > .selected-edge-note { color: #aeb7b1; }
+	.wong-annotation .chapter-evidence > .perspective-label { color: #d8c28e; font-size: 14px; font-weight: 400; }
+	.located-evidence.wong-annotation .chapter-evidence > .association-label { color: #d8c28e; margin-bottom: 10px; }
+	.chapter-one-annotation .chapter-evidence > .association-label { color: #756343; margin-bottom: 8px; }
+	.chapter-one-annotation .chapter-evidence .source-provenance summary {
+		font: 300 14px/1.4 "Helvetica Neue", Helvetica, Arial, sans-serif;
+		letter-spacing: .015em;
+		color: #675536;
+	}
+	.located-evidence.wong-annotation .chapter-evidence .source-provenance :is(summary, a) { color: #dbc5a0; }
+	@media (orientation: landscape) and (max-height: 500px) {
+		.compact-landscape .chapter-one-annotation .chapter-evidence .source-provenance summary { font-size: 13px; }
+	}
+
+	/* One archival reading surface across Wong Kim Ark and Chapters 2–4. */
+	.located-evidence.archive-dark { background: #26221e; border-left: 1px solid #b69269; color: #f6ead7; }
+	.located-evidence.archive-dark :is(.chapter-evidence, .documentary-summary, .text-evidence, .evidence-copy p) { color: #f6ead7; }
+	.located-evidence.archive-dark .evidence-copy { background: transparent; padding-inline: 0; }
+	.located-evidence.archive-dark .evidence-actions { background: #26221e; }
+	.located-evidence.archive-dark .chapter-evidence :is(.source-provenance, .chapter-two-source) :is(summary, a) { color: #dbc5a0; }
+
+	.located-evidence .chapter-evidence > .perspective-label { font-size: 15px; font-weight: 300; line-height: 1.4; letter-spacing: .015em; margin-bottom: 6px; }
+	@media (orientation: landscape) and (max-height: 500px) {
+		.compact-landscape .located-evidence .chapter-evidence > .perspective-label { font-size: 13px; }
+	}
+
+	@media (min-width: 700px) {
+		.narrative-stage[data-chapter="chapter1"] .chapter-live {
+			display: grid;
+			width: min(84%, 900px);
+			grid-template-columns: minmax(0, 1fr) max-content;
+			column-gap: 24px;
+		}
+		.narrative-stage[data-chapter="chapter1"] .chapter-live :is(p, h2) { grid-column: 1; }
+		.narrative-stage[data-chapter="chapter1"] .chapter-live .evidence-toggle {
+			grid-column: 2;
+			grid-row: 1 / 3;
+			justify-self: end;
+			align-self: start;
+			margin-top: 0;
+			white-space: nowrap;
+		}
+	}
+	@media (orientation: portrait) and (max-width: 600px) {
+		.narrative-stage[data-narrative-phase="ending"] .ending-future-label {
+			inset: auto 5% 26% 5%;
+			text-align: left;
+		}
+	}
+
+	/* Keep ending credits and the expanded method in one readable layout. */
+	.narrative-stage[data-narrative-phase="ending"] .ending-title p { color: #d9bf83; }
+	.narrative-stage[data-narrative-phase="ending"] .ending-author { color: #eeeae1; }
+	.narrative-stage[data-narrative-phase="ending"] .process-note { border-left-color: #a78c62; }
+	@media (min-width: 801px) {
+		.narrative-stage[data-narrative-phase="ending"] .process-note {
+			box-sizing: border-box;
+			top: 16%;
+			bottom: 18%;
+			left: calc(5% + min(600px, 49%) + 24px);
+			right: 5%;
+			width: auto;
+			max-height: none;
+		}
+	}
+	@media (max-width: 800px) and (orientation: landscape) {
+		.narrative-stage[data-narrative-phase="ending"] .process-note {
+			box-sizing: border-box;
+			top: 8%;
+			bottom: 24%;
+			left: 50%;
+			right: 3%;
+			width: auto;
+			max-height: none;
+		}
+	}
+	@media (max-width: 600px) and (orientation: portrait) {
+		.narrative-stage[data-narrative-phase="ending"] .process-note {
+			box-sizing: border-box;
+			top: 46%;
+			bottom: 31%;
+			left: 5%;
+			right: 5%;
+			width: auto;
+			max-height: none;
+		}
+	}
+
+	.ending-card { max-height: 72%; overflow-y: auto; pointer-events: auto; }
+	.ending-introduction { margin-top: 18px; }
+	.ending-introduction h2 { margin: 0 0 10px; color: #eeeae1; font: 400 18px/1.2 'Source Serif 4', Georgia, serif; }
+	.ending-introduction p { margin: 0 0 9px; color: #d0d4ce; font: 400 13px/1.45 "Helvetica Neue", Helvetica, Arial, sans-serif; }
+	.ending-introduction p:last-child { margin-bottom: 0; }
+	@media (max-width: 600px) and (orientation: portrait) {
+		.ending-card { max-height: 63%; }
+		.narrative-stage[data-narrative-phase="ending"]:has(.process-note) .ending-card { visibility: hidden; }
+		.narrative-stage[data-narrative-phase="ending"] .process-note { top: max(24px, env(safe-area-inset-top)); }
 	}
 </style>

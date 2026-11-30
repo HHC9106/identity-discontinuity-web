@@ -109,7 +109,7 @@ export const chapterCopy: Record<Exclude<Chapter, 'opening'>, ChapterEditorial> 
 		title: 'Beyond the Border',
 		line: 'Why does the U.S. Census count people beyond its states?',
 		evidence: 'The Census Bureau first conducted decennial censuses of American Samoa and Guam in 1920, and of CNMI in 1970. For the U.S. Virgin Islands, a 1917 census preceded a territory-government census in 1930 and Census Bureau enumeration in 1940.',
-		question: 'Liliʻuokalani’s portrait introduces Hawaiian sovereignty as a distinct political context, not a Census classification. Hawaii is not one of the four Island Areas enumerated above. The curves preserve the 2024 script’s visual links, not verified classifications or migration routes.',
+		question: 'Liliʻuokalani’s portrait introduces Hawaiian sovereignty as a distinct political context, not a Census classification. Hawaii is not one of the four Island Areas enumerated above. The curves connect geographic and category labels in this diagram.',
 		archiveLabel: 'CENSUS TIMELINES · ISLAND AREAS',
 		archiveFragment: ['1920 · AMERICAN SAMOA / GUAM', '1970 · CNMI', '1917 / 1930 / 1940 · U.S. VIRGIN ISLANDS'],
 		archiveAssetId: 'liliuokalani',
@@ -134,8 +134,8 @@ export const closingLine = 'The census can count us. Who gets to name us?';
 export const processCopy = {
 	title: 'From projection to network',
 	paragraphs: [
-		'This 2026 web adaptation reuses the 2024 artwork’s Category–Year draw logic as a spatial, explorable composition. Source code inspection recovered 475 draw records and 161 unique script relationships; it did not verify those relationships against every Census schedule.',
-		'The prior exhibition’s 48 White/Black lines remain a separate layer. Chapter 3 retains the 2024 script’s five island anchors and seven Island→Category links; repeated route-year curves are consolidated visually while raw route records remain available. Neither those links nor the straight Category–Year edges are independently verified Census claims. Future branches remain speculative.',
+		'This 2026 web adaptation makes the Category–Year diagram explorable. Its 475 draw records consolidate into 161 distinct visual relationships. The chapter documents support the specific historical claims described alongside them.',
+		'The adjusted White/Black layer contains 48 lines. Chapter 3 uses five island anchors and seven Island–Category links; repeated route-year curves are consolidated visually. Branches beyond 2020 are imagined.',
 		'Chapter evidence pairs Census forms and instructions with a neighborhood photograph, immigration records, political documents and congressional testimony. Image credits and reproduction information accompany the evidence. The two petition reproductions come from the National Archives via DocsTeach.',
 	],
 };
