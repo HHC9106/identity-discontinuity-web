@@ -703,12 +703,12 @@
 		<div class="ending-card">
 			<div class="ending-title"><p>Ending</p><h1>{closingLine}</h1></div>
 			<p class="ending-author">2026 visual essay by HaoChe Hung</p>
-		</div>
-		<div class="ending-honor" aria-label="2025 installation credits">
-			<p class="ending-honor-title">Special thanks to the 2025 dot fill/na team</p>
-			<p class="ending-honor-team">Original installation · Varisa Tanti, HaoChe Hung &amp; HaoLun Hung</p>
-			<p>Varisa Tanti · research &amp; concept development</p>
-			<p>HaoLun Hung · original p5.js prototype</p>
+			<div class="ending-honor" aria-label="2025 installation credits">
+				<p class="ending-honor-title">Special thanks to the 2025 dot fill/na team</p>
+				<p class="ending-honor-team">Original installation | Varisa Tanti, HaoChe Hung &amp; HaoLun Hung</p>
+				<p>Varisa Tanti | Research &amp; Concept Development</p>
+				<p>HaoLun Hung | Original p5.js Prototype</p>
+			</div>
 		</div>
 		<div class="narrative-caption ending-caption">
 			<button class="return-action directional-action ending-explore" onclick={exploreFullNetwork}>Explore Full Network {@render chevron()}</button>
@@ -1348,22 +1348,24 @@
 	.chapter-menu .chapter-menu-actions button { padding-inline: 6px; }
 	.nga-navigation .chevron-opening { animation: opening-invitation 520ms ease-in-out both; }
 	@keyframes opening-invitation { 50% { transform: translateX(4px); } }
-	.ending-card { position: absolute; z-index: 5; top: 21%; left: 5%; width: min(500px, 45%); padding: 22px 26px; background: #080a0be0; color: var(--paper); pointer-events: none; }
+	.ending-card { position: absolute; z-index: 5; top: 16%; left: 5%; box-sizing: border-box; width: min(560px, 47%); padding: 24px 28px; border-left: 1px solid #a78c62; background: #171a19ed; color: #eeeae1; pointer-events: none; }
 	.ending-title h1 { margin: 8px 0 18px; font: 400 clamp(27px, 3vw, 40px)/1.12 Georgia, serif; text-wrap: balance; }
-	.ending-title p { margin: 0; color: #d9c599; font: 400 13px/1.4 "Helvetica Neue", Helvetica, Arial, sans-serif; }
-	.ending-author { margin: 0; color: #f0eee7; font: 400 13px/1.45 "Helvetica Neue", Helvetica, Arial, sans-serif; }
-	.ending-honor { position: absolute; z-index: 5; top: 57%; left: 5%; width: min(425px, 43%); padding: 15px 18px; background: #080a0be0; color: #a9afa9; pointer-events: none; }
+	.ending-title p, .ending-author { margin: 0; color: #b8c2bd; font: 400 13px/1.45 "Helvetica Neue", Helvetica, Arial, sans-serif; }
+	.ending-honor { margin-top: 22px; padding-top: 15px; border-top: 1px solid #6f746d; color: #b8c2bd; }
 	.ending-honor p { margin: 0 0 7px; font: 400 12px/1.45 "Helvetica Neue", Helvetica, Arial, sans-serif; }
 	.ending-honor p:last-child { margin-bottom: 0; }
-	.ending-honor .ending-honor-title { margin-bottom: 10px; color: #d9c599; font-size: 13px; }
-	.ending-honor .ending-honor-team { color: #f0eee7; }
+	.ending-honor .ending-honor-title { margin-bottom: 10px; font-size: 13px; }
 	@media (orientation: landscape) and (max-height: 500px) {
-		.ending-card { top: 12%; left: max(18px, env(safe-area-inset-left)); width: min(360px, 42%); padding: 12px 15px; }
+		.ending-card { top: 8%; left: max(18px, env(safe-area-inset-left)); width: min(370px, 45%); padding: 12px 15px; }
 		.ending-title h1 { margin: 5px 0 10px; font-size: clamp(21px, 3vw, 27px); }
 		.ending-author { font-size: 11px; }
-		.ending-honor { top: 56%; left: max(18px, env(safe-area-inset-left)); width: min(365px, 46%); padding: 9px 12px; }
+		.ending-honor { margin-top: 10px; padding-top: 8px; }
 		.ending-honor p { margin-bottom: 4px; font-size: 10px; line-height: 1.35; }
 		.ending-honor .ending-honor-title { margin-bottom: 5px; font-size: 11px; }
+	}
+	@media (orientation: portrait) and (max-width: 600px) {
+		.ending-card { top: max(24px, env(safe-area-inset-top)); left: 5%; width: 90%; padding: 18px 20px; }
+		.ending-title h1 { font-size: clamp(27px, 8vw, 38px); }
 	}
 	.reading-note { margin-block: 14px; padding-inline-start: 9px; border-inline-start: 1px solid #938566; font-size: 12px; }
 	.reading-note a { color: var(--accent); }
