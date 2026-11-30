@@ -109,7 +109,7 @@ export const layoutPresets: Record<LayoutPresetId, LayoutPreset> = {
 		categoryLabel: {
 			offsetY: -8,
 			lineStep: 8,
-			fontSize: 12,
+			fontSize: 14,
 			displayLabels: {
 				white: 'White',
 				chinese: 'Chin.',
