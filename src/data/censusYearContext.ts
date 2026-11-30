@@ -24,7 +24,7 @@ const entries: Record<number, string> = {
 	1910: '“Mulatto” returned as a color or race category, and “Other” appeared in the race count for the first time.',
 	1920: 'The color or race instructions listed separate Asian-origin categories, including the historical label “Hindu.” Black and “Mulatto” were coded separately.',
 	1930: 'The instructions added “Mexican” to color or race, combined Black and “Mulatto” under “Neg,” and used distinct codes for Chinese and Japanese.',
-	1940: '“Mexican” was no longer a separate race code. Instructions generally directed enumerators to record Mexicans as White unless another specified classification applied.',
+	1940: '“Mexican” was no longer a separate race code. Instructions directed enumerators to record Mexicans as White unless definitely of Indian or another nonwhite race.',
 	1950: 'The form named “American Indian (Ind)” explicitly. Instructions distinguished that entry from people originating in India, whom they called “Asiatic Indians.”',
 	1960: 'Self-response replaced enumerator reporting for many households. Some Alaska Native and Hawaiian categories appeared on questionnaires used in those states.',
 	1970: 'A Spanish origin or descent question was asked of a five-percent sample, separately from race. The race question used “Indian (Amer.)” as an option.',
