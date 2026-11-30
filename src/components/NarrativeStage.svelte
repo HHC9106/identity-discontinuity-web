@@ -763,7 +763,7 @@
 			<details class="chapter-two-source">
 				<summary>{@render sourceDisclosureLabel()}</summary>
 				{#if shot === 'community'}<p>The 1930 line locates the transition. The 1936 photograph is contextual, with no graph edge to 1936. The child is unnamed in the archive record.</p>{/if}
-				{#if selectedMexicanContext}<p>{mexican1930Context.caveat}</p>{:else if shot !== 'community' && shot !== 'absence'}<p>The document shows the question wording; the plotted mapping is drawn from the earlier artwork.</p>{/if}
+				{#if selectedMexicanContext}<p>{mexican1930Context.caveat}</p>{:else if shot !== 'community' && shot !== 'absence'}<p>The document shows the question wording. The plotted connection is a diagrammatic interpretation.</p>{/if}
 				{#if frame.showImage}<p>{asset.credit} · {asset.rightsBasis}</p>{/if}
 				{#each frame.documentImages ?? [] as document (document.file)}<p>{document.caption} · {document.rights}</p>{/each}
 				<a href={frame.sourceUrl} target="_blank" rel="noreferrer">Open source record</a>
@@ -782,7 +782,7 @@
 	{@const asset = archiveAssets[frame.archivalItemId]}
 	{@const paperAnnotation = chapter === 'chapter1'}
 	<section use:watchEvidenceScroll class="chapter-evidence" data-chapter-one-frame={paperAnnotation ? frame.frameId : undefined} aria-label={`${copy.title}: historical evidence, editorial context, and sources`}>
-		{#if paperAnnotation}<p class="selected-edge-note">{frame.frameId === '1930-enumerator-rules' ? 'From the earlier artwork: Mixed Black, 1920–1930' : 'Selected line: Chinese to 1930'}</p>{/if}
+		{#if paperAnnotation}<p class="selected-edge-note">{frame.frameId === '1930-enumerator-rules' ? '(Adjusted Category) Mixed Black, 1920–1930' : 'Selected line: Chinese to 1930'}</p>{/if}
 		<p class="perspective-label">{frame.perspective === 'institutional' ? 'How the Institution Classified People' : frame.perspective === 'testimony' ? 'A Named Account' : frame.perspective === 'collective' ? 'Collective Political Experience' : 'A Person and Place'}</p>
 		{#if association}<p class="association-label">{association.associationType === 'directEvidence' ? 'From the document' : 'Historical context'}: {association.label}</p>{/if}
 		{#if frame.showImage}
@@ -822,11 +822,11 @@
 				<p>The chapter question groups several categories for comparison. The 1930 instructions specifically classified people of mixed White and Black ancestry as Black regardless of proportion; this was not one uniform rule across every earlier census.</p>
 			{/if}
 			{#if frame.frameId === 'hawaii-federal-census-1900'}
-				<p>The island curves are relationships from the earlier artwork. The chapter’s portrait, petitions, and letter provide political context without establishing a Census response or verifying a plotted connection.</p>
+				<p>The island curves show category relationships in the diagram. The portrait, petitions, and letter provide political context.</p>
 			{:else if chapter === 'chapter1' && frame.associationType === 'contextual'}
 				<p>Shown here for historical context. It does not establish a response or verify the plotted connection.</p>
 			{:else if frame.associationType === 'directEvidence'}
-				<p>The document shows the question wording; the plotted mapping is drawn from the earlier artwork.</p>
+				<p>The document shows the question wording. The plotted connection is a diagrammatic interpretation.</p>
 			{/if}
 			{#if frame.textCredit}<p>{frame.textCredit}</p>{/if}
 			{#if !frame.showImage && !frame.documentImages}<p>{frame.textStatus ?? 'Attributed source summary, not an image reproduction.'}</p>{/if}
