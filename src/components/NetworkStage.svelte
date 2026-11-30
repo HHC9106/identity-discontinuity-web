@@ -558,6 +558,7 @@
 				{@const categoryFocusEdge = inspectedCategoryId === edge.categoryId}
 				{@const lineFocusEdge = inspectedEdge?.id === edge.id}
 				{@const exhibitSupplement = edge.provenance === 'prior physical exhibition mapping'}
+				{@const whiteContext = Boolean(chapter && chapter !== 'opening' && exhibitSupplement && edge.categoryId === 'white')}
 				{@const emphasis = rolesForEdge(edge.id)}
 				{@const role = chapter && chapter !== 'opening' ? chapterRole(emphasis, chapter, narrativePhase) : undefined}
 				{@const edgeEnabled = activeInteractionEnabled && (!role || role === 'current')}
@@ -570,7 +571,7 @@
 				{@const crisp = chapterOneEffectActive && chapter1SourceEdge && edge.categoryId !== 'mixed-black'}
 				{@const color = diffuse ? (diffuseGradient ? `url(#diffuse-gradient-${edge.id})` : visual.diffuse) : crisp ? visual.crisp : category.color}
 				{@const chapterOneGrowing = !reducedMotion && activeChapterEntering && chapter === 'chapter1' && role === 'current'}
-				{@const baseOpacity = chapter === 'chapter1' && chapter1ExhibitionBlack ? (chapterOneGrowing ? 0.50 : 0.42) : chapter === 'chapter4' && exhibitSupplement ? (edge.categoryId === 'black' ? .22 : .16) : role ? narrativeVisual[role] : effectMode === 'chapter1' ? (chapter1FocusEdge ? (diffuse ? visual.diffuseOpacity : visual.crispOpacity) : visual.chapter1ContextOpacity) : exhibitSupplement ? (edge.categoryId === 'black' ? 0.20 : 0.34) : visual.neutralOpacity}
+				{@const baseOpacity = whiteContext ? .28 : chapter === 'chapter1' && chapter1ExhibitionBlack ? (chapterOneGrowing ? 0.50 : 0.42) : chapter === 'chapter4' && exhibitSupplement ? (edge.categoryId === 'black' ? .22 : .16) : role ? narrativeVisual[role] : effectMode === 'chapter1' ? (chapter1FocusEdge ? (diffuse ? visual.diffuseOpacity : visual.crispOpacity) : visual.chapter1ContextOpacity) : exhibitSupplement ? (edge.categoryId === 'black' ? 0.20 : 0.34) : visual.neutralOpacity}
 				{@const edgeOpacity = cameraEdgeId ? (lineFocusEdge ? 1 : evidenceExamining ? baseOpacity * (chapter1ExhibitionBlack ? 0.74 : diffuse ? chapterOneEmphasis.archiveRedCoreOpacity : chapterOneEmphasis.archiveContextOpacity) : baseOpacity) : edgeEnabled && visualFocusLocked && (categoryFocusEdge || lineFocusEdge) ? 1 : !visualFocusLocked ? baseOpacity : inspectedEdge ? baseOpacity * 0.72 : inspectedCategoryId ? Math.min(baseOpacity, visual.categoryFocusContextOpacity) : baseOpacity}
 				{@const territorialEdge = territorialEdgeIds.has(edge.id)}
 				{@const evidenceRelevant = Boolean(evidenceAssociation?.relatedYearIds.includes(edge.yearId) || evidenceAssociation?.relatedCategoryIds.includes(edge.categoryId))}
@@ -753,7 +754,7 @@
 			{@const role = chapter && chapter !== 'opening' ? chapterRole(emphasis, chapter, narrativePhase) : undefined}
 			{@const categoryEnabled = activeInteractionEnabled && (!role || role === 'current')}
 			{@const originCategory = originReading && (category.id === 'mexican' || category.id === 'mexican-mexican-american-chicano')}
-			<g data-category-id={category.id} class:territorial-category={chapter === 'chapter3' && islandCategoryIds.has(category.id)} class:territorial-emphasis={emphasizedCategories.has(category.id)} class:origin-endpoint={originCategory} class:origin-endpoint-muted={originCategory && originFocus?.categoryId !== category.id} data-reveal-role={role} opacity={chapter === 'chapter4' && (category.id === 'white' || category.id === 'black') ? .58 : role ? narrativeVisual[role] : undefined} class:inactive-hit={!categoryEnabled} role="button" tabindex={categoryEnabled ? 0 : -1} aria-hidden={categoryEnabled ? undefined : true} aria-label={`Focus category ${category.label}`} aria-pressed={selectedCategoryId === category.id}
+			<g data-category-id={category.id} class:territorial-category={chapter === 'chapter3' && islandCategoryIds.has(category.id)} class:territorial-emphasis={emphasizedCategories.has(category.id)} class:origin-endpoint={originCategory} class:origin-endpoint-muted={originCategory && originFocus?.categoryId !== category.id} data-reveal-role={role} opacity={chapter && chapter !== 'opening' && category.id === 'white' ? .58 : chapter === 'chapter4' && category.id === 'black' ? .58 : role ? narrativeVisual[role] : undefined} class:inactive-hit={!categoryEnabled} role="button" tabindex={categoryEnabled ? 0 : -1} aria-hidden={categoryEnabled ? undefined : true} aria-label={`Focus category ${category.label}`} aria-pressed={selectedCategoryId === category.id}
 				onfocus={(event) => previewKeyboard(event, { kind: 'category', id: category.id })}
 				onblur={() => (keyboardPreview = undefined)}
 				onclick={() => lock({ kind: 'category', id: category.id })}
