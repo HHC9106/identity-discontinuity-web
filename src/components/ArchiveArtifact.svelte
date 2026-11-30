@@ -28,7 +28,7 @@
 	</button>
 	<figcaption>
 		<span>{evidenceDetail?.detailLabel ?? asset.title} · {asset.date}</span>
-		<button class="archive-detail-trigger" onclick={openDetails}>Image, source + rights</button>
+		<button class="archive-detail-trigger" onclick={openDetails}>Image, Source + Rights</button>
 	</figcaption>
 </figure>
 
