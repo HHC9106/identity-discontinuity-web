@@ -1354,7 +1354,7 @@
 	.ending-honor { margin-top: 22px; padding-top: 15px; border-top: 1px solid #6f746d; color: #b8c2bd; }
 	.ending-honor p { margin: 0 0 7px; font: 400 12px/1.45 "Helvetica Neue", Helvetica, Arial, sans-serif; }
 	.ending-honor p:last-child { margin-bottom: 0; }
-	.ending-honor .ending-honor-title { margin-bottom: 10px; font-size: 13px; }
+	.ending-honor .ending-honor-title { margin-bottom: 10px; font-size: 13px; font-weight: 600; }
 	@media (orientation: landscape) and (max-height: 500px) {
 		.ending-card { top: 8%; left: max(18px, env(safe-area-inset-left)); width: min(370px, 45%); padding: 12px 15px; }
 		.ending-title h1 { margin: 5px 0 10px; font-size: clamp(21px, 3vw, 27px); }
