@@ -1123,12 +1123,12 @@
 		.narrative-stage.chapter-one-annotation-open .located-evidence.chapter-one-annotation { position: relative; inset: auto; flex: 1 1 auto; width: 100%; height: auto; min-height: 0; max-height: none; padding: 10px 12px; }
 		.narrative-caption { top: 4%; left: 5%; max-width: 90%; }
 		.narrative-caption h1, .narrative-caption h2 { font-size: 18px; }
-		.narrative-caption p { font-size: 9px; }
+		.narrative-caption p { font-size: 12px; line-height: 1.4; }
 
 		.chapter-menu { top: max(8px, env(safe-area-inset-top)); left: 4%; right: 4%; width: auto; padding: 7px 10px; }
 		.chapter-menu > p { margin-bottom: 4px; }
 		.chapter-selection { gap: 2px 12px; }
-		.chapter-selection button, .chapter-menu-actions button { padding: 5px 0; font-size: 9px; }
+		.chapter-selection button, .chapter-menu-actions button { padding: 5px 0; font-size: 12px; }
 		.chapter-menu-actions { margin-top: 3px; }
 		.located-evidence, .located-evidence.territorial-context { left: 5%; top: 42%; width: 90%; max-height: 43%; }
 		.process-note { left: 5%; bottom: 18%; width: 90%; max-height: 58%; }
@@ -1358,8 +1358,8 @@
 	.explore-chapter-row .chapter-selection button { display: flex; flex: 0 0 auto; align-items: center; gap: 7px; min-height: 40px; border: 0; padding: 4px 0; font-size: 15px; font-weight: 400; white-space: nowrap; overflow-wrap: normal; }
 	@media (max-width: 900px) {
 		.chapter-menu-exploring { width: min(520px, 88%); }
-		.chapter-menu-exploring > .network-provenance { max-width: none; font-size: 11px; }
-		.chapter-menu-exploring .chapter-menu-actions button { min-height: 36px; padding: 4px 3px; font-size: 10px; }
+		.chapter-menu-exploring > .network-provenance { max-width: none; font-size: 12px; }
+		.chapter-menu-exploring .chapter-menu-actions button { min-height: 36px; padding: 4px 0; font-size: 12px; }
 		.explore-chapter-row { overflow-x: auto; scrollbar-width: thin; }
 		.explore-chapter-row .chapter-selection button { min-height: 40px; padding: 4px 0; font-size: 12px; }
 	}
@@ -1371,7 +1371,7 @@
 	}
 	@media (max-width: 500px) {
 		.chapter-menu-exploring { left: auto; max-width: 92%; }
-		.chapter-menu-exploring > .network-provenance { font-size: 11px; }
+		.chapter-menu-exploring > .network-provenance { font-size: 12px; }
 		.explore-chapter-row .chapter-selection { min-width: 740px; }
 	}
 	.motion-reduced .nga-navigation .chevron-opening { animation: none; }
