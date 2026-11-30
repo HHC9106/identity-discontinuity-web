@@ -1366,6 +1366,8 @@
 	@media (orientation: portrait) and (max-width: 600px) {
 		.ending-card { top: max(24px, env(safe-area-inset-top)); left: 5%; width: 90%; padding: 18px 20px; }
 		.ending-title h1 { font-size: clamp(27px, 8vw, 38px); }
+		.narrative-stage[data-narrative-phase="ending"] .ending-caption { top: auto; bottom: max(24px, env(safe-area-inset-bottom)); left: 5%; right: auto; width: 90%; height: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 22px; }
+		.ending-caption .ending-explore { flex-basis: 100%; }
 	}
 	.reading-note { margin-block: 14px; padding-inline-start: 9px; border-inline-start: 1px solid #938566; font-size: 12px; }
 	.reading-note a { color: var(--accent); }
