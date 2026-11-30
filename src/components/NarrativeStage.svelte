@@ -667,7 +667,7 @@
 			{/key}
 			<footer class="evidence-footer">
 				{#if evidenceHasOverflow}
-					<p class="evidence-scroll-hint" class:scroll-hint-hidden={!evidenceCanScroll}>Scroll to read <span aria-hidden="true">↓</span></p>
+					<p class="evidence-scroll-hint" class:scroll-hint-hidden={!evidenceCanScroll}>Scroll to read <span class="scroll-chevron" aria-hidden="true">{@render chevron()}</span></p>
 				{/if}
 				<nav class="evidence-actions" aria-label="Evidence sequence">
 				{#if evidenceFromFullNetwork}
@@ -1269,7 +1269,9 @@
 	@keyframes opening-title { 0%, 100% { opacity: 0; } 20%, 63% { opacity: 1; } }
 	.located-evidence { grid-template-rows: minmax(0, 1fr) auto; }
 	.located-evidence:has(.evidence-scroll-hint) { row-gap: 6px; }
-	.evidence-scroll-hint { margin: 0; padding-top: 5px; border-top: 1px solid currentColor; color: #c2cbc5; font: 12px/1.4 "Helvetica Neue", Helvetica, Arial, sans-serif; letter-spacing: .015em; }
+	.evidence-scroll-hint { display: flex; align-items: center; gap: 7px; margin: 0; padding-top: 5px; border-top: 1px solid currentColor; color: #c2cbc5; font: 400 13px/1.4 "Helvetica Neue", Helvetica, Arial, sans-serif; letter-spacing: .045em; }
+	.scroll-chevron { display: inline-flex; align-items: center; }
+	.scroll-chevron .control-chevron { width: 12px; height: 16px; transform: rotate(90deg); }
 	.scroll-hint-hidden { visibility: hidden; }
 	[data-evidence-frame="1930-enumerator-rules"] .chapter-evidence :is(.evidence-copy, .source-provenance) { border: 0; }
 	[data-evidence-frame="1930-enumerator-rules"] .source-provenance summary { text-decoration: underline; text-underline-offset: 3px; }
