@@ -324,7 +324,7 @@ main, .topbar { width: min(1480px, 100% - 96px); margin-inline: auto; }
 .source-anomalies li { max-width: 1000px; font-size: 11px; line-height: 1.5; }
 
 .opening-overlay { position: absolute; z-index: 3; inset: 0; overflow: hidden; pointer-events: none; background: transparent; animation: opening-recede var(--opening-duration) linear forwards; }
-.opening-skip { position: absolute; z-index: 4; right: 20px; bottom: 18px; min-height: 44px; border: 0; border-bottom: 1px solid #aeb5ae; padding: 6px 0; background: transparent; color: #e8e8df; font: 10px/1.3 "Helvetica Neue", Helvetica, Arial, sans-serif; pointer-events: auto; cursor: pointer; }
+.opening-skip { position: absolute; z-index: 4; right: 20px; bottom: 18px; min-height: 44px; border: 0; border-bottom: 1px solid #aeb5ae; padding: 6px 0; background: transparent; color: #e8e8df; font: 400 13px/1.4 "Helvetica Neue", Helvetica, Arial, sans-serif; letter-spacing: .025em; pointer-events: auto; cursor: pointer; }
 .opening-skip:hover { color: #e0cf9a; border-color: #e0cf9a; }
 .opening-images { position: absolute; inset: 0; }
 .opening-1790 { position: absolute; left: 5%; top: 7%; max-width: 34%; color: var(--paper); animation: archive-fragment-coexist var(--artifact-duration) ease var(--artifact-delay) both; }
@@ -368,7 +368,7 @@ main, .topbar { width: min(1480px, 100% - 96px); margin-inline: auto; }
 	.montage-2000 { left: 7%; bottom: 12%; width: 48%; height: 12%; }
 	.montage-artifact figcaption { font-size: 6px; }
 	.opening-disclaimer { bottom: 6px; left: 8px; max-width: 76%; font-size: 6px; }
-	.opening-skip { right: 8px; bottom: 6px; min-height: 38px; font-size: 9px; }
+	.opening-skip { right: 8px; bottom: 6px; min-height: 38px; font-size: 12px; }
 	.app-shell.artwork-mode { display: block; width: 100vw; height: 100dvh; min-height: 0; }
 	main.artwork-viewport { width: 100vw; height: 100dvh; aspect-ratio: auto; }
 	.artwork-network-frame .narrative-network { overflow: auto; overscroll-behavior: contain; touch-action: pan-x pan-y; }
