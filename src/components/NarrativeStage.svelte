@@ -47,7 +47,6 @@
 		'wong-kim-ark-return': 'Wong Kim Ark | 1894–1895',
 		'wong-kim-ark-decision': 'Wong Kim Ark | 1898–1904',
 		'1930-mexican-rule': 'Mexican | 1930 Census',
-		'1930-indian-naming': 'Indian | 1930–1950 Wording',
 		'lange-community-1936': 'Los Angeles | 1936',
 		'1940-mexican-absence': 'Mexican | 1940 Census',
 		'1970-origin-field': 'Mexican Origin | 1970 Census',
@@ -69,6 +68,9 @@
 	let endingComplete = false;
 	let evidenceCanScroll = false;
 	let evidenceHasOverflow = false;
+	let indianNamingCueActive = false;
+	let indianNamingCueTimer: ReturnType<typeof setTimeout>;
+	let indianNamingCueKey = '';
 	let openingNextButton: HTMLButtonElement;
 	let continueButton: HTMLButtonElement;
 	let keyboardNavigation = false;
@@ -94,6 +96,7 @@
 		clearTimeout(reducedQuestionHold);
 		clearTimeout(openingControlsTimer);
 		clearTimeout(openingHintTimer);
+		clearTimeout(indianNamingCueTimer);
 		clearTimeout(chapterFourEntryTimer);
 	});
 	let chapterThreeTitleRetiring = false;
@@ -188,6 +191,17 @@
 	}
 	$: frames = evidenceFrames[chapter] ?? [];
 	$: frame = frames[evidenceIndex];
+	$: scheduleIndianNamingCue(chapter, phase, frame?.frameId, reducedMotion);
+	function scheduleIndianNamingCue(current: Chapter, state: Phase, frameId: string | undefined, reduced: boolean) {
+		const key = `${current}:${state}:${frameId}:${reduced}`;
+		if (key === indianNamingCueKey) return;
+		indianNamingCueKey = key;
+		clearTimeout(indianNamingCueTimer);
+		indianNamingCueActive = false;
+		if (current === 'chapter2' && state === 'evidence' && frameId === '1930-mexican-rule') {
+			indianNamingCueTimer = setTimeout(() => indianNamingCueActive = true, reduced ? 0 : 1100);
+		}
+	}
 	$: referenceFrames = chapter === 'chapter1' ? frames.filter((item) => item.associationType === 'directEvidence') : frames;
 	$: chapterFourGuide = chapter === 'chapter4' && phase === 'guide-return';
 	$: association = phase === 'direct-camera' ? frames[pendingEvidenceIndex] : chapterFourGuide && guideOverviewReady ? frames[pendingEvidenceIndex] : chapter === 'opening' ? undefined : phase === 'explore' ? { ...evidenceAssociations[chapter], relatedYearIds: [...new Set(referenceFrames.flatMap((item) => item.relatedYearIds))], relatedCategoryIds: [...new Set(referenceFrames.flatMap((item) => item.relatedCategoryIds))] } : frame;
@@ -204,7 +218,6 @@
 		if (item.frameId === '1930-enumerator-rules') return 'mixed-black-rules';
 		if (['1930-color', '1930-birthplace', 'wong-kim-ark-return', 'wong-kim-ark-decision'].includes(item.frameId)) return 'chinese-1930';
 		if (item.chapterTwoShot === 'race' || item.chapterTwoShot === 'community') return 'mexican-1930';
-		if (item.chapterTwoShot === 'naming') return 'indian-1930';
 		if (item.chapterTwoShot === 'sample' || item.chapterTwoShot === 'origin') return 'mexican-origin-comparison';
 		if (['hawaiian-petition-1897', 'hawaiian-womens-petition-1897', 'hawaiian-political-context', 'hawaiian-letter-1898'].includes(item.frameId)) return 'hawaiian-context';
 		if (chapter === 'chapter4' && ['ryan-graham-1997', '2000-multiple-races'].includes(item.frameId)) return 'year-2000';
@@ -542,7 +555,7 @@
 		<NetworkStage {layoutPreset} artworkView={true} landscapeChapterOneReading={mobilePresentation === 'landscape-first'} {selectedEdgeId} onSelect={(id) => (selectedEdgeId = id)}
 			lightweightChapterTwo={compactLandscape || isPortrait}
 			lightweightEnding={compactLandscape || isPortrait}
-			indianNamingCueActive={chapter === 'chapter2' && phase === 'evidence' && frame?.frameId === '1930-indian-naming'}
+			indianNamingCueActive={chapter === 'chapter2' && phase === 'evidence' && frame?.frameId === '1930-mexican-rule' && indianNamingCueActive}
 			chapterThreeRelayStarted={chapterThreeRelayStarted} chapterThreePreviewFrame={chapter === 'chapter3' && phase === 'enter' && chapterThreeEntryFocus ? frames[0] : undefined} islandShot={chapter === 'chapter3' && phase === 'enter' ? islandShot : undefined}
 			cameraFrame={cameraFrame} {cameraDestination} directEvidenceMove={phase === 'direct-camera' && directCameraReady} cameraEdgeId={chapterOneCameraEdge} chapterOneGuideReturning={chapter === 'chapter1' && keepReadingDuringReturn} outgoingFrame={keepReadingDuringReturn || chapter === 'chapter2' && (phase === 'guide-return' || phase === 'direct-camera') ? frame : undefined} onCameraSettled={finishCamera} onOpeningHold={beginOpeningHold} onOpeningSettled={finishOpening} onOpeningAssetError={() => (openingAssetsFailed = true)}
 			openingHandoffActive={chapter === 'opening' && phase === 'overview' && openingComplete} onOpeningNetworkCenter={(x, y) => (openingNetworkCenter = { x, y })} openingCameraActive={useCombinedOpening && !reducedMotion && chapter === 'opening' && phase === 'enter'}
@@ -749,12 +762,7 @@
 		<section use:watchEvidenceScroll class="chapter-evidence chapter-two-reading" data-chapter-two-shot={shot} aria-label={frame.label}>
 			<p class="selected-edge-note">{evidenceEyebrow[frame.frameId]}</p>
 			<p class="perspective-label">{shot === 'community' ? 'A Person and Place' : 'How the Institution Classified People'}</p>
-			{#if shot === 'naming'}
-				<h2>{indianNamingContext.heading}</h2>
-				<p class="evidence-narrative">{indianNamingContext.body}</p>
-				<p class="chapter-two-context-note">{indianNamingContext.mapping}</p>
-				<a href={indianNamingContext.form} target="_blank" rel="noreferrer">1950 Census Form P1</a>
-			{:else if shot === 'community'}
+			{#if shot === 'community'}
 				<h2>1936: A neighborhood in Los Angeles</h2>
 				<ArchiveArtifact {asset} evidenceDetail={frame} />
 				<p class="evidence-narrative">{evidenceReading[frame.frameId]}</p>
@@ -771,6 +779,15 @@
 				<p class="evidence-narrative">{evidenceReading[frame.frameId]}</p>
 			{/if}
 
+			{#if frame.frameId === '1930-mexican-rule'}
+				<section class="chapter-two-context" aria-labelledby="indian-naming-heading">
+					<h3 id="indian-naming-heading">{indianNamingContext.heading}</h3>
+					<p class="evidence-narrative">{indianNamingContext.body}</p>
+					<p class="chapter-two-context-note">{indianNamingContext.mapping}</p>
+					<a href={indianNamingContext.form} target="_blank" rel="noreferrer">1950 Census Form P1</a>
+				</section>
+			{/if}
+
 			<details class="chapter-two-source">
 				<summary>{@render sourceDisclosureLabel()}</summary>
 				{#if shot === 'community'}<p>The 1930 line locates the transition. The 1936 photograph is contextual, with no graph edge to 1936. The child is unnamed in the archive record.</p>{/if}
@@ -778,7 +795,7 @@
 				{#if frame.showImage}<p>{asset.credit} · {asset.rightsBasis}</p>{/if}
 				{#each frame.documentImages ?? [] as document (document.file)}<p>{document.caption} · {document.rights}</p>{/each}
 				<a href={frame.sourceUrl} target="_blank" rel="noreferrer">Open source record</a>
-				{#if shot === 'naming'}
+				{#if frame.frameId === '1930-mexican-rule'}
 					<nav class="evidence-sources" aria-label="Sources for the name Indian">
 						{#each indianNamingContext.sources as source (source.url)}
 							<a href={source.url} target="_blank" rel="noreferrer">{source.label}</a>
@@ -1058,7 +1075,7 @@
 	.chapter-two-reading p { margin: 8px 0; font: 15px/1.4 Georgia, serif; }
 	.chapter-two-context { margin-block: 16px; padding-top: 12px; border-top: 1px solid #726856; }
 	.chapter-two-context h3 { margin: 0; font: 400 19px/1.2 Georgia, serif; }
-	.chapter-two-reading .chapter-two-context-note, .chapter-two-reading > a { color: #ead5a4; font: 12px/1.45 "Helvetica Neue", Helvetica, Arial, sans-serif; }
+	.chapter-two-reading .chapter-two-context-note, .chapter-two-context a { color: #ead5a4; font: 12px/1.45 "Helvetica Neue", Helvetica, Arial, sans-serif; }
 	.chapter-two-source .evidence-sources { margin-top: 8px; font-size: inherit; }
 
 	.chapter-two-instruction { margin: 12px 0; }
