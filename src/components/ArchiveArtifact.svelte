@@ -66,7 +66,8 @@
 	.archive-rights { margin: 0; }
 	.archive-detail footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; margin-top: 20px; font: 11px/1.4 "Helvetica Neue", Helvetica, Arial, sans-serif; }
 	.archive-detail footer a { color: var(--accent); text-underline-offset: var(--text-underline-gap); }
-	.archive-detail footer button { padding: 5px 0; }
+	.archive-detail-trigger, .archive-detail footer a, .archive-detail footer button { display: inline-flex; align-items: center; min-height: 24px; }
+	.archive-detail footer button { padding: 5px 0; min-height: 32px; }
 	@media (max-width: 800px) {
 		.archive-image-trigger, .archive-image-trigger img { max-height: 150px; }
 		.archive-dialog { max-height: 94dvh; }

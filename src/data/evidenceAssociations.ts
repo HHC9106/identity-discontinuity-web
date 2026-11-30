@@ -57,7 +57,7 @@ export const evidenceAssociations: Record<Exclude<Chapter, 'opening'>, EvidenceA
 		sourceUrl: 'https://www.loc.gov/item/2017658685/',
 		verifiedClaim: 'The Library of Congress identifies this portrait as Liliuokalani, the last sovereign of the Hawaiian kingdom. It supplies Hawaiian political context only: it does not verify an Island-Category mapping, Census category, migration route, or the four Island Areas histories.',
 		rightsStatus: 'no-known-restrictions',
-		label: 'Hawaiian sovereignty / context', detailLabel: 'LOC portrait / political context, not Census evidence',
+		label: 'Hawaiian sovereignty / context', detailLabel: 'Liliʻuokalani, studio portrait',
 		detailPosition: '50% 34%', detailScale: 1,
 		detailCrop: { left: 0, top: 0, width: 1, height: 1, aspect: 0.787 },
 		locateDelay: 4300, examineDelay: 5300, recedeDelay: 8800,

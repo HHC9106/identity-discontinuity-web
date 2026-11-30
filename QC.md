@@ -73,6 +73,12 @@ This audit could not read loc.gov: automated requests return 403, and direct bro
 
 Severity: **High** = visible on every pass or breaks the reading hierarchy · **Med** = noticeable inconsistency · **Low** = polish.
 
+## Layout status (re-checked on a rebuilt preview)
+
+- **Fixed:** B4/B5/D3 internal wording removed from visible copy (captions, McDougall note, orientation prompt, Ch2 photo note, rights text, page description). E: all source links and the image-detail trigger now have a 24px minimum target. The dialog Close button is 32px. Re-measured on desktop and mobile landscape: 0 controls under 24px, 0 console errors.
+- **Fixed by another agent:** C3, island note moved clear of the evidence panel (`7a4c488`).
+- **Still open:** C2, the Ch3 island labels ("Other Pacific" / "Hawaii") still overlap. This may need layout coordinates changed.
+
 ## Fix priority
 
 Suggested order. Start with the measured, low-risk items, which do not touch motion:
