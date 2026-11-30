@@ -155,7 +155,7 @@
 				</figure>
 			{/each}
 		</div>
-		<button class="opening-skip" onclick={() => done()}>Skip opening</button>
+		<button class="opening-skip" onclick={() => done()}>Skip Opening</button>
 	</div>
 {/snippet}
 
@@ -316,12 +316,12 @@
 				{#if motionPromptOpen}
 					<div class="motion-choice" role="dialog" aria-modal="true" aria-labelledby="motion-choice-title" aria-describedby="motion-choice-description">
 						<div class="motion-choice-inner">
-							<p class="motion-choice-kicker">IDENTITY DISCONTINUITY · MOTION</p>
+							<p class="motion-choice-kicker">Identity Discontinuity | Motion</p>
 							<h2 id="motion-choice-title">Choose how to experience the network</h2>
 							<p id="motion-choice-description">Motion reveals how the lines and archival fragments enter the story. You can change this choice later.</p>
 							<div class="motion-choice-actions">
-								<button use:focusMotionChoice onclick={() => chooseMotion('animated')}>Watch animated version</button>
-								<button onclick={() => chooseMotion('reduced')}>Continue with reduced motion</button>
+								<button use:focusMotionChoice onclick={() => chooseMotion('animated')}>Watch Animated Version</button>
+								<button onclick={() => chooseMotion('reduced')}>Continue With Reduced Motion</button>
 							</div>
 						</div>
 					</div>
