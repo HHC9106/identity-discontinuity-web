@@ -580,7 +580,7 @@
 
 	{#if compactLandscape && chapter !== 'opening' && (phase === 'camera' || phase === 'direct-camera' || phase === 'evidence' || phase === 'guide-return' || phase === 'return')}
 		<div class="mobile-reading-heading">
-			<p>Chapter {chapterCopy[chapter].number}. {chapter === 'chapter1' ? 'Nationality and Color' : chapterCopy[chapter].title}</p>
+			<p>Chapter {chapterCopy[chapter].number}. {chapterCopy[chapter].title}</p>
 			<h2>{chapterCopy[chapter].line}</h2>
 		</div>
 	{/if}
@@ -659,7 +659,7 @@
 		{#if chapter !== 'chapter3'}
 			{@const copy = chapterCopy[chapter]}
 			<div class="narrative-caption chapter-enter" style={`--chapter-title-duration:${entryDuration}ms`} onanimationend={(event) => { if (event.target === event.currentTarget) finishEnter(); }}>
-				<p>Chapter {copy.number}. {chapter === 'chapter1' ? 'Nationality and Color' : copy.title}</p>
+				<p>Chapter {copy.number}. {copy.title}</p>
 				<h1>{copy.line}</h1>
 			</div>
 		{/if}
@@ -724,7 +724,7 @@
 		{#if chapter !== 'chapter3'}
 			{@const copy = chapterCopy[chapter]}
 			<div class="narrative-caption chapter-live">
-				<p>Chapter {copy.number}. {chapter === 'chapter1' ? 'Nationality and Color' : copy.title}</p>
+				<p>Chapter {copy.number}. {copy.title}</p>
 				<h2>{copy.line}</h2>
 				<button class="evidence-toggle quiet-action" onclick={() => reopenEvidence()}>Evidence + Sources</button>
 			</div>
