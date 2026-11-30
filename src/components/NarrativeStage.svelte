@@ -47,6 +47,7 @@
 		'wong-kim-ark-return': 'Wong Kim Ark · 1894–1895',
 		'wong-kim-ark-decision': 'Wong Kim Ark · 1898–1904',
 		'1930-mexican-rule': 'Mexican · 1930 Census',
+		'1930-indian-naming': 'Indian · 1930–1950 Wording',
 		'lange-community-1936': 'Los Angeles · 1936',
 		'1940-mexican-absence': 'Mexican · 1940 Census',
 		'1970-origin-field': 'Mexican Origin · 1970 Census',
@@ -68,7 +69,6 @@
 	let endingComplete = false;
 	let evidenceCanScroll = false;
 	let evidenceHasOverflow = false;
-	let indianNamingCueActive = false;
 	let openingNextButton: HTMLButtonElement;
 	let continueButton: HTMLButtonElement;
 	let keyboardNavigation = false;
@@ -203,7 +203,7 @@
 		if (!item) return '';
 		if (item.frameId === '1930-enumerator-rules') return 'mixed-black-rules';
 		if (['1930-color', '1930-birthplace', 'wong-kim-ark-return', 'wong-kim-ark-decision'].includes(item.frameId)) return 'chinese-1930';
-		if (item.chapterTwoShot === 'race' || item.chapterTwoShot === 'community') return 'mexican-1930';
+		if (item.chapterTwoShot === 'race' || item.chapterTwoShot === 'naming' || item.chapterTwoShot === 'community') return 'mexican-1930';
 		if (item.chapterTwoShot === 'sample' || item.chapterTwoShot === 'origin') return 'mexican-origin-comparison';
 		if (['hawaiian-petition-1897', 'hawaiian-womens-petition-1897', 'hawaiian-political-context', 'hawaiian-letter-1898'].includes(item.frameId)) return 'hawaiian-context';
 		if (chapter === 'chapter4' && ['ryan-graham-1997', '2000-multiple-races'].includes(item.frameId)) return 'year-2000';
@@ -426,16 +426,6 @@
 		};
 	}
 
-	function watchIndianNaming(element: HTMLElement) {
-		const observer = new IntersectionObserver(([entry]) => {
-			if (!entry?.isIntersecting) return;
-			indianNamingCueActive = true;
-			observer.disconnect();
-		}, { root: element.closest('.chapter-evidence'), threshold: 0.25 });
-		observer.observe(element);
-		return { destroy() { observer.disconnect(); indianNamingCueActive = false; } };
-	}
-
 	function beginOpeningHold() {
 		if (document.activeElement === openingSkipButton) keyboardNavigation = true;
 		openingHolding = true;
@@ -551,7 +541,7 @@
 		<NetworkStage {layoutPreset} artworkView={true} landscapeChapterOneReading={mobilePresentation === 'landscape-first'} {selectedEdgeId} onSelect={(id) => (selectedEdgeId = id)}
 			lightweightChapterTwo={compactLandscape || isPortrait}
 			lightweightEnding={compactLandscape || isPortrait}
-			indianNamingCueActive={chapter === 'chapter2' && phase === 'evidence' && frame?.frameId === '1930-mexican-rule' && indianNamingCueActive}
+			indianNamingCueActive={chapter === 'chapter2' && phase === 'evidence' && frame?.frameId === '1930-indian-naming'}
 			chapterThreeRelayStarted={chapterThreeRelayStarted} chapterThreePreviewFrame={chapter === 'chapter3' && phase === 'enter' && chapterThreeEntryFocus ? frames[0] : undefined} islandShot={chapter === 'chapter3' && phase === 'enter' ? islandShot : undefined}
 			cameraFrame={cameraFrame} {cameraDestination} directEvidenceMove={phase === 'direct-camera' && directCameraReady} cameraEdgeId={chapterOneCameraEdge} chapterOneGuideReturning={chapter === 'chapter1' && keepReadingDuringReturn} outgoingFrame={keepReadingDuringReturn || chapter === 'chapter2' && (phase === 'guide-return' || phase === 'direct-camera') ? frame : undefined} onCameraSettled={finishCamera} onOpeningHold={beginOpeningHold} onOpeningSettled={finishOpening} onOpeningAssetError={() => (openingAssetsFailed = true)}
 			openingHandoffActive={chapter === 'opening' && phase === 'overview' && openingComplete} onOpeningNetworkCenter={(x, y) => (openingNetworkCenter = { x, y })} openingCameraActive={useCombinedOpening && !reducedMotion && chapter === 'opening' && phase === 'enter'}
@@ -758,7 +748,12 @@
 		<section use:watchEvidenceScroll class="chapter-evidence chapter-two-reading" data-chapter-two-shot={shot} aria-label={frame.label}>
 			<p class="selected-edge-note">{evidenceEyebrow[frame.frameId]}</p>
 			<p class="perspective-label">{shot === 'community' ? 'A Person and Place' : 'How the Institution Classified People'}</p>
-			{#if shot === 'community'}
+			{#if shot === 'naming'}
+				<h2>{indianNamingContext.heading}</h2>
+				<p class="evidence-narrative">{indianNamingContext.body}</p>
+				<p class="chapter-two-context-note">{indianNamingContext.mapping}</p>
+				<a href={indianNamingContext.form} target="_blank" rel="noreferrer">1950 Census Form P1</a>
+			{:else if shot === 'community'}
 				<h2>1936: A neighborhood in Los Angeles</h2>
 				<ArchiveArtifact {asset} evidenceDetail={frame} />
 				<p class="evidence-narrative">{evidenceReading[frame.frameId]}</p>
@@ -775,23 +770,14 @@
 				<p class="evidence-narrative">{evidenceReading[frame.frameId]}</p>
 			{/if}
 
-			{#if frame.frameId === '1930-mexican-rule'}
-				<section use:watchIndianNaming class="chapter-two-context" aria-labelledby="indian-naming-heading">
-					<h3 id="indian-naming-heading">{indianNamingContext.heading}</h3>
-					<p class="evidence-narrative">{indianNamingContext.body}</p>
-					<p class="chapter-two-context-note">{indianNamingContext.mapping}</p>
-					<a href={indianNamingContext.form} target="_blank" rel="noreferrer">1950 Census Form P1</a>
-				</section>
-			{/if}
-
 			<details class="chapter-two-source">
 				<summary>{@render sourceDisclosureLabel()}</summary>
 				{#if shot === 'community'}<p>The 1930 line locates the transition. The 1936 photograph is contextual, with no graph edge to 1936. The child is unnamed in the archive record.</p>{/if}
-				{#if selectedMexicanContext}<p>{mexican1930Context.caveat}</p>{:else if shot !== 'community' && shot !== 'absence'}<p>The document shows the question wording. The plotted connection is a diagrammatic interpretation.</p>{/if}
+				{#if selectedMexicanContext}<p>{mexican1930Context.caveat}</p>{:else if shot !== 'community' && shot !== 'absence' && shot !== 'naming'}<p>The document shows the question wording. The plotted connection is a diagrammatic interpretation.</p>{/if}
 				{#if frame.showImage}<p>{asset.credit} · {asset.rightsBasis}</p>{/if}
 				{#each frame.documentImages ?? [] as document (document.file)}<p>{document.caption} · {document.rights}</p>{/each}
 				<a href={frame.sourceUrl} target="_blank" rel="noreferrer">Open source record</a>
-				{#if frame.frameId === '1930-mexican-rule'}
+				{#if shot === 'naming'}
 					<nav class="evidence-sources" aria-label="Sources for the name Indian">
 						{#each indianNamingContext.sources as source (source.url)}
 							<a href={source.url} target="_blank" rel="noreferrer">{source.label}</a>
