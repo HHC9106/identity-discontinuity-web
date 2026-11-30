@@ -545,7 +545,7 @@
 
 	{#if compactLandscape && chapter !== 'opening' && (phase === 'camera' || phase === 'direct-camera' || phase === 'evidence' || phase === 'guide-return' || phase === 'return')}
 		<div class="mobile-reading-heading">
-			<p>Chapter {chapterCopy[chapter].number}: {chapterCopy[chapter].title}</p>
+			<p>Chapter {chapterCopy[chapter].number}. {chapter === 'chapter1' ? 'Nationality and Color' : chapterCopy[chapter].title}</p>
 			<h2>{chapterCopy[chapter].line}</h2>
 		</div>
 	{/if}
@@ -561,7 +561,7 @@
 				if (phase === 'enter') finishEnter();
 				else if (chapterThreeTitleRetiring) chapterThreeTitleRetiring = false;
 			}}>
-			<p>Chapter {chapterCopy.chapter3.number}: {chapterCopy.chapter3.title}</p>
+			<p>Chapter {chapterCopy.chapter3.number}. {chapterCopy.chapter3.title}</p>
 			<h1>{chapterCopy.chapter3.line}</h1>
 			{#if phase === 'explore' && !chapterThreeTitleRetiring}
 				<button class="evidence-toggle quiet-action" onclick={() => reopenEvidence()}>Evidence + sources</button>
@@ -623,7 +623,7 @@
 		{#if chapter !== 'chapter3'}
 			{@const copy = chapterCopy[chapter]}
 			<div class="narrative-caption chapter-enter" style={`--chapter-title-duration:${entryDuration}ms`} onanimationend={(event) => { if (event.target === event.currentTarget) finishEnter(); }}>
-				<p>Chapter {copy.number}: {copy.title}</p>
+				<p>Chapter {copy.number}. {chapter === 'chapter1' ? 'Nationality and Color' : copy.title}</p>
 				<h1>{copy.line}</h1>
 			</div>
 		{/if}
@@ -684,7 +684,7 @@
 		{#if chapter !== 'chapter3'}
 			{@const copy = chapterCopy[chapter]}
 			<div class="narrative-caption chapter-live">
-				<p>Chapter {copy.number}: {copy.title}</p>
+				<p>Chapter {copy.number}. {chapter === 'chapter1' ? 'Nationality and Color' : copy.title}</p>
 				<h2>{copy.line}</h2>
 				<button class="evidence-toggle quiet-action" onclick={() => reopenEvidence()}>Evidence + sources</button>
 			</div>
@@ -732,7 +732,7 @@
 		{@const selectedMexicanContext = evidenceFromFullNetwork && frame.frameId === mexican1930Context.frameId}
 		{@const asset = archiveAssets[frame.archivalItemId]}
 		<section use:watchEvidenceScroll class="chapter-evidence chapter-two-reading" data-chapter-two-shot={shot} aria-label={frame.label}>
-			<p class="perspective-label">{shot === 'community' ? 'A person and place' : 'How the institution classified people'}</p>
+			<p class="perspective-label">{shot === 'community' ? 'A Person and Place' : 'How the institution classified people'}</p>
 			{#if shot === 'community'}
 				<h2>1936: A neighborhood in Los Angeles</h2>
 				<ArchiveArtifact {asset} evidenceDetail={frame} />
@@ -782,7 +782,7 @@
 	{@const paperAnnotation = chapter === 'chapter1'}
 	<section use:watchEvidenceScroll class="chapter-evidence" data-chapter-one-frame={paperAnnotation ? frame.frameId : undefined} aria-label={`${copy.title}: historical evidence, editorial context, and sources`}>
 		{#if paperAnnotation}<p class="selected-edge-note">{frame.frameId === '1930-enumerator-rules' ? 'From the earlier artwork: Mixed Black, 1920–1930' : 'Selected line: Chinese to 1930'}</p>{/if}
-		<p class="perspective-label">{frame.perspective === 'institutional' ? 'How the institution classified people' : frame.perspective === 'testimony' ? 'A named account' : frame.perspective === 'collective' ? 'Collective political experience' : 'A person and place'}</p>
+		<p class="perspective-label">{frame.perspective === 'institutional' ? 'How the institution classified people' : frame.perspective === 'testimony' ? 'A named account' : frame.perspective === 'collective' ? 'Collective political experience' : 'A Person and Place'}</p>
 		{#if association}<p class="association-label">{association.associationType === 'directEvidence' ? 'From the document' : 'Historical context'}: {association.label}</p>{/if}
 		{#if frame.showImage}
 			<ArchiveArtifact {asset} evidenceDetail={frame} />
@@ -867,7 +867,7 @@
 	.narrative-stage[data-chapter="chapter1"] .narrative-network { contain: paint; }
 	.narrative-caption { position: absolute; z-index: 4; left: 8%; top: 5%; max-width: 80%; color: var(--paper); }
 	.narrative-caption h1, .narrative-caption h2 { margin: 4px 0; font: 400 clamp(18px, 3rem, 48px)/1.08 Georgia, serif; }
-	.narrative-caption p { margin: 0; color: #d5c18d; font: 500 12px/1.35 "Helvetica Neue", Helvetica, Arial, sans-serif; letter-spacing: .025em; }
+	.narrative-caption p { margin: 0; color: #b8c2bd; font: 500 12px/1.35 "Helvetica Neue", Helvetica, Arial, sans-serif; letter-spacing: 0; }
 	.chapter-three-title { top: auto; bottom: 15.5%; width: max-content; isolation: isolate; pointer-events: none; }
 	.chapter-three-title::before { content: ""; position: absolute; z-index: -1; inset: -10px -18px; background: radial-gradient(ellipse at 48% 52%, #111315f2 0%, #111315dd 58%, #11131500 80%); }
 	.chapter-three-title h1 { font-size: clamp(17.35px, 2.5626vw, 33.91px); max-width: 29ch; text-wrap: balance; text-shadow: 0 1px 4px #111315, 0 0 9px #111315; }
