@@ -1,6 +1,6 @@
 import { evidenceAssociations, type EvidenceAssociation } from './evidenceAssociations';
 
-export type ChapterTwoShot = 'race' | 'naming' | 'community' | 'absence' | 'sample' | 'origin';
+export type ChapterTwoShot = 'race' | 'community' | 'absence' | 'sample' | 'origin';
 
 export interface EvidenceFrame extends EvidenceAssociation {
 	frameId: string;
@@ -122,13 +122,6 @@ export const evidenceFrames: Record<string, EvidenceFrame[]> = {
 		},
 		{
 			...evidenceAssociations.chapter2,
-			frameId: '1930-indian-naming', chapterTwoShot: 'naming', showImage: false, cameraComposition: 'year',
-			relatedYearIds: ['year-1930'], relatedCategoryIds: ['indian'], relatedEdgeIds: [], associationType: 'contextual',
-			label: '1930 / Indian label and 1950 form', textHeading: 'The name Indian on the form',
-			sourceUrl: 'https://www.archives.gov/files/research/census/1950/p1-fr.pdf',
-		},
-		{
-			...evidenceAssociations.chapter2,
 			frameId: '1940-mexican-absence', chapterTwoShot: 'absence', showImage: false, cameraComposition: 'year',
 			relatedYearIds: ['year-1940'], relatedCategoryIds: [],
 			label: '1940 / The race code is gone', textHeading: '1940 · The category disappears',
@@ -183,7 +176,7 @@ const communityFrame: EvidenceFrame = {
 	verifiedClaim: 'Lange\'s caption names a Mexican quarter one quarter mile from Los Angeles City Hall, describes the area as condemned for the new Union Railroad station, and records average rent of eight dollars. These are the photographer\'s caption-card observations, not independently inferred from the image. The child is not named in this record. No resident\'s Census response or self-identification is established.',
 	narrativeBridge: 'The 1930 rule makes Mexican an administrative racial label. This 1936 photograph instead records a specific housing environment facing demolition: a classification does not contain a community\'s material life. The Mexican node is an editorial reading location, not a verified person-to-category edge; 1936 is not assigned to a Census year.',
 };
-evidenceFrames.chapter2.splice(2, 0, communityFrame);
+evidenceFrames.chapter2.splice(1, 0, communityFrame);
 
 for (const frames of Object.values(evidenceFrames)) {
 	for (const frame of frames) frame.perspective ??= 'institutional';
