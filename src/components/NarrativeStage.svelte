@@ -341,6 +341,22 @@
 		}
 	}
 
+	function handleStepKeys(event: KeyboardEvent) {
+		if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || showOrientationPrompt || (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight')) return;
+		const target = event.target;
+		if (target instanceof Element && target.closest('input, textarea, select, [contenteditable="true"], details')) return;
+		const forward = event.key === 'ArrowRight';
+		const keyboardClick = new MouseEvent('click', { bubbles: true });
+		if (phase === 'evidence' && !evidenceFromFullNetwork) {
+			if (forward && finalGuidedReading) startEnding(keyboardClick);
+			else if (forward && evidenceIndex === frames.length - 1) explore(keyboardClick);
+			else changeEvidence(forward ? 1 : -1, keyboardClick);
+		} else if (forward && phase === 'overview' && openingControlsReady) selectChapter('chapter1', keyboardClick);
+		else if (forward && (phase === 'explore' || phase === 'line-focus') && chapter !== 'opening') advance(keyboardClick);
+		else return;
+		event.preventDefault();
+	}
+
 	function explore(event: MouseEvent) {
 		keyboardNavigation = event.detail === 0;
 		selectedEdgeId = '';
@@ -496,6 +512,8 @@
 	}
 </script>
 
+<svelte:window onkeydown={handleStepKeys} />
+
 <div class="narrative-stage" data-chapter={chapter} data-narrative-phase={phase} data-evidence-frame={cameraFrame?.frameId}
 	class:motion-reduced={reducedMotion}
 	data-mobile-presentation={mobilePresentation}
@@ -521,13 +539,13 @@
 			ending={phase === 'ending'}
 			narrativePhase={networkPhase} {reducedMotion} />
 		{#if phase === 'ending'}
-			<p class="ending-future-label">IMAGINED FUTURE · NOT DOCUMENTED</p>
+			<p class="ending-future-label">An imagined future, not a Census record</p>
 		{/if}
 	</div>
 
 	{#if compactLandscape && chapter !== 'opening' && (phase === 'camera' || phase === 'direct-camera' || phase === 'evidence' || phase === 'guide-return' || phase === 'return')}
 		<div class="mobile-reading-heading">
-			<p>{chapterCopy[chapter].number} · {chapterCopy[chapter].title}</p>
+			<p>Chapter {chapterCopy[chapter].number}: {chapterCopy[chapter].title}</p>
 			<h2>{chapterCopy[chapter].line}</h2>
 		</div>
 	{/if}
@@ -543,7 +561,7 @@
 				if (phase === 'enter') finishEnter();
 				else if (chapterThreeTitleRetiring) chapterThreeTitleRetiring = false;
 			}}>
-			<p>{chapterCopy.chapter3.number} · {chapterCopy.chapter3.title}</p>
+			<p>Chapter {chapterCopy.chapter3.number}: {chapterCopy.chapter3.title}</p>
 			<h1>{chapterCopy.chapter3.line}</h1>
 			{#if phase === 'explore' && !chapterThreeTitleRetiring}
 				<button class="evidence-toggle quiet-action" onclick={() => reopenEvidence()}>Evidence + sources</button>
@@ -605,7 +623,7 @@
 		{#if chapter !== 'chapter3'}
 			{@const copy = chapterCopy[chapter]}
 			<div class="narrative-caption chapter-enter" style={`--chapter-title-duration:${entryDuration}ms`} onanimationend={(event) => { if (event.target === event.currentTarget) finishEnter(); }}>
-				<p>{copy.number} · {copy.title}</p>
+				<p>Chapter {copy.number}: {copy.title}</p>
 				<h1>{copy.line}</h1>
 			</div>
 		{/if}
@@ -634,7 +652,7 @@
 					<button type="button" class="directional-action" bind:this={evidenceBack} onclick={(event) => changeEvidence(-1, event)} disabled={evidenceIndex === 0}>{@render chevron(true)} Back</button>
 					<span class="evidence-count" aria-live="polite" aria-atomic="true" aria-label={`Evidence ${evidenceIndex + 1} of ${frames.length}: ${frame.label}`}>{evidenceIndex + 1} / {frames.length}</span>
 					{#if evidenceIndex < frames.length - 1}<button class="directional-action evidence-primary" bind:this={evidenceAction} onclick={(event) => changeEvidence(1, event)}>Next {@render chevron()}</button>
-					{:else if finalGuidedReading}<button class="directional-action evidence-primary" bind:this={evidenceAction} onclick={startEnding}>Next · Ending {@render chevron()}</button>
+					{:else if finalGuidedReading}<button class="directional-action evidence-primary" bind:this={evidenceAction} onclick={startEnding}>Next: Ending {@render chevron()}</button>
 					{:else}<button class="quiet-action evidence-primary" bind:this={evidenceAction} onclick={explore}>Return to chapter network</button>{/if}
 				{/if}
 				</nav>
@@ -666,7 +684,7 @@
 		{#if chapter !== 'chapter3'}
 			{@const copy = chapterCopy[chapter]}
 			<div class="narrative-caption chapter-live">
-				<p>{copy.number} · {copy.title}</p>
+				<p>Chapter {copy.number}: {copy.title}</p>
 				<h2>{copy.line}</h2>
 				<button class="evidence-toggle quiet-action" onclick={() => reopenEvidence()}>Evidence + sources</button>
 			</div>
@@ -704,7 +722,7 @@
 {#snippet chapterNavigation()}
 	<nav class="chapter-selection" aria-label="Choose a chapter">
 		{#each visibleChapterChoices as chapterChoice (chapterChoice)}
-			<button class="directional-action" onclick={(event) => selectChapter(chapterChoice, event)}>{chapterCopy[chapterChoice].number} · {chapterCopy[chapterChoice].title} {@render chevron()}</button>
+			<button class="directional-action" onclick={(event) => selectChapter(chapterChoice, event)}>{chapterCopy[chapterChoice].number} {chapterCopy[chapterChoice].title} {@render chevron()}</button>
 		{/each}
 	</nav>
 {/snippet}
@@ -715,12 +733,12 @@
 		{@const asset = archiveAssets[frame.archivalItemId]}
 		<section use:watchEvidenceScroll class="chapter-evidence chapter-two-reading" data-chapter-two-shot={shot} aria-label={frame.label}>
 			{#if shot === 'community'}
-				<h2>1936 · A neighborhood in Los Angeles</h2>
+				<h2>1936: A neighborhood in Los Angeles</h2>
 				<ArchiveArtifact {asset} evidenceDetail={frame} />
 				<p class="evidence-narrative">{evidenceReading[frame.frameId]}</p>
 			{:else}
 				<h2>{selectedMexicanContext ? mexican1930Context.heading : frame.textHeading ?? (shot === 'sample' ? '1970 · Origin or descent' : '1980 · Spanish/Hispanic origin')}</h2>
-				<p class="chapter-two-scope">{shot === 'sample' ? 'Separate origin question · 5% population sample' : shot === 'origin' ? 'Separate origin question · asked of everyone' : 'Enumerator instructions · Color or Race'}</p>
+				<p class="chapter-two-scope">{shot === 'sample' ? 'A separate origin question, asked of a 5% sample' : shot === 'origin' ? 'A separate origin question, asked of everyone' : 'Enumerator instructions for “Color or Race”'}</p>
 				{#if frame.showImage}<ArchiveArtifact {asset} evidenceDetail={frame} />{/if}
 				{#each frame.documentImages ?? [] as document (document.file)}
 					<figure class="chapter-two-instruction">
@@ -762,9 +780,9 @@
 	{@const asset = archiveAssets[frame.archivalItemId]}
 	{@const paperAnnotation = chapter === 'chapter1'}
 	<section use:watchEvidenceScroll class="chapter-evidence" data-chapter-one-frame={paperAnnotation ? frame.frameId : undefined} aria-label={`${copy.title}: historical evidence, editorial context, and sources`}>
-		{#if paperAnnotation}<p class="selected-edge-note">{frame.frameId === '1930-enumerator-rules' ? 'SOURCE-ART CONTEXT · MIXED BLACK · 1920–1930' : 'SELECTED SOURCE LINE · CHINESE → 1930'}</p>{/if}
-		<p class="perspective-label">{frame.perspective === 'institutional' ? 'INSTITUTIONAL CLASSIFICATION' : frame.perspective === 'testimony' ? 'NAMED TESTIMONY / ARGUMENT' : frame.perspective === 'collective' ? 'COLLECTIVE POLITICAL EXPERIENCE' : 'LIVED PLACE / PERSON'}</p>
-		{#if association}<p class="association-label">{association.associationType === 'directEvidence' ? 'DOCUMENTARY WORDING' : 'HISTORICAL CONTEXT'} · {association.label}</p>{/if}
+		{#if paperAnnotation}<p class="selected-edge-note">{frame.frameId === '1930-enumerator-rules' ? 'From the earlier artwork: Mixed Black, 1920–1930' : 'Selected line: Chinese to 1930'}</p>{/if}
+		<p class="perspective-label">{frame.perspective === 'institutional' ? 'How the institution classified people' : frame.perspective === 'testimony' ? 'A named account' : frame.perspective === 'collective' ? 'Collective political experience' : 'A person and place'}</p>
+		{#if association}<p class="association-label">{association.associationType === 'directEvidence' ? 'From the document' : 'Historical context'}: {association.label}</p>{/if}
 		{#if frame.showImage}
 			<ArchiveArtifact {asset} evidenceDetail={frame} />
 		{:else}
@@ -784,7 +802,7 @@
 			</div>
 
 		{/if}
-		{#if frame.visualBlocked}<p class="visual-blocked">VISUAL BLOCKED · {frame.visualBlocked}</p>{/if}
+		{#if frame.visualBlocked}<p class="visual-blocked">Image unavailable: {frame.visualBlocked}</p>{/if}
 		<div class="evidence-copy">
 			<p class="historical-evidence evidence-narrative">{evidenceReading[frame.frameId]}</p>
 			{#if frame.frameId === 'island-census-scope'}<p class="evidence-narrative">Hawaiʻi is not one of these four Island Areas.</p>{/if}
@@ -848,7 +866,7 @@
 	.narrative-stage[data-chapter="chapter1"] .narrative-network { contain: paint; }
 	.narrative-caption { position: absolute; z-index: 4; left: 8%; top: 5%; max-width: 80%; color: var(--paper); }
 	.narrative-caption h1, .narrative-caption h2 { margin: 4px 0; font: 400 clamp(18px, 3rem, 48px)/1.08 Georgia, serif; }
-	.narrative-caption p { margin: 0; color: var(--muted); font: 12px/1.35 "SFMono-Regular", Consolas, monospace; }
+	.narrative-caption p { margin: 0; color: #d5c18d; font: 500 12px/1.35 "Helvetica Neue", Helvetica, Arial, sans-serif; letter-spacing: .025em; }
 	.chapter-three-title { top: auto; bottom: 15.5%; width: max-content; isolation: isolate; pointer-events: none; }
 	.chapter-three-title::before { content: ""; position: absolute; z-index: -1; inset: -10px -18px; background: radial-gradient(ellipse at 48% 52%, #111315f2 0%, #111315dd 58%, #11131500 80%); }
 	.chapter-three-title h1 { font-size: clamp(17.35px, 2.5626vw, 33.91px); max-width: 29ch; text-wrap: balance; text-shadow: 0 1px 4px #111315, 0 0 9px #111315; }
@@ -893,7 +911,7 @@
 	.opening-handoff { position: absolute; z-index: 4; inset: 0; pointer-events: none; }
 	.opening-handoff button { position: absolute; border: 0; min-height: 44px; background: #111315ed; color: var(--paper); cursor: pointer; pointer-events: auto; }
 	.opening-next { top: 50%; right: max(2%, env(safe-area-inset-right)); transform: translateY(-50%); display: flex; align-items: center; gap: 14px; padding: 0 12px; font: 32px/1 Georgia, serif; }
-	.opening-next-label, .opening-replay, .opening-motion { font: 12px/1.3 "SFMono-Regular", Consolas, monospace; }
+	.opening-next-label, .opening-replay, .opening-motion { font: 12px/1.3 "Helvetica Neue", Helvetica, Arial, sans-serif; }
 	.opening-replay { left: max(4%, env(safe-area-inset-left)); bottom: max(2%, env(safe-area-inset-bottom)); padding: 0 10px; }
 	.opening-motion { left: max(calc(4% + 120px), calc(env(safe-area-inset-left) + 120px)); bottom: max(2%, env(safe-area-inset-bottom)); padding: 0 10px; }
 	.opening-first-handoff .opening-next.nga-navigation {
@@ -933,7 +951,7 @@
 		padding: 0 3px 6px 5px;
 		background: transparent;
 	}
-	.nga-navigation .opening-next-label { font: 500 13px/1.18 "SFMono-Regular", Consolas, monospace; text-align: left; }
+	.nga-navigation .opening-next-label { font: 500 13px/1.18 "Helvetica Neue", Helvetica, Arial, sans-serif; text-align: left; }
 	.nga-navigation .nga-chapter-number { display: block; margin-bottom: 3px; font-size: 11px; }
 	.nga-navigation:is(:hover, :focus-visible, :active) { color: #f0d5a1; }
 	.nga-navigation:focus-visible { outline: 0; box-shadow: inset 0 0 0 2px #f0d5a1; }
@@ -944,18 +962,18 @@
 	@keyframes opening-destination-cue { 0%, 72% { opacity: 1; } 100% { opacity: 0; } }
 	.motion-reduced .opening-next-label { animation-timing-function: steps(1, end); }
 	.chapter-menu { position: absolute; z-index: 4; top: 4%; right: 3%; width: min(440px, 34%); padding: 10px 14px 12px; border-left: 1px solid var(--accent); background: #111315e8; color: var(--paper); }
-	.chapter-menu > p { margin: 0 0 8px; color: var(--accent); font: 9px/1.4 "SFMono-Regular", Consolas, monospace; }
+	.chapter-menu > p { margin: 0 0 8px; color: var(--accent); font: 9px/1.4 "Helvetica Neue", Helvetica, Arial, sans-serif; }
 	.chapter-menu > .network-provenance { margin: 8px 0 0; color: var(--muted); font-size: 11px; }
 	.chapter-selection { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px 14px; }
-	.chapter-selection button, .chapter-menu-actions button { min-width: 0; border: 0; border-bottom: 1px solid #53605a; padding: 6px 0; background: transparent; color: var(--paper); text-align: left; font: 10px/1.35 "SFMono-Regular", Consolas, monospace; overflow-wrap: anywhere; cursor: pointer; }
+	.chapter-selection button, .chapter-menu-actions button { min-width: 0; border: 0; border-bottom: 1px solid #53605a; padding: 6px 0; background: transparent; color: var(--paper); text-align: left; font: 10px/1.35 "Helvetica Neue", Helvetica, Arial, sans-serif; overflow-wrap: anywhere; cursor: pointer; }
 	.chapter-menu-actions { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 8px; }
 	.orientation-prompt { position: absolute; z-index: 20; inset: 0; width: auto; height: auto; max-width: none; max-height: none; margin: 0; border: 0; display: grid; align-content: center; justify-items: start; gap: 10px; padding: 8%; background: #111315f7; color: var(--paper); }
-	.orientation-prompt p { margin: 0; color: var(--muted); font: 10px/1.5 "SFMono-Regular", Consolas, monospace; }
+	.orientation-prompt p { margin: 0; color: var(--muted); font: 10px/1.5 "Helvetica Neue", Helvetica, Arial, sans-serif; }
 	.orientation-prompt p:first-child { color: var(--accent); }
 	.orientation-prompt h2 { max-width: 13em; margin: 0; font: 400 clamp(24px, 5vw, 42px)/1.08 Georgia, serif; }
 	.orientation-prompt button { min-height: 44px; margin-top: 8px; border: 0; border-bottom: 1px solid var(--accent); padding: 8px 0; background: transparent; color: var(--paper); cursor: pointer; }
 		.line-focus-actions { position: absolute; z-index: 4; left: 3%; top: 3%; display: grid; gap: 4px; max-width: 290px; color: var(--paper); }
-		.line-focus-actions p { margin: 0; color: var(--muted); font: 8px/1.4 "SFMono-Regular", Consolas, monospace; }
+		.line-focus-actions p { margin: 0; color: var(--muted); font: 8px/1.4 "Helvetica Neue", Helvetica, Arial, sans-serif; }
 	.ending-caption { z-index: 5; top: auto; bottom: 4%; pointer-events: none; }
 	.narrative-stage[data-narrative-phase="ending"] { background: #000; }
 	.finale { animation: finale-black var(--ending-fade) var(--ending-fade-start) ease-in-out both; }
@@ -965,7 +983,7 @@
 		inset: 6.5% 2.5% auto auto;
 		margin: 0;
 		color: #f3d397;
-		font: 600 clamp(9px, 0.9vw, 14px)/1.3 "SFMono-Regular", Consolas, monospace;
+		font: 600 clamp(9px, 0.9vw, 14px)/1.3 "Helvetica Neue", Helvetica, Arial, sans-serif;
 		text-align: right;
 	}
 	@keyframes finale-black { from { opacity: 1; } to { opacity: 0; } }
@@ -973,12 +991,12 @@
 	.located-evidence { position: absolute; z-index: 5; right: 4%; top: 18%; width: min(460px, 30%); height: 72%; max-height: 72%; display: grid; grid-template-rows: minmax(0, 1fr) auto; overflow: hidden; pointer-events: auto; background: #111315f2; padding: 12px; }
 	.located-evidence.direct-outgoing { opacity: 0; transition: opacity 220ms ease-out; pointer-events: none; }
 	.located-evidence.chapter-one-annotation { top: 12%; right: 3%; width: min(470px, 30%); height: 76%; max-height: 76%; padding: 16px 18px; border-left: 2px solid #9a8d70; background: #e9e2d2; color: #29271f; }
-	.chapter-one-annotation .selected-edge-note { margin: 0 0 7px; color: #6b6048; font: 8px/1.4 "SFMono-Regular", Consolas, monospace; }
+	.chapter-one-annotation .selected-edge-note { margin: 0 0 7px; color: #6b6048; font: 8px/1.4 "Helvetica Neue", Helvetica, Arial, sans-serif; }
 	.chapter-one-annotation .perspective-label { color: #625e52; }
 	.chapter-one-annotation .association-label { color: #725e38; }
 	.chapter-one-annotation .evidence-copy { padding: 8px 0; background: transparent; }
 	.chapter-one-annotation .evidence-copy p { color: #302d26; font: 13px/1.5 Georgia, "Times New Roman", serif; }
-	.chapter-one-annotation .source-provenance { margin-top: 8px; border-top: 1px solid #b6ad98; padding-top: 7px; color: #554f43; font: 9px/1.5 "SFMono-Regular", Consolas, monospace; }
+	.chapter-one-annotation .source-provenance { margin-top: 8px; border-top: 1px solid #b6ad98; padding-top: 7px; color: #554f43; font: 9px/1.5 "Helvetica Neue", Helvetica, Arial, sans-serif; }
 	.chapter-one-annotation .source-provenance summary { color: #655536; cursor: pointer; }
 	.chapter-one-annotation .source-provenance p { margin: 7px 0; }
 	.chapter-one-annotation .source-provenance a { color: #5d543f; text-underline-offset: 2px; }
@@ -991,7 +1009,7 @@
 	.chapter-one-documents { display: grid; gap: 12px; margin: 12px 0; }
 	.chapter-one-documents figure { margin: 0; }
 	.chapter-one-documents img { display: block; width: 100%; height: auto; }
-	.chapter-one-documents figcaption { margin-top: 5px; color: #4f4739; font: 10px/1.4 "SFMono-Regular", Consolas, monospace; }
+	.chapter-one-documents figcaption { margin-top: 5px; color: #4f4739; font: 10px/1.4 "Helvetica Neue", Helvetica, Arial, sans-serif; }
 	.located-evidence.wong-annotation { background: #26221e; border-color: #b69269; }
 	.wong-annotation .chapter-evidence, .wong-annotation .documentary-summary, .wong-annotation .text-evidence,
 	.wong-annotation .evidence-copy p, .wong-annotation .evidence-actions button { color: #f6ead7; }
@@ -1022,12 +1040,12 @@
 	.chapter-two-reading p { margin: 8px 0; font: 15px/1.4 Georgia, serif; }
 	.chapter-two-context { margin-block: 16px; padding-top: 12px; border-top: 1px solid #726856; }
 	.chapter-two-context h3 { margin: 0; font: 400 19px/1.2 Georgia, serif; }
-	.chapter-two-reading .chapter-two-context-note, .chapter-two-context a { color: #ead5a4; font: 12px/1.45 "SFMono-Regular", Consolas, monospace; }
+	.chapter-two-reading .chapter-two-context-note, .chapter-two-context a { color: #ead5a4; font: 12px/1.45 "Helvetica Neue", Helvetica, Arial, sans-serif; }
 	.chapter-two-source .evidence-sources { margin-top: 8px; font-size: inherit; }
 
 	.chapter-two-instruction { margin: 12px 0; }
 	.chapter-two-instruction img { display: block; width: 100%; }
-	.chapter-two-instruction figcaption { margin-top: 5px; color: #d0c6b0; font: 10px/1.3 "SFMono-Regular", Consolas, monospace; }
+	.chapter-two-instruction figcaption { margin-top: 5px; color: #d0c6b0; font: 10px/1.3 "Helvetica Neue", Helvetica, Arial, sans-serif; }
 	.chapter-two-source { padding-top: 6px; border-top: 1px solid #726856; }
 	.chapter-two-source a { color: #ead5a4; }
 	.chapter-two-evidence .evidence-actions { margin-top: 5px; background: #171a1b; }
@@ -1039,26 +1057,26 @@
 
 	.chapter-two-reading[data-chapter-two-shot="absence"] h2 { margin-block: 16px; }
 	.located-evidence.territorial-context { top: 12%; max-height: 78%; width: min(360px, 26%); }
-	.camera-caption { position: absolute; z-index: 3; top: 3.5%; right: 4%; max-width: min(44%, 340px); margin: 0; color: #aab3af; text-align: right; font: 12px/1.35 "SFMono-Regular", Consolas, monospace; text-shadow: 0 1px 4px #111315; pointer-events: none; }
+	.camera-caption { position: absolute; z-index: 3; top: 3.5%; right: 4%; max-width: min(44%, 340px); margin: 0; color: #aab3af; text-align: right; font: 12px/1.35 "Helvetica Neue", Helvetica, Arial, sans-serif; text-shadow: 0 1px 4px #111315; pointer-events: none; }
 	.evidence-actions { position: sticky; bottom: 0; background: #111315; display: flex; justify-content: space-between; gap: 12px; align-items: center; margin-top: 14px; }
 	.evidence-actions button { pointer-events: auto; position: relative; z-index: 6; border: 0; border-bottom: 1px solid currentColor; padding: 8px 0; background: transparent; color: var(--paper); cursor: pointer; min-height: 44px; }
 	.evidence-actions button:disabled { opacity: .3; cursor: default; }
-	.evidence-actions span { color: var(--muted); font: 10px/1.4 "SFMono-Regular", Consolas, monospace; }
+	.evidence-actions span { color: var(--muted); font: 10px/1.4 "Helvetica Neue", Helvetica, Arial, sans-serif; }
 	.documentary-summary { font: 400 22px/1.5 Georgia, serif; color: var(--paper); }
 	.text-evidence { margin: 12px 0; font: 18px/1.5 Georgia, serif; color: var(--paper); }
-	.perspective-label { margin: 0 0 6px; color: #b6cbc5; font: 10px/1.4 "SFMono-Regular", Consolas, monospace; }
-	.visual-blocked { border-left: 1px solid #d6b473; padding-left: 8px; color: #d6b473; font: 10px/1.4 "SFMono-Regular", Consolas, monospace; }
-	.association-label { color: var(--accent); margin: 0 0 8px; font: 9px/1.4 "SFMono-Regular", Consolas, monospace; }
+	.perspective-label { margin: 0 0 6px; color: #c4d4cd; font: 600 10px/1.4 "Helvetica Neue", Helvetica, Arial, sans-serif; letter-spacing: .015em; }
+	.visual-blocked { border-left: 1px solid #d6b473; padding-left: 8px; color: #d6b473; font: 10px/1.4 "Helvetica Neue", Helvetica, Arial, sans-serif; }
+	.association-label { color: #d8c28e; margin: 0 0 8px; font: 400 10px/1.4 "Helvetica Neue", Helvetica, Arial, sans-serif; }
 	.chapter-evidence { min-height: 0; overflow: auto; color: var(--paper); }
-	.evidence-sources { color: var(--accent); font: 8px/1.5 "SFMono-Regular", Consolas, monospace; }
+	.evidence-sources { color: #b7aa86; font: 400 10px/1.5 "Helvetica Neue", Helvetica, Arial, sans-serif; }
 	.evidence-copy { background: #111315ed; padding: 8px 10px; }
-	.evidence-copy p { margin: 0 0 8px; padding: 0; font: 11px/1.45 "SFMono-Regular", Consolas, monospace; }
+	.evidence-copy p { margin: 0 0 8px; padding: 0; font: 11px/1.45 "Helvetica Neue", Helvetica, Arial, sans-serif; }
 	.evidence-sources { display: grid; gap: 5px; }
 	.evidence-sources a { width: fit-content; color: inherit; text-decoration-color: #b6a771; text-underline-offset: 3px; pointer-events: auto; }
 	.evidence-sources a:hover { color: var(--paper); }
 	.process-note { position: absolute; z-index: 4; left: 8%; bottom: 18%; width: min(620px, 72%); max-height: 40%; overflow: auto; padding: 14px 18px; border-left: 1px solid var(--accent); background: #111315eb; color: var(--paper); }
 	.process-note h3 { margin: 0 0 8px; font: 400 18px/1.1 Georgia, serif; }
-	.process-note p { margin: 0 0 8px; color: #b7bfba; font: 10px/1.5 "SFMono-Regular", Consolas, monospace; }
+	.process-note p { margin: 0 0 8px; color: #b7bfba; font: 10px/1.5 "Helvetica Neue", Helvetica, Arial, sans-serif; }
 	.memory-pause { animation: hold-memory var(--chapter-memory) linear; }
 	.return-action { border: 0; border-bottom: 1px solid currentColor; padding: 5px 0; color: var(--paper); background: transparent; cursor: pointer; pointer-events: auto; }
 
@@ -1143,7 +1161,7 @@
 		min-height: 44px;
 		min-width: 44px;
 		padding: 6px 3px 6px 22px;
-		font: 500 13px/1.3 "SFMono-Regular", Consolas, monospace;
+		font: 500 13px/1.3 "Helvetica Neue", Helvetica, Arial, sans-serif;
 		text-align: left;
 	}
 	:is(.evidence-actions, .ending-caption, .line-focus-actions) button,
@@ -1196,7 +1214,7 @@
 		margin: 8px 0 0;
 		padding: 8px 0 0;
 		border-top: 1px solid #726856;
-		font: 12px/1.45 "SFMono-Regular", Consolas, monospace;
+		font: 12px/1.45 "Helvetica Neue", Helvetica, Arial, sans-serif;
 	}
 	.chapter-evidence :is(.source-provenance, .chapter-two-source) summary { min-height: 44px; padding-block: 12px; cursor: pointer; }
 	.source-provenance .evidence-sources { font-size: inherit; }
@@ -1214,7 +1232,7 @@
 	@keyframes opening-title { 0%, 100% { opacity: 0; } 20%, 63% { opacity: 1; } }
 	.located-evidence { grid-template-rows: minmax(0, 1fr) auto; }
 	.located-evidence:has(.evidence-scroll-hint) { row-gap: 6px; }
-	.evidence-scroll-hint { margin: 0; padding-top: 4px; border-top: 1px solid currentColor; color: #c2cbc5; font: 11px/1.25 "SFMono-Regular", Consolas, monospace; }
+	.evidence-scroll-hint { margin: 0; padding-top: 4px; border-top: 1px solid currentColor; color: #c2cbc5; font: 11px/1.25 "Helvetica Neue", Helvetica, Arial, sans-serif; }
 	.scroll-hint-hidden { visibility: hidden; }
 	[data-evidence-frame="1930-enumerator-rules"] .chapter-evidence :is(.evidence-copy, .source-provenance) { border: 0; }
 	[data-evidence-frame="1930-enumerator-rules"] .source-provenance summary { text-decoration: underline; text-underline-offset: 3px; }
@@ -1259,7 +1277,7 @@
 	.chapter-one-annotation:not(.wong-annotation) details[open] summary { color: #625846; }
 	.ending-caption { display: grid; left: auto; right: 4%; grid-template-columns: max-content max-content; column-gap: 16px; border-left: 0; padding: 0; }
 	.ending-caption .ending-explore { grid-column: 1 / -1; justify-self: start; }
-	.ending-caption .return-action { font: 500 13px/1.3 "SFMono-Regular", Consolas, monospace; }
+	.ending-caption .return-action { font: 500 13px/1.3 "Helvetica Neue", Helvetica, Arial, sans-serif; }
 	.ending-caption .return-action:is(:hover, :active) { color: #f0d5a1; }
 	@media (orientation: landscape) and (max-height: 500px) {
 		.ending-caption { top: 56%; left: auto; right: max(20px, env(safe-area-inset-right)); bottom: auto; grid-template-columns: max-content; justify-items: start; row-gap: 6px; }
@@ -1281,10 +1299,10 @@
 	@keyframes opening-invitation { 50% { transform: translateX(4px); } }
 	.ending-card { position: absolute; z-index: 5; top: 21%; left: 5%; width: min(500px, 45%); padding: 22px 26px; background: #080a0be0; color: var(--paper); pointer-events: none; }
 	.ending-title h1 { margin: 8px 0 18px; font: 400 clamp(27px, 3vw, 40px)/1.12 Georgia, serif; text-wrap: balance; }
-	.ending-title p { margin: 0; color: #d9c599; font: 11px/1.3 "SFMono-Regular", Consolas, monospace; }
-	.ending-author { margin: 0; color: #f0eee7; font: 11px/1.4 "SFMono-Regular", Consolas, monospace; }
+	.ending-title p { margin: 0; color: #d9c599; font: 11px/1.3 "Helvetica Neue", Helvetica, Arial, sans-serif; }
+	.ending-author { margin: 0; color: #f0eee7; font: 11px/1.4 "Helvetica Neue", Helvetica, Arial, sans-serif; }
 	.ending-honor { position: absolute; z-index: 5; top: 57%; left: 5%; width: min(425px, 43%); padding: 15px 18px; background: #080a0be0; color: #a9afa9; pointer-events: none; }
-	.ending-honor p { margin: 0 0 5px; font: 10px/1.35 "SFMono-Regular", Consolas, monospace; }
+	.ending-honor p { margin: 0 0 5px; font: 10px/1.35 "Helvetica Neue", Helvetica, Arial, sans-serif; }
 	.ending-honor p:last-child { margin-bottom: 0; }
 	.ending-honor .ending-honor-title { margin-bottom: 10px; color: #d9c599; font-size: 11px; }
 	.ending-honor .ending-honor-team { color: #f0eee7; }
@@ -1299,7 +1317,7 @@
 	.reading-note { margin-block: 14px; padding-inline-start: 9px; border-inline-start: 1px solid #938566; font-size: 12px; }
 	.reading-note a { color: var(--accent); }
 	.chapter-menu-exploring { top: 2%; left: auto; right: 4%; width: min(620px, 62%); border: 0; padding: 0; background: transparent; display: grid; justify-items: end; gap: 5px; }
-	.chapter-menu-exploring > .network-provenance { margin: 0; max-width: 62ch; color: var(--muted); font: 11px/1.45 "SFMono-Regular", Consolas, monospace; text-align: right; }
+	.chapter-menu-exploring > .network-provenance { margin: 0; max-width: 62ch; color: var(--muted); font: 11px/1.45 "Helvetica Neue", Helvetica, Arial, sans-serif; text-align: right; }
 	.chapter-menu-exploring .chapter-menu-actions { margin: 0; justify-content: flex-end; }
 	.explore-chapter-row { position: absolute; z-index: 4; left: 4%; right: 4%; bottom: max(12px, env(safe-area-inset-bottom)); pointer-events: auto; }
 	.explore-chapter-row .chapter-selection { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -1368,7 +1386,7 @@
 		pointer-events: none;
 		text-shadow: 0 1px 5px #111315, 0 1px 12px #111315;
 	}
-	.mobile-reading-heading p { margin: 0 0 3px; color: var(--muted); font: 11px/1.25 "SFMono-Regular", Consolas, monospace; }
+	.mobile-reading-heading p { margin: 0 0 3px; color: var(--muted); font: 11px/1.25 "Helvetica Neue", Helvetica, Arial, sans-serif; }
 	.mobile-reading-heading h2 { margin: 0; max-width: 34ch; font: 400 14.11px/1.15 Georgia, serif; text-wrap: balance; }
 	.compact-landscape .camera-caption { top: max(18px, env(safe-area-inset-top)); right: max(18px, env(safe-area-inset-right)); color: var(--paper); font-size: 13px; }
 	.compact-landscape :global(.category-label:is(.evidence-label, .reading-endpoint)),
