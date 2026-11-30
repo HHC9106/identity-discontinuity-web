@@ -1444,10 +1444,10 @@
 		letter-spacing: 0;
 	}
 	.chapter-one-annotation .chapter-evidence > .selected-edge-note { color: #716a5b; }
-	.chapter-one-annotation .chapter-evidence > .perspective-label { color: #3f3a32; font-size: 14px; font-weight: 400; }
-	.chapter-two-evidence .chapter-evidence > .perspective-label { color: #b8bfba; font-size: 14px; font-weight: 400; letter-spacing: .015em; }
+	.chapter-one-annotation .chapter-evidence > .perspective-label { color: #756343; font-size: 14px; font-weight: 400; }
+	.chapter-two-evidence .chapter-evidence > .perspective-label { color: #d8c28e; font-size: 14px; font-weight: 400; letter-spacing: .015em; }
 	.wong-annotation .chapter-evidence > .selected-edge-note { color: #cbbba5; }
-	.wong-annotation .chapter-evidence > .perspective-label { color: #f3e5cf; font-size: 14px; font-weight: 400; }
+	.wong-annotation .chapter-evidence > .perspective-label { color: #dbc5a0; font-size: 14px; font-weight: 400; }
 	.located-evidence.wong-annotation .chapter-evidence > .association-label { color: #dbc5a0; margin-bottom: 10px; }
 	.chapter-one-annotation .chapter-evidence > .association-label { color: #756343; margin-bottom: 8px; }
 	.chapter-one-annotation .chapter-evidence .source-provenance summary {
