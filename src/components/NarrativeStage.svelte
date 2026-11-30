@@ -912,7 +912,7 @@
 	.opening-handoff { position: absolute; z-index: 4; inset: 0; pointer-events: none; }
 	.opening-handoff button { position: absolute; border: 0; min-height: 44px; background: #111315ed; color: var(--paper); cursor: pointer; pointer-events: auto; }
 	.opening-next { top: 50%; right: max(2%, env(safe-area-inset-right)); transform: translateY(-50%); display: flex; align-items: center; gap: 14px; padding: 0 12px; font: 32px/1 Georgia, serif; }
-	.opening-next-label, .opening-replay, .opening-motion { font: 12px/1.3 "Helvetica Neue", Helvetica, Arial, sans-serif; }
+	.opening-next-label, .opening-replay, .opening-motion { font: 12px/1.3 "Helvetica Neue", Helvetica, Arial, sans-serif; letter-spacing: .015em; }
 	.opening-replay { left: max(4%, env(safe-area-inset-left)); bottom: max(2%, env(safe-area-inset-bottom)); padding: 0 10px; }
 	.opening-motion { left: max(calc(4% + 120px), calc(env(safe-area-inset-left) + 120px)); bottom: max(2%, env(safe-area-inset-bottom)); padding: 0 10px; }
 	.opening-first-handoff .opening-next.nga-navigation {
@@ -1163,6 +1163,7 @@
 		min-width: 44px;
 		padding: 6px 3px 6px 22px;
 		font: 500 13px/1.3 "Helvetica Neue", Helvetica, Arial, sans-serif;
+		letter-spacing: .015em;
 		text-align: left;
 	}
 	:is(.evidence-actions, .ending-caption, .line-focus-actions) button,
