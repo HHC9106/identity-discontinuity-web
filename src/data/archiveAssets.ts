@@ -14,7 +14,7 @@ export interface ArchiveAsset {
 
 const archivePath = `${import.meta.env.BASE_URL}archives/`;
 
-const petitionRights = 'NARA catalog NAID 595390: Use Unrestricted. DocsTeach item: Public Domain, Free of Known Copyright Restrictions (Public Domain Mark 1.0). This assessment applies to these two NARA reproductions only, not UHM/Bishop Museum scans or website editorial text. Full uncropped source page converted to WebP q85. Indigenous political context is preserved; no signature animation, identity inference or Census edge verification.';
+const petitionRights = 'NARA catalog NAID 595390: Use Unrestricted. DocsTeach item: Public Domain, Free of Known Copyright Restrictions (Public Domain Mark 1.0). This applies to these two National Archives reproductions only, not to copies held by other institutions. Signers’ names are not linked to any Census category.';
 const petitionCredit = 'Petition Against the Annexation of Hawaii, 1897; Petitions and Memorials referred to the Committee on Foreign Relations, 55th Congress; Records of the U.S. Senate, RG 46; National Archives, NAID 595390. Reproduction from DocsTeach.';
 
 export const archiveAssets = {
@@ -38,7 +38,7 @@ export const archiveAssets = {
 		imageUrl: `${archivePath}loc-lange-mexican-quarter-1936.webp`,
 		sourceUrl: 'https://www.loc.gov/item/2017759630/',
 		credit: 'Dorothea Lange, photographer. Library of Congress, Prints & Photographs Division, FSA/OWI Collection, LC-DIG-fsa-8b27075 (digital file from original negative); LCCN 2017759630.',
-		rightsBasis: 'Item rights advisory: No known restrictions. The linked LOC FSA/OWI statement permits publication and distribution, with cautions for acquired third-party sources and privacy/publicity rights. Item identifies Lange, a caption-card title, and transfer from OWI, with no other credited source. This is an item/collection-based reuse assessment, not a worldwide guarantee. Full uncropped official JPEG converted to WebP q85; negative border retained. No subject Census classification is claimed.',
+		rightsBasis: 'Library of Congress rights advisory: No known restrictions. The FSA/OWI collection statement permits publication and distribution. The title comes from the original caption card. The photograph is shown in full, with the negative border. No Census classification is assigned to anyone pictured.',
 		alt: 'Dorothea Lange photograph of a Los Angeles housing alley: wooden homes, patched windows and an unidentified child beside a doorway; original negative border retained.',
 		openingClass: 'montage-lange', openingCaption: '1936 / LOS ANGELES / DOROTHEA LANGE, LOC',
 	},
@@ -46,7 +46,7 @@ export const archiveAssets = {
 		id: 'census1970Origin', title: '1970 Census questionnaire, printed Page 6, question 13b', date: '1970', institution: 'U.S. Census Bureau',
 		imageUrl: `${archivePath}census-1970-origin-field.webp`, sourceUrl: 'https://www.census.gov/content/dam/Census/programs-surveys/decennial/technical-documentation/questionnaires/1970_questionnaire.pdf',
 		credit: 'U.S. Census Bureau, 1970 questionnaire, PDF page 2 (printed Page 6).',
-		rightsBasis: 'Official Census Bureau questionnaire, U.S. Government work assessment under 17 U.S.C. 101/105. No third-party credit visible on the inspected page. Full-page grayscale derivative, 140 dpi, WebP quality 85; not a completed response.',
+		rightsBasis: 'Official Census Bureau questionnaire; a U.S. Government work, not protected by U.S. copyright (17 U.S.C. §§101, 105). Blank form, not a completed response.',
 		alt: '1970 questionnaire question 13b: origin or descent, Mexican, Puerto Rican, Cuban, Central or South American, Other Spanish, or None of these.',
 		openingClass: 'montage-1970', openingCaption: '1970 / ORIGIN OR DESCENT / CENSUS BUREAU',
 	},
@@ -54,7 +54,7 @@ export const archiveAssets = {
 		id: 'census1980', title: '1980 Census questionnaire, printed Page 2, question 7', date: '1980', institution: 'U.S. Census Bureau',
 		imageUrl: `${archivePath}census-1980-questionnaire.webp`, sourceUrl: 'https://www.census.gov/content/dam/Census/programs-surveys/decennial/technical-documentation/questionnaires/1980_short_questionnaire.pdf',
 		credit: 'U.S. Census Bureau, 1980 questionnaire, PDF page 1 (printed Page 2).',
-		rightsBasis: 'Official Census Bureau questionnaire, U.S. Government work assessment under 17 U.S.C. 101/105. No third-party credit visible on the inspected page. Full-page 80 dpi derivative, WebP quality 85; not a completed response.',
+		rightsBasis: 'Official Census Bureau questionnaire; a U.S. Government work, not protected by U.S. copyright (17 U.S.C. §§101, 105). Blank form, not a completed response.',
 		alt: '1980 Census page with separate race question 4 and Spanish/Hispanic origin or descent question 7.',
 		openingClass: 'montage-1980', openingCaption: '1980 / SPANISH-HISPANIC ORIGIN / CENSUS BUREAU',
 	},
@@ -62,7 +62,7 @@ export const archiveAssets = {
 		id: 'census1990', title: '1990 Census respondent instructions, facsimile appendix E-2', date: '1990; facsimile appendix', institution: 'U.S. Census Bureau',
 		imageUrl: `${archivePath}census-1990-instructions.webp`, sourceUrl: 'https://www.census.gov/content/dam/Census/programs-surveys/decennial/technical-documentation/questionnaires/1990_questionnaire.pdf',
 		credit: 'U.S. Census Bureau, Facsimiles of Respondent Instructions and Questionnaire Pages, E-2, PDF page 2.',
-		rightsBasis: 'Official Census Bureau publication/facsimile, U.S. Government work assessment under 17 U.S.C. 101/105. No third-party credit visible on the inspected page. Full-page grayscale derivative, 140 dpi, WebP quality 85.',
+		rightsBasis: 'Official Census Bureau publication; a U.S. Government work, not protected by U.S. copyright (17 U.S.C. §§101, 105).',
 		alt: 'Official facsimile of 1990 Census population instructions, including question 4 race guidance and question 7 Hispanic origin guidance.',
 		openingClass: 'montage-1990', openingCaption: '1990 / RESPONDENT INSTRUCTIONS / CENSUS BUREAU',
 	},
@@ -74,7 +74,7 @@ export const archiveAssets = {
 		imageUrl: `${archivePath}census-1930-population-schedule.webp`,
 		sourceUrl: 'https://www.census.gov/content/dam/Census/programs-surveys/decennial/technical-documentation/questionnaires/1930_questionnaire.pdf',
 		credit: 'U.S. Census Bureau, 1930 Population Schedule.',
-		rightsBasis: 'The Census Bureau publishes this official federal questionnaire. The form is a U.S. Government work prepared in official duties and is not protected by U.S. copyright (17 U.S.C. §§101, 105). The downloaded page is an unfilled schedule.',
+		rightsBasis: 'The Census Bureau publishes this official federal questionnaire. The form is a U.S. Government work prepared in official duties and is not protected by U.S. copyright (17 U.S.C. §§101, 105). The page shown is a blank schedule.',
 		alt: 'A blank 1930 population schedule marked as a test for applicants for appointment as census enumerator, with a color or race column.',
 		openingClass: 'montage-1930',
 		openingCaption: '1930 · POPULATION SCHEDULE · U.S. CENSUS BUREAU',
@@ -100,7 +100,7 @@ export const archiveAssets = {
 		imageUrl: `${archivePath}loc-liliuokalani-portrait.webp`,
 		sourceUrl: 'https://www.loc.gov/item/2017658685/',
 		credit: 'Library of Congress, Prints & Photographs Division, LC-DIG-ppmsca-53150 (digital file from original).',
-		rightsBasis: 'The item record states “No known restrictions on publication.” Credit the Library of Congress as specified in the item record. This portrait is historical political context, not evidence for a Census category-year relationship.',
+		rightsBasis: 'The item record states “No known restrictions on publication.” The portrait is shown as political context, not as a Census record.',
 		alt: 'An 1890s studio portrait of Liliuokalani seated in formal dress, with handwritten notes on the photographic print.',
 		openingClass: 'montage-liliuokalani',
 		openingCaption: 'CA. 1891 · LILIUOKALANI · LIBRARY OF CONGRESS',

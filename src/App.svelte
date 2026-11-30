@@ -137,7 +137,7 @@
 
 <svelte:head>
 	<title>Identity Discontinuity · 2026</title>
-	<meta name="description" content="An interactive artwork about the changing frames of U.S. Census racial and ethnic classification. Its source-derived network is not historically verified." />
+	<meta name="description" content="An interactive artwork about the changing frames of U.S. Census racial and ethnic classification. Its network is an artistic adaptation, not a verified historical dataset." />
 </svelte:head>
 
 {#snippet openingMontage(done: () => void)}

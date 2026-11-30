@@ -745,7 +745,7 @@
 	{/if}
 	{#if showOrientationPrompt}
 		<dialog open class="orientation-prompt" aria-modal="true" aria-labelledby="orientation-prompt-title">
-			<p>LANDSCAPE-FIRST MOBILE STUDY</p>
+			<p>Best viewed in landscape</p>
 			<h2 id="orientation-prompt-title">Turn your device sideways</h2>
 			<p>The network and archive are composed across a wider field.</p>
 			<button bind:this={orientationContinueButton} onclick={continueInPortrait}>Continue in Portrait</button>
@@ -806,7 +806,7 @@
 
 			<details class="chapter-two-source">
 				<summary>{@render sourceDisclosureLabel()}</summary>
-				{#if shot === 'community'}<p>The 1930 line locates the transition. The 1936 photograph is contextual, with no graph edge to 1936. The child is unnamed in the archive record.</p>{/if}
+				{#if shot === 'community'}<p>The photograph is shown for context; 1936 is not a Census year in the network. The child is not named in the archive record.</p>{/if}
 				{#if selectedMexicanContext}<p>{mexican1930Context.caveat}</p>{/if}
 				{#if frame.showImage}<p>{asset.credit} · {asset.rightsBasis}</p>{/if}
 				{#each frame.documentImages ?? [] as document (document.file)}<p>{document.caption} · {document.rights}</p>{/each}
@@ -856,7 +856,7 @@
 		{#if frame.frameId === '2000-multiple-races'}
 			<aside class="reading-note" aria-label="Civil-rights context">
 				<p class="evidence-narrative">{evidenceReading[mcdougallContext.frameId]}</p>
-				<p>{mcdougallContext.textCredit} {mcdougallContext.textStatus}</p>
+				<p>{mcdougallContext.textCredit}</p>
 				<a href={mcdougallContext.sourceUrl} target="_blank" rel="noreferrer">Read the hearing record</a>
 			</aside>
 		{/if}
@@ -872,7 +872,7 @@
 
 			{/if}
 			{#if frame.textCredit}<p>{frame.textCredit}</p>{/if}
-			{#if !frame.showImage && !frame.documentImages}<p>{frame.textStatus ?? 'Attributed source summary, not an image reproduction.'}</p>{/if}
+			{#if !frame.showImage && !frame.documentImages}<p>{frame.textStatus ?? 'Summary based on the linked source.'}</p>{/if}
 			{#each frame.documentImages ?? [] as document (document.file)}<p>{document.caption} · {document.rights}</p>{/each}
 			{#if frame.showImage}
 				<p>{asset.credit}</p>
@@ -1373,6 +1373,8 @@
 	}
 	.reading-note { margin-block: 14px; padding-inline-start: 9px; border-inline-start: 1px solid #938566; font-size: 12px; }
 	.reading-note a { color: var(--accent); }
+	/* Minimum 24px touch target (WCAG 2.5.8) for inline source links. */
+	.evidence-sources a, .chapter-two-source > a, .chapter-two-context a, .reading-note a { display: inline-flex; align-items: center; min-height: 24px; }
 	.chapter-menu-exploring { top: 2%; left: auto; right: 4%; width: max-content; max-width: min(620px, 92%); border: 0; padding: 0; background: transparent; display: flex; flex-direction: column; gap: 5px; }
 	.chapter-menu-exploring > .network-provenance { margin: 0; max-width: 62ch; color: #b8c2bd; font: 400 12px/1.45 "Helvetica Neue", Helvetica, Arial, sans-serif; text-align: left; }
 	.chapter-menu-exploring .chapter-menu-actions { width: 100%; margin: 0; justify-content: space-between; gap: 12px; }

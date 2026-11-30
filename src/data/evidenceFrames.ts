@@ -22,7 +22,7 @@ export interface EvidenceFrame extends EvidenceAssociation {
 export const mexican1930Context = {
 	frameId: '1930-mexican-rule',
 	heading: '1930 · Mexican classification instructions',
-	caveat: 'Historical context only. The instructions do not verify this graph connection.',
+	caveat: 'Historical context only. The instructions are not the source of this line.',
 };
 
 export const evidenceFrames: Record<string, EvidenceFrame[]> = {
@@ -157,8 +157,8 @@ export const evidenceFrames: Record<string, EvidenceFrame[]> = {
 		{ ...evidenceAssociations.chapter3, frameId: 'island-census-scope', showImage: false, cameraComposition: 'island-boundary', relatedCategoryIds: ['samoan', 'guamanian-or-chamorro', 'hawaiian'], rightsStatus: 'federal-work-assessment', sourceUrl: 'https://www.census.gov/programs-surveys/decennial-census/decade/2020/planning-management/count/island-areas.html', label: 'Island Areas / distinct enumeration histories', textHeading: 'One frame / different histories', textCredit: 'U.S. Census Bureau, Counting the Island Areas; attributed summary.', verifiedClaim: 'The Census Bureau reports its first decennial censuses of American Samoa and Guam in 1920 and CNMI in 1970. For the U.S. Virgin Islands it describes a 1917 census, a territory-government census in 1930, and Bureau enumeration in 1940. Hawaii is not one of these four Island Areas. The highlighted source-art categories provide geographic context, not verification of their Category-Year edges.' },
 	],
 	chapter4: [
-		{ ...evidenceAssociations.chapter4, archivalItemId: 'census1990', frameId: '1990-race-instructions', showImage: true, cameraComposition: 'year', relatedYearIds: ['year-1990'], sourceUrl: 'https://www.census.gov/programs-surveys/decennial-census/technical-documentation/questionnaires.1990_Census.html', label: '1990 / respondent instructions', detailLabel: 'Question 4 / race guidance / official facsimile E-2', detailCrop: { left: 0.52, top: 0.33, width: 0.41, height: 0.222, aspect: 1.427 }, verifiedClaim: 'The 1990 respondent instructions say to fill one circle for the race each person considers himself or herself to be. The official facsimile also reproduces separate Hispanic-origin guidance for question 7. It is not an individual completed return. Compare this wording with the explicit one-or-more-races instruction on the 2000 form.' },
-		{ ...evidenceAssociations.chapter4, frameId: 'ryan-graham-1997', showImage: false, cameraComposition: 'year-comparison', relatedYearIds: ['year-2000'], cameraYearIds: ['year-1990', 'year-2000'], associationType: 'contextual', rightsStatus: 'short-attributed-excerpt', sourceUrl: 'https://www.govinfo.gov/content/pkg/CHRG-105hhrg45174/html/CHRG-105hhrg45174.htm', label: 'Ryan Graham / May 22, 1997 hearing', textHeading: 'Who names the person?', textBody: 'It is not how you see me; it is how I see myself that is important.', textCredit: 'Ryan Graham, Project RACE, oral testimony, May 22, 1997; House hearing Serial 105-57, GPO 1998. Locate the oral statement beginning My name is Ryan Graham in the linked text.', textStatus: 'Short verbatim excerpt checked against the official hearing text; quotation does not imply endorsement or a Census response.', verifiedClaim: 'Ryan Graham made this statement during the 1997 hearings on Federal Measures of Race and Ethnicity and the Implications for the 2000 Census. The location at 2000 denotes the hearing topic, not a Census year for the testimony or an invented multiracial edge.' },
+		{ ...evidenceAssociations.chapter4, archivalItemId: 'census1990', frameId: '1990-race-instructions', showImage: true, cameraComposition: 'year', relatedYearIds: ['year-1990'], sourceUrl: 'https://www.census.gov/programs-surveys/decennial-census/technical-documentation/questionnaires.1990_Census.html', label: '1990 / respondent instructions', detailLabel: 'Question 4 / race instructions', detailCrop: { left: 0.52, top: 0.33, width: 0.41, height: 0.222, aspect: 1.427 }, verifiedClaim: 'The 1990 respondent instructions say to fill one circle for the race each person considers himself or herself to be. The official facsimile also reproduces separate Hispanic-origin guidance for question 7. It is not an individual completed return. Compare this wording with the explicit one-or-more-races instruction on the 2000 form.' },
+		{ ...evidenceAssociations.chapter4, frameId: 'ryan-graham-1997', showImage: false, cameraComposition: 'year-comparison', relatedYearIds: ['year-2000'], cameraYearIds: ['year-1990', 'year-2000'], associationType: 'contextual', rightsStatus: 'short-attributed-excerpt', sourceUrl: 'https://www.govinfo.gov/content/pkg/CHRG-105hhrg45174/html/CHRG-105hhrg45174.htm', label: 'Ryan Graham / May 22, 1997 hearing', textHeading: 'Who names the person?', textBody: 'It is not how you see me; it is how I see myself that is important.', textCredit: 'Ryan Graham, Project RACE, oral testimony, May 22, 1997; House hearing Serial 105-57, GPO 1998. The statement begins “My name is Ryan Graham.”', textStatus: 'Quoted from the official hearing transcript.', verifiedClaim: 'Ryan Graham made this statement during the 1997 hearings on Federal Measures of Race and Ethnicity and the Implications for the 2000 Census. The location at 2000 denotes the hearing topic, not a Census year for the testimony or an invented multiracial edge.' },
 		{ ...evidenceAssociations.chapter4, frameId: '2000-multiple-races', showImage: true, cameraComposition: 'year-context' },
 	],
 };
@@ -171,7 +171,7 @@ const communityFrame: EvidenceFrame = {
 	associationType: 'contextual', rightsStatus: 'no-known-restrictions',
 	sourceUrl: 'https://www.loc.gov/item/2017759630/',
 	label: 'Los Angeles / a place beyond the label',
-	detailLabel: 'Dorothea Lange / February 1936 / full photograph',
+	detailLabel: 'Dorothea Lange, Mexican quarter of Los Angeles',
 	detailCrop: { left: 0, top: 0, width: 1, height: 1, aspect: 1024 / 816 },
 	verifiedClaim: 'Lange\'s caption names a Mexican quarter one quarter mile from Los Angeles City Hall, describes the area as condemned for the new Union Railroad station, and records average rent of eight dollars. These are the photographer\'s caption-card observations, not independently inferred from the image. The child is not named in this record. No resident\'s Census response or self-identification is established.',
 	narrativeBridge: 'The 1930 rule makes Mexican an administrative racial label. This 1936 photograph instead records a specific housing environment facing demolition: a classification does not contain a community\'s material life. The Mexican node is an editorial reading location, not a verified person-to-category edge; 1936 is not assigned to a Census year.',
@@ -202,8 +202,8 @@ ryan.narrativeBridge = 'The 1990 instructions require one racial circle. Graham\
 export const mcdougallContext: EvidenceFrame = {
 	...ryan, frameId: 'mcdougall-civil-rights-1997', label: 'Harold McDougall / civil-rights data',
 	textHeading: 'What the count protects', textBody: undefined,
-	textCredit: 'Harold McDougall, NAACP Washington Bureau, oral testimony, May 22, 1997; House hearing Serial 105-57, GPO 1998. Attributed paraphrase, not a facsimile.',
-	textStatus: 'Documentary typesetting of an attributed summary; not an image reproduction or a blanket public-domain claim for privately authored testimony.',
+	textCredit: 'Harold McDougall, NAACP Washington Bureau, oral testimony, May 22, 1997; House hearing Serial 105-57, GPO 1998. Paraphrased from the hearing transcript.',
+	textStatus: 'Paraphrase of the testimony.',
 	verifiedClaim: 'In the same hearing, McDougall distinguishes self-definition from the Census\'s use as a record for responding to discrimination. He argues that racial data help civil-rights organizations protect people and urges caution about changes that might affect those data. This is the witness\'s argument, not an independently established prediction.',
 	narrativeBridge: 'Read alongside Graham, this testimony keeps two concerns in dialogue: recognition of a named person and preservation of evidence needed to contest discrimination. The 2000 form follows as a documented change, not proof that the debate was resolved.',
 };
@@ -214,7 +214,7 @@ petition.showImage = true;
 petition.rightsStatus = 'public-domain-marked';
 petition.sourceUrl = 'https://www.docsteach.org/documents/document/petition-against-annexation-hawaii';
 petition.textCredit = 'National Archives and Records Administration, Petition Against the Annexation of Hawaii (NAID 595390); reproduction via DocsTeach.';
-petition.detailLabel = 'Bilingual petition / selected NARA page / full image';
+petition.detailLabel = 'Petition Against Annexation, selected page';
 petition.detailCrop = { left: 0, top: 0, width: 1, height: 1, aspect: 1506 / 2500 };
 petition.visualBlocked = undefined;
 petition.verifiedClaim = 'This NARA reproduction shows a bilingual petition opposing annexation addressed to President McKinley and the Senate, with handwritten names and ages. DocsTeach identifies it as one of two pages from the larger 1897 petition. Its public-domain mark and NARA Use Unrestricted apply to this reproduction, not to UHM/Bishop Museum copies. Names are not assigned to Census categories.';
@@ -222,7 +222,7 @@ const petitionIndex = evidenceFrames.chapter3.indexOf(petition);
 evidenceFrames.chapter3.splice(petitionIndex + 1, 0, {
 	...petition, archivalItemId: 'petitionNaraWomen', frameId: 'hawaiian-womens-petition-1897',
 	label: 'Women\'s Hawaiian Patriotic League / collective opposition',
-	detailLabel: 'Women’s Hawaiian Patriotic League / selected signature sheet, no. 138',
+	detailLabel: 'Women’s Hawaiian Patriotic League, signature sheet no. 138',
 	detailCrop: { left: 0, top: 0, width: 1, height: 1, aspect: 1527 / 2500 },
 	verifiedClaim: 'The English text on this selected page identifies the Women\'s Hawaiian Patriotic League and states opposition to annexation. The rows preserve handwritten names and ages. The document supplies evidence of organized political action beyond administrative classification, not evidence of signatories\' Census responses.',
 });
