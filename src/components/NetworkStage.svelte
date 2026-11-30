@@ -790,12 +790,12 @@
 		{/each}
 	</g>
 	{#if evidenceAssociation?.associationType === 'directEvidence' && evidenceLocated && !cameraFrame?.chapterTwoShot && chapter !== 'chapter3' && (!chapterFourReading || cameraFrame)}
-		<g class="evidence-reference-layer" aria-label="Document references; not verified graph edges">
+		<g class="evidence-reference-layer" aria-label="Document references">
 			{#each [...evidenceAssociation.relatedYearIds, ...evidenceAssociation.relatedCategoryIds] as referenceId (referenceId)}
 				{@const point = networkLayout.yearPoints[referenceId] ?? networkLayout.categoryPoints[referenceId]}
 				<g class="evidence-reference" data-evidence-reference={referenceId} role="button" tabindex={evidenceTrace ? 0 : -1} aria-label={`Reopen evidence: ${evidenceAssociation.label}; ${evidenceAssociation.associationType}`} onclick={() => { if (evidenceTrace) onEvidenceOpen(referenceId); }} onkeydown={(event) => { if (evidenceTrace && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); onEvidenceOpen(referenceId); } }}>
-					<rect x={point.x - 35} y={point.y + 33} width="70" height="28" fill="#111315" />
-			<text x={point.x} y={point.y + 51} text-anchor="middle" fill="#e0cf9a" font-size="11">Document</text>
+					<rect x={point.x - 49} y={point.y + 31} width="98" height="31" fill="#111315" />
+				<text x={point.x} y={point.y + 51} text-anchor="middle" fill="#e0cf9a" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="13" font-weight="400" letter-spacing="1.15">DOCUMENT</text>
 				</g>
 			{/each}
 		</g>
