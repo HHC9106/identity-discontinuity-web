@@ -828,7 +828,7 @@
 		{/if}
 		</div>
 		{#if inspectedYearContext && selection}
-			<a class="focus-source-link" href={inspectedYearContext.sourceUrl} target="_blank" rel="noreferrer">View {inspectedYearContext.year} Census source ↗</a>
+			<a class="focus-source-link" href={inspectedYearContext.sourceUrl} target="_blank" rel="noreferrer">View {inspectedYearContext.year} Census source</a>
 		{/if}
 		{#if focusedEdgeFrame}
 			<button class="focus-evidence-command" onclick={() => onEvidenceOpen(focusedEdgeFrame?.frameId, inspectedEdge?.id)}>Document context: {mexicanContextSelected ? mexican1930Context.heading : focusedEdgeFrame.label}</button>
