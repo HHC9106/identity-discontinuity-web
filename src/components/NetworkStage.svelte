@@ -795,7 +795,7 @@
 				{@const point = networkLayout.yearPoints[referenceId] ?? networkLayout.categoryPoints[referenceId]}
 				<g class="evidence-reference" data-evidence-reference={referenceId} role="button" tabindex={evidenceTrace ? 0 : -1} aria-label={`Reopen evidence: ${evidenceAssociation.label}; ${evidenceAssociation.associationType}`} onclick={() => { if (evidenceTrace) onEvidenceOpen(referenceId); }} onkeydown={(event) => { if (evidenceTrace && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); onEvidenceOpen(referenceId); } }}>
 					<rect x={point.x - 49} y={point.y + 31} width="98" height="31" fill="#111315" />
-				<text x={point.x} y={point.y + 51} text-anchor="middle" fill="#e0cf9a" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="13" font-weight="400" letter-spacing="1.15">DOCUMENT</text>
+				<text x={point.x} y={point.y + 51} text-anchor="middle" fill="#e0cf9a" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" letter-spacing="1.15">DOCUMENT</text>
 				</g>
 			{/each}
 		</g>
