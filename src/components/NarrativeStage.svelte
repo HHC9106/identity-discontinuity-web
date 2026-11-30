@@ -1223,9 +1223,9 @@
 		margin: 8px 0 0;
 		padding: 8px 0 0;
 		border-top: 1px solid #726856;
-		font: 300 14px/1.45 "Helvetica Neue", Helvetica, Arial, sans-serif;
+		font: 400 12px/1.5 "Helvetica Neue", Helvetica, Arial, sans-serif;
 	}
-	.chapter-evidence :is(.source-provenance, .chapter-two-source) summary { min-height: 44px; padding-block: 12px; cursor: pointer; }
+	.chapter-evidence :is(.source-provenance, .chapter-two-source) summary { min-height: 44px; padding-block: 12px; font: 300 14px/1.4 "Helvetica Neue", Helvetica, Arial, sans-serif; letter-spacing: .015em; cursor: pointer; }
 	.source-provenance .evidence-sources { font-size: inherit; }
 	@media (orientation: landscape) and (max-height: 500px) {
 		.chapter-menu { top: 16px; right: 18px; left: auto; width: min(376px, 57%); }
