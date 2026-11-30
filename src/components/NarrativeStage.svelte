@@ -1447,7 +1447,10 @@
 		font: 400 12px/1.35 "Helvetica Neue", Helvetica, Arial, sans-serif;
 		color: #675536;
 	}
+	.located-evidence.wong-annotation .chapter-evidence .source-provenance :is(summary, a) { color: #dbc5a0; }
 	@media (orientation: landscape) and (max-height: 500px) {
 		.compact-landscape .chapter-one-annotation .chapter-evidence .source-provenance summary { font-size: 12px; }
 	}
+
+	.located-evidence .chapter-evidence > .perspective-label { letter-spacing: .02em; }
 </style>
