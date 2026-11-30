@@ -253,11 +253,16 @@
 		const samePosition = frame?.chapterTwoShot && start.every((value, index) => Math.abs(value - target[index]) < 0.01);
 		if (frame?.chapterTwoShot === 'absence') chapterTwoAbsenceCameraDelay = samePosition ? 0 : chapterTwoMotion.cameraMs;
 		const duration = chineseJourney ? categoryHoldEnd + chapterOneEmphasis.archiveCameraMs : chapterTwoJourney ? holdEnd + chapterTwoMotion.cameraMs : samePosition ? 0 : frame?.chapterTwoShot ? chapterTwoMotion.cameraMs : lineEntry ? chapterOneEmphasis.archiveCameraMs : shot === 'origins' ? 0 : shot === 'incoming' ? 2400 : shot === 'network' ? 1500 : evidenceCameraDuration(frame);
-		const panOnly = useLayerCamera && !openingCameraActive && !openingHandoffActive && [target, ...(lineEntry ? [lineEntry] : [])].every(box =>
+		const sameScale = [target, ...(lineEntry ? [lineEntry] : [])].every(box =>
 			Math.abs(box[2] - start[2]) < 0.01 && Math.abs(box[3] - start[3]) < 0.01);
+		// Move the SVG world as one layer. On iOS, retain the established viewBox
+		// path for zooms, but use the layer for fixed-scale pans as well.
+		const layerCamera = !openingCameraActive && !openingHandoffActive && (useLayerCamera || sameScale);
 		function displayCamera() {
-			if (panOnly) panTransform = `translate(${start[0] - cameraBox[0]}px, ${start[1] - cameraBox[1]}px)`;
-			else displayedCameraBox = cameraBox;
+			if (layerCamera) {
+				const scale = start[2] / cameraBox[2];
+				panTransform = `translate(${start[0] - cameraBox[0] * scale}px, ${start[1] - cameraBox[1] * scale}px) scale(${scale})`;
+			} else displayedCameraBox = cameraBox;
 		}
 		if (samePosition) {
 			cameraBox = target;
