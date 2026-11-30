@@ -571,10 +571,11 @@
 
 	{#if phase === 'overview'}
 		{#if openingComplete}
-			<p class="opening-network-question" style:--opening-question-fade={openingQuestionFadeMs + 'ms'}
+			<div class="opening-network-question" style:--opening-question-fade={openingQuestionFadeMs + 'ms'}
 				style:left={openingNetworkCenter.x + '%'} style:top={openingNetworkCenter.y + '%'}>
-				<span>{openingQuestionLines[0]}</span><br />{' '}<span>{openingQuestionLines[1]}</span>
-			</p>
+				<p class="opening-network-question-text"><span>{openingQuestionLines[0]}</span><br />{' '}<span>{openingQuestionLines[1]}</span></p>
+				<p class="opening-network-context">Since 1790, the U.S. Census has counted the population every ten years. This diagram connects category labels above to census years below, tracing changes in how race and origin have been classified.</p>
+			</div>
 		{/if}
 		{#if openingControlsReady}
 			<div class="opening-handoff opening-first-handoff">
@@ -895,6 +896,8 @@
 		pointer-events: none;
 		animation: opening-network-question var(--opening-question-fade) ease-out both;
 	}
+	.opening-network-question-text { margin: 0; }
+	.opening-network-context { max-width: 55ch; margin: 10px auto 0; color: #c3cbc6; font: 400 clamp(12px, 1vw, 14px)/1.45 "Helvetica Neue", Helvetica, Arial, sans-serif; text-wrap: pretty; }
 	.opening-network-question::before {
 		content: '';
 		position: absolute;
