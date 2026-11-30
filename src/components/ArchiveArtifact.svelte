@@ -28,7 +28,7 @@
 	</button>
 	<figcaption>
 		<span>{evidenceDetail?.detailLabel ?? asset.title} · {asset.date}</span>
-		<button class="archive-detail-trigger" onclick={openDetails}>Image, source + rights <span aria-hidden="true">↗</span></button>
+		<button class="archive-detail-trigger" onclick={openDetails}>Image, source + rights</button>
 	</figcaption>
 </figure>
 
@@ -42,7 +42,7 @@
 		<p class="archive-credit">{asset.credit}</p>
 		<p class="archive-rights">{asset.rightsBasis}</p>
 		<footer>
-			<a href={asset.sourceUrl} target="_blank" rel="noreferrer">Open original source <span aria-hidden="true">↗</span></a>
+			<a href={asset.sourceUrl} target="_blank" rel="noreferrer">Open original source</a>
 			<button onclick={() => detail.close()}>Close</button>
 		</footer>
 	</article>
