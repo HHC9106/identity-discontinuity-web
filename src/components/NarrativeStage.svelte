@@ -1010,7 +1010,7 @@
 	.chapter-one-documents { display: grid; gap: 12px; margin: 12px 0; }
 	.chapter-one-documents figure { margin: 0; }
 	.chapter-one-documents img { display: block; width: 100%; height: auto; }
-	.chapter-one-documents figcaption { margin-top: 5px; color: #4f4739; font: 11px/1.4 "Helvetica Neue", Helvetica, Arial, sans-serif; }
+	.chapter-one-documents figcaption { margin-top: 6px; color: #4f4739; font: 12px/1.45 "Helvetica Neue", Helvetica, Arial, sans-serif; }
 	.located-evidence.wong-annotation { background: #26221e; border-color: #b69269; }
 	.wong-annotation .chapter-evidence, .wong-annotation .documentary-summary, .wong-annotation .text-evidence,
 	.wong-annotation .evidence-copy p, .wong-annotation .evidence-actions button { color: #f6ead7; }
@@ -1046,7 +1046,7 @@
 
 	.chapter-two-instruction { margin: 12px 0; }
 	.chapter-two-instruction img { display: block; width: 100%; }
-	.chapter-two-instruction figcaption { margin-top: 5px; color: #d0c6b0; font: 11px/1.35 "Helvetica Neue", Helvetica, Arial, sans-serif; }
+	.chapter-two-instruction figcaption { margin-top: 6px; color: #d0c6b0; font: 12px/1.45 "Helvetica Neue", Helvetica, Arial, sans-serif; }
 	.chapter-two-source { padding-top: 6px; border-top: 1px solid #726856; }
 	.chapter-two-source a { color: #ead5a4; }
 	.chapter-two-evidence .evidence-actions { margin-top: 5px; background: #171a1b; }
@@ -1062,14 +1062,14 @@
 	.evidence-actions { position: sticky; bottom: 0; background: #111315; display: flex; justify-content: space-between; gap: 12px; align-items: center; margin-top: 14px; }
 	.evidence-actions button { pointer-events: auto; position: relative; z-index: 6; border: 0; border-bottom: 1px solid currentColor; padding: 8px 0; background: transparent; color: var(--paper); cursor: pointer; min-height: 44px; }
 	.evidence-actions button:disabled { opacity: .3; cursor: default; }
-	.evidence-actions span { color: var(--muted); font: 11px/1.4 "Helvetica Neue", Helvetica, Arial, sans-serif; font-variant-numeric: tabular-nums; }
+	.evidence-actions span { color: var(--muted); font: 12px/1.4 "Helvetica Neue", Helvetica, Arial, sans-serif; font-variant-numeric: tabular-nums; }
 	.documentary-summary { font: 400 22px/1.5 Georgia, serif; color: var(--paper); }
 	.text-evidence { margin: 12px 0; font: 18px/1.5 Georgia, serif; color: var(--paper); }
 	.perspective-label { margin: 0 0 6px; color: #c4d4cd; font: 600 10px/1.4 "Helvetica Neue", Helvetica, Arial, sans-serif; letter-spacing: .015em; }
 	.visual-blocked { border-left: 1px solid #d6b473; padding-left: 8px; color: #d6b473; font: 10px/1.4 "Helvetica Neue", Helvetica, Arial, sans-serif; }
 	.association-label { color: #d8c28e; margin: 0 0 8px; font: 400 10px/1.4 "Helvetica Neue", Helvetica, Arial, sans-serif; }
 	.chapter-evidence { min-height: 0; overflow: auto; color: var(--paper); }
-	.evidence-sources { color: #b7aa86; font: 400 11px/1.5 "Helvetica Neue", Helvetica, Arial, sans-serif; }
+	.evidence-sources { color: #b7aa86; font: 400 12px/1.5 "Helvetica Neue", Helvetica, Arial, sans-serif; }
 	.evidence-copy { background: #111315ed; padding: 8px 10px; }
 	.evidence-copy p { margin: 0 0 8px; padding: 0; font: 11px/1.45 "Helvetica Neue", Helvetica, Arial, sans-serif; }
 	.evidence-sources { display: grid; gap: 5px; }
@@ -1234,7 +1234,7 @@
 	@keyframes opening-title { 0%, 100% { opacity: 0; } 20%, 63% { opacity: 1; } }
 	.located-evidence { grid-template-rows: minmax(0, 1fr) auto; }
 	.located-evidence:has(.evidence-scroll-hint) { row-gap: 6px; }
-	.evidence-scroll-hint { margin: 0; padding-top: 4px; border-top: 1px solid currentColor; color: #c2cbc5; font: 11px/1.25 "Helvetica Neue", Helvetica, Arial, sans-serif; }
+	.evidence-scroll-hint { margin: 0; padding-top: 5px; border-top: 1px solid currentColor; color: #c2cbc5; font: 12px/1.4 "Helvetica Neue", Helvetica, Arial, sans-serif; letter-spacing: .015em; }
 	.scroll-hint-hidden { visibility: hidden; }
 	[data-evidence-frame="1930-enumerator-rules"] .chapter-evidence :is(.evidence-copy, .source-provenance) { border: 0; }
 	[data-evidence-frame="1930-enumerator-rules"] .source-provenance summary { text-decoration: underline; text-underline-offset: 3px; }
