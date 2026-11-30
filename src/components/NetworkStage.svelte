@@ -676,7 +676,7 @@
 					role="button"
 					tabindex={edgeEnabled ? 0 : -1}
 					aria-hidden={edgeEnabled ? undefined : true}
-					aria-label={`${category.label} to ${year.year}, ${exhibitSupplement ? 'prior exhibition mapping, year-level equivalence unverified' : `2024 source-derived edge, present in ${edge.rawDrawRecordIds.length} raw draw records`}`}
+					aria-label={`${category.label} to ${year.year}, ${exhibitSupplement ? 'adjusted category-year line; see Sources & Method' : `2024 source-derived edge, present in ${edge.rawDrawRecordIds.length} raw draw records`}`}
 					aria-pressed={selectedEdgeId === edge.id}
 					onpointerdown={(event) => { touchEdge = event.pointerType === 'touch' ? targetAt(event) : undefined; }}
 					onfocus={(event) => previewKeyboard(event, { kind: 'edge', id: edge.id })}
@@ -697,7 +697,7 @@
 		{/if}
 
 	{#if chapter === 'chapter3' || ending}
-		<g class="territorial-layer" class:ending-trace={ending} aria-label="2024 source-derived Island-to-Category visual relationships; Census verification not asserted">
+		<g class="territorial-layer" class:ending-trace={ending} aria-label="Island-to-Category relationships in the diagram; see Sources & Method">
 			{#each sourceIslandCategoryLinks as link, index (link.id)}
 				{@const category = categoryById[link.categoryId]}
 				{@const point = networkLayout.categoryPoints[link.categoryId]}
@@ -707,13 +707,13 @@
 				{@const control2Y = link.anchor.y + (point.y - link.anchor.y) * 0.7 - 60}
 				{@const geometry = `M${link.anchor.x} ${link.anchor.y} C${control1X} ${control1Y}, ${control2X} ${control2Y}, ${point.x} ${point.y}`}
 				{@const emphasized = territorialRoutes.some(route => route.island === link.islandLabel && route.category === link.categoryId)}
-				<path class="territorial-arc" class:territorial-emphasis={emphasized} class:territorial-entering={chapterThreeRelayStarted && chapter === 'chapter3' && !reducedMotion} pathLength="1" data-island-label={link.islandLabel} data-linked-category-id={link.categoryId} data-category-year-edge-ids={link.categoryYearEdgeIds.join(' ')} data-source-record-count={link.rawDrawRecordIds.length} style={`--arc-delay:${territorialArcTimings[index].start}ms;--territorial-draw:${territorialArcTimings[index].duration}ms;--island-link-color:${category.color}`} d={geometry} aria-label={`${link.islandLabel} to ${category.label}; 2024 source visual mapping, Census relationship not independently verified`} />
+				<path class="territorial-arc" class:territorial-emphasis={emphasized} class:territorial-entering={chapterThreeRelayStarted && chapter === 'chapter3' && !reducedMotion} pathLength="1" data-island-label={link.islandLabel} data-linked-category-id={link.categoryId} data-category-year-edge-ids={link.categoryYearEdgeIds.join(' ')} data-source-record-count={link.rawDrawRecordIds.length} style={`--arc-delay:${territorialArcTimings[index].start}ms;--territorial-draw:${territorialArcTimings[index].duration}ms;--island-link-color:${category.color}`} d={geometry} aria-label={`${link.islandLabel} to ${category.label}; diagram relationship; see Sources & Method`} />
 			{/each}
 			{#each sourceIslandAnchors as anchor (anchor.id)}
 				<circle class="territorial-anchor" class:territorial-emphasis={emphasizedIslands.has(anchor.label)} data-island-anchor-label={anchor.label} cx={anchor.x} cy={anchor.y} r="6" fill={anchor.color} />
 				<text class="territorial-anchor-label" class:territorial-emphasis={emphasizedIslands.has(anchor.label)} data-island-label={anchor.label} x={anchor.x} y={anchor.y - 10} text-anchor="middle">{anchor.label}</text>
 			{/each}
-			<text class="editorial-layer-label" x={networkLayout.stage.width - 24} y="72" text-anchor="end">Island to category links from the earlier artwork; Census status unverified</text>
+			<text class="editorial-layer-label" x={networkLayout.stage.width - 24} y="72" text-anchor="end">Island–Category links · See Sources & Method</text>
 		</g>
 	{/if}
 
