@@ -718,7 +718,7 @@
 				<circle class="territorial-anchor" class:territorial-emphasis={emphasizedIslands.has(anchor.label)} data-island-anchor-label={anchor.label} cx={anchor.x} cy={anchor.y} r="6" fill={anchor.color} />
 				<text class="territorial-anchor-label" class:territorial-emphasis={emphasizedIslands.has(anchor.label)} data-island-label={anchor.label} x={anchor.x} y={anchor.y - 10} text-anchor="middle">{anchor.label}</text>
 			{/each}
-			<text class="editorial-layer-label" x={networkLayout.stage.width - 24} y="72" text-anchor="end">Island–Category links · See Sources & Method</text>
+			<text class="editorial-layer-label" x={networkLayout.stage.width - 460} y="72" text-anchor="end">Island–Category links · See Sources & Method</text>
 		</g>
 	{/if}
 
