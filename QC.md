@@ -6,7 +6,7 @@
 
 **Result:** no fabricated historical material found. One source-credit error, one factual error, three wording issues.
 
-**Status (re-checked at `452c3bc`):** items 1–5 below are fixed in `ced8845`, `6a8ba9b`, `ef9f585` and `452c3bc`. The two LOC items under "Not verified" are still open.
+**Status (re-checked at `452c3bc`):** items 1–5 below are fixed in `ced8845`, `6a8ba9b`, `ef9f585` and `452c3bc`. The two LOC items are now confirmed by a reviewer (see below).
 
 ## Needs fixing
 
@@ -42,24 +42,48 @@
 - **Island Areas** (Census Bureau page): American Samoa and Guam 1920; CNMI 1970; USVI 1917, then a territory-government census 1930, then the Bureau 1940.
 - **`censusYearContext` 1820/1860/1890/1900/1910/1960** against Census Bureau year pages and the MREAD history page: match, including 1860 Chinese on the California form only, 1910 first "Other", and 1960 Alaska/Hawaii-only categories.
 
-## Not verified (needs a manual browser check)
+## LOC items (confirmed by reviewer)
 
-The LOC site (loc.gov) returns 403 to automated requests.
+This audit could not read loc.gov: automated requests return 403, and direct browser visits may hit a security check. A reviewer has since confirmed both items against the official LOC catalog records:
 
-- **Lange, LCCN 2017759630:** the caption-card wording (City Hall; Union Railroad station) and the "she described" attribution.
-- **Liliʻuokalani portrait, LCCN 2017658685:** the "ca. 1891" date and the title wording.
+- **Lange, LCCN 2017759630** ([record](https://www.loc.gov/item/2017759630/)): the title is taken from the caption card, and the record mentions City Hall and the Union Railroad station. This matches the site copy.
+- **Liliʻuokalani portrait, LCCN 2017658685** ([record](https://www.loc.gov/item/2017658685/)): the date is catalogued as `[ca. 1891]`. This matches the site's "ca. 1891".
+
+**Remaining nuance (Low):** the site says Lange "described" the area. The record supports the caption-card wording but does not establish whether Lange wrote the card herself. A neutral alternative is "the photograph's caption describes…".
 
 ---
 
 # QC — Layout, Hierarchy & Visual System
 
-**Date:** 2026-11-30 · **Branch:** `test/creator-review-5218` @ `452c3bc` (pulled before the audit)
+**Date:** 2026-11-30 · **Audited build:** local production build of `test/creator-review-5218` @ `452c3bc`
+
+**Version caveat:** the branch has since moved to `61920f1` ("Animate mobile 2050 branches once per pair", `src/style.css`). That commit changes mobile 2050 animation CSS, which this audit did not exercise. Re-measure the mobile ending (F5, C4) on the current build before acting on those items.
 
 **Method:** production build (`npm run build` + `vite preview`), headless Chrome with reduced motion, stepping through every chapter and all 19 evidence frames. Font sizes are **browser-computed values** (`getComputedStyle`), not CSS rules. Viewports: desktop 1440×900, mobile landscape 844×390, mobile portrait 390×844 (47–48 captures each). No site code was changed; the audit scripts live outside the repo.
 
-**Scope note:** this audit only documents. It does not propose touching motion or camera scripts. Every fix suggested below is CSS or template-level.
+**Scope note:** this audit only documents. It does not propose touching motion or camera scripts. Most suggested fixes are CSS or template-level, but not all:
+- Some visible wording lives in data files: B4/B5 captions and status text (`archiveAssets.ts`, `evidenceAssociations.ts`, `evidenceFrames.ts`) and D3 (`NarrativeStage.svelte` copy).
+- C2 (island label overlap) may require changing layout coordinates in the network data or `layout.ts`, not just CSS.
+
+**What this audit is not:**
+- It ran with **reduced motion** only. It is a layout and typography audit, not a full-motion or real-device crash or performance test.
+- Headless Chrome emulated phone viewports; no physical devices were used.
+
+**Measurement vs. judgement:** every number in this report is measured. Whether a measured difference is a defect is a design call. Items marked **(design call)** may be intentional, because the cards serve different purposes, and should be reviewed chapter by chapter against design intent rather than unified wholesale.
 
 Severity: **High** = visible on every pass or breaks the reading hierarchy · **Med** = noticeable inconsistency · **Low** = polish.
+
+## Fix priority
+
+Suggested order. Start with the measured, low-risk items, which do not touch motion:
+
+1. **A1 / F1:** 11px evidence body text in Ch3–4 (desktop and portrait).
+2. **F5 / C4:** the mobile ending card covers "An imagined future, not a Census record". Re-check on `61920f1` first.
+3. **C1:** the Ch1 "Evidence + Sources" button collides with the category label row.
+
+Then A2 (title scale), B4/B5 (process wording visible), and E (touch targets).
+
+Large-scale unification of card size and colour (B1, B3, D1, D2) needs a chapter-by-chapter design review first.
 
 ## A. Typography: same role, different computed size
 
@@ -122,7 +146,7 @@ The `summary` toggle at weight 300 is lighter than the 13px/400 text it reveals,
 
 ## B. Panels and pop-up cards: no shared card system
 
-### B1 (High) The evidence panel changes geometry per chapter (desktop)
+### B1 (High; extent is a design call) The evidence panel changes geometry per chapter (desktop)
 
 The same panel (`.located-evidence`) at 1440×900:
 
@@ -143,7 +167,7 @@ The Ch1 paper colour versus the dark panel is plausibly intentional (institution
 
 The Ch3 text frames (1900 census, island scope, 1898 letter) fill about 40% of a 583px panel. The Source and Reproduction toggle floats mid-panel and the nav sits at the bottom with an empty band between them (desktop frame 26).
 
-### B3 (Med) Pop-up and overlay cards use unrelated styles
+### B3 (design call) Pop-up and overlay cards use unrelated styles
 
 | Card | Background | Border | Padding | Title |
 | --- | --- | --- | --- | --- |
@@ -154,7 +178,7 @@ The Ch3 text frames (1900 census, island scope, 1898 letter) fill about 40% of a
 | Motion choice | full-screen, no card | — | 24 | Georgia 38px |
 | Orientation prompt | full-screen | — | — | Georgia 28px |
 
-That gives four background tones and three border treatments for the same "card on the network" pattern.
+That gives four background tones and three border treatments. These cards serve different purposes (modal image detail, reading panel, closing statement, entry gate), so some difference is expected. Decide which differences are deliberate before unifying anything.
 
 ### B4 (Med) Image placement inside the panel is inconsistent
 
@@ -194,7 +218,7 @@ Desktop Ch3 frame 30: the purple lines end abruptly at y≈855 instead of reachi
 
 ## D. Responsive behaviour between desktop and mobile
 
-### D1 (Med) The primary action changes style by breakpoint
+### D1 (design call) The primary action changes style by breakpoint
 
 The Next / Next: Ending button is plain text with a chevron on desktop and a filled cream block on mobile landscape.
 
