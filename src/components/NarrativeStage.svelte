@@ -661,7 +661,7 @@
 		{/if}
 	{:else if (phase === 'evidence' || phase === 'direct-camera' || keepReadingDuringReturn) && chapter !== 'opening'}
 		{@const copy = chapterCopy[chapter]}
-		<div class="located-evidence" inert={keepReadingDuringReturn || phase === 'direct-camera'} tabindex="-1" class:direct-outgoing={phase === 'direct-camera' && !directPanelVisible} class:territorial-context={chapter === 'chapter3'} class:chapter-two-evidence={chapter === 'chapter2'} class:chapter-two-photograph={chapter === 'chapter2' && frame.chapterTwoShot === 'community'} class:chapter-one-annotation={chapter === 'chapter1'} class:wong-annotation={chapter === 'chapter1' && frame.perspective === 'lived'} data-evidence-beat="hold" data-evidence-frame={frame.frameId}>
+		<div class="located-evidence" inert={keepReadingDuringReturn || phase === 'direct-camera'} tabindex="-1" class:direct-outgoing={phase === 'direct-camera' && !directPanelVisible} class:territorial-context={chapter === 'chapter3'} class:chapter-two-evidence={chapter === 'chapter2'} class:chapter-two-photograph={chapter === 'chapter2' && frame.chapterTwoShot === 'community'} class:chapter-one-annotation={chapter === 'chapter1'} class:wong-annotation={chapter === 'chapter1' && frame.perspective === 'lived'} class:archive-dark={chapter !== 'chapter1' || frame.perspective === 'lived'} data-evidence-beat="hold" data-evidence-frame={frame.frameId}>
 			{#key frame.frameId}
 				{#if chapter === 'chapter2'}{@render chapterTwoEvidence()}{:else}{@render evidenceBlock(copy)}{/if}
 			{/key}
@@ -1492,6 +1492,13 @@
 	@media (orientation: landscape) and (max-height: 500px) {
 		.compact-landscape .chapter-one-annotation .chapter-evidence .source-provenance summary { font-size: 13px; }
 	}
+
+	/* One archival reading surface across Wong Kim Ark and Chapters 2–4. */
+	.located-evidence.archive-dark { background: #26221e; border-left: 1px solid #b69269; color: #f6ead7; }
+	.located-evidence.archive-dark :is(.chapter-evidence, .documentary-summary, .text-evidence, .evidence-copy p) { color: #f6ead7; }
+	.located-evidence.archive-dark .evidence-copy { background: transparent; padding-inline: 0; }
+	.located-evidence.archive-dark .evidence-actions { background: #26221e; }
+	.located-evidence.archive-dark .chapter-evidence :is(.source-provenance, .chapter-two-source) :is(summary, a) { color: #dbc5a0; }
 
 	.located-evidence .chapter-evidence > .perspective-label { letter-spacing: .015em; }
 </style>
