@@ -28,7 +28,6 @@ export function chapterOneLineCamera(layout: ReturnType<typeof createNetworkLayo
 
 export function chapterTwoFocusEdge(shot: EvidenceFrame['chapterTwoShot']) {
 	if (shot === 'race' || shot === 'community') return 'edge-mexican-year-1930';
-	if (shot === 'naming') return 'edge-indian-year-1930';
 	if (shot === 'sample') return 'edge-mexican-year-1970';
 	if (shot === 'origin') return 'edge-mexican-mexican-american-chicano-year-1980';
 }
@@ -105,9 +104,9 @@ export function evidenceCameraBox(layout: ReturnType<typeof createNetworkLayout>
 	}
 	const lineTarget = edgeId && chapterOneLineCamera(layout, edgeId, 0.85);
 	if (lineTarget) return lineTarget;
-	if (frame.chapterTwoShot === 'race' || frame.chapterTwoShot === 'naming' || frame.chapterTwoShot === 'community' || frame.chapterTwoShot === 'absence') {
+	if (frame.chapterTwoShot === 'race' || frame.chapterTwoShot === 'community' || frame.chapterTwoShot === 'absence') {
 		// The photograph keeps the 1930 graph location; the absence shifts toward the 1940 year marker.
-		const edge = displayEdges.find(({ id }) => id === (frame.chapterTwoShot === 'naming' ? 'edge-indian-year-1930' : 'edge-mexican-year-1930'));
+		const edge = displayEdges.find(({ id }) => id === 'edge-mexican-year-1930');
 		if (edge) {
 			const category = layout.categoryPoints[edge.categoryId];
 			const year = layout.yearPoints[edge.yearId];
