@@ -33,7 +33,7 @@ Later on 2026-12-01 (test branch, not yet on `main`):
 **Merged to `main` on 2026-12-01** (`8d926ab`, live). `main` = test branch `2215060` site code; internal docs stay on the test branch. The phone ending is now **static** (final 2050 network at once, card after 500ms) because iPhone Safari still crashed with the animated lines. Not yet confirmed on a real iPhone.
 
 **Next session, start here:**
-1. **Ch2 still flickers on desktop** (user, after the merge and after the hint was removed). Not investigated yet. Record a real-GPU screencast of Ch2 (`QC_HEADFUL=1`, native Chrome via `QC_CHROME`) and find the moment; compare with `7c72284`/`fc1fec7` builds. Suspects: the focus-ring `quiet-focus` class on the stage root (toggles on first click/Tab), the Ch2 card transitions.
+1. **Ch2 and Ch3 flicker again on desktop** (user, after the merge and after the hint was removed; both were flicker-free at `fc1fec7`, so something added on 2026-12-01 is the likely cause). Not investigated yet. Record a real-GPU screencast of Ch2 (`QC_HEADFUL=1`, native Chrome via `QC_CHROME`) and find the moment; compare with `7c72284`/`fc1fec7` builds. Suspects: the focus-ring `quiet-focus` class on the stage root (toggles on first click/Tab), the Ch2 card transitions.
 2. Confirm the static phone ending on the user's iPhone.
 3. Then the remaining items below (close button D2, hints C, design D, cleanup E).
 
