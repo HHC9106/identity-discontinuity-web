@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { evidenceReading, indianNamingContext, installationIntroduction, networkReading } from '../data/editorialPreview';
 	import { onDestroy, onMount, tick, type Snippet } from 'svelte';
-	import { fade } from 'svelte/transition';
 	import NetworkStage from './NetworkStage.svelte';
 	import ArchiveArtifact from './ArchiveArtifact.svelte';
 	import { chapterCopy, chapterFourWideHoldMs, chapterOneEmphasis, chapterQuestionHoldMs, chapterTiming, chapterTwoMotion, closingLine, endingMotion, mobileEndingMotion, narrativeMotion, nextChapter, processCopy, type Chapter, type ChapterEditorial } from '../config/narrative';
@@ -160,47 +159,6 @@
 	$: prepareIslandShots(chapter, phase, reducedMotion);
 	onDestroy(() => islandTimers.forEach(clearTimeout));
 
-	// Interaction hint for the explorable network (Chapters 1–3 and Explore Full Network). An instruction line
-	// shows until the visitor's first hover, focus or selection, which is remembered across chapters and visits.
-	// If the visitor stays idle, one line briefly shows its normal hover look. Not in reduced motion.
-	const networkHintStorageKey = 'identity-network-hint-seen';
-	const networkHintIdleMs = 4000;
-	const networkHintDemoMs = 2600;
-	let networkHintSeen = true;
-	let touchHint = false;
-	let networkDemoActive = false;
-	let networkDemoKey = '';
-	let networkHintTimers: ReturnType<typeof setTimeout>[] = [];
-	onMount(() => {
-		try { networkHintSeen = window.localStorage.getItem(networkHintStorageKey) === '1'; } catch { networkHintSeen = false; }
-		touchHint = window.matchMedia('(hover: none)').matches;
-	});
-	$: networkHintVisible = !networkHintSeen && phase === 'explore' && (chapter === 'chapter1' || chapter === 'chapter2' || chapter === 'chapter3' || chapter === 'opening');
-	$: networkHintText = touchHint ? 'Tap a line to see its census year and context' : 'Hover a line to see its census year · click to read its context';
-	$: scheduleNetworkDemo(networkHintVisible && !reducedMotion && chapter !== 'opening' ? chapter : '');
-	function clearNetworkHintTimers() {
-		networkHintTimers.forEach(clearTimeout);
-		networkHintTimers = [];
-	}
-	function scheduleNetworkDemo(key: string) {
-		if (key === networkDemoKey) return;
-		networkDemoKey = key;
-		clearNetworkHintTimers();
-		networkDemoActive = false;
-		if (!key) return;
-		networkHintTimers.push(setTimeout(() => {
-			networkDemoActive = true;
-			networkHintTimers.push(setTimeout(() => (networkDemoActive = false), networkHintDemoMs));
-		}, networkHintIdleMs));
-	}
-	function noteNetworkInteraction() {
-		if (networkHintSeen) return;
-		networkHintSeen = true;
-		networkDemoActive = false;
-		clearNetworkHintTimers();
-		try { window.localStorage.setItem(networkHintStorageKey, '1'); } catch { /* Storage can be unavailable in private browsing. */ }
-	}
-	onDestroy(clearNetworkHintTimers);
 
 	function prepareChapterFourEntry(current: Chapter, state: Phase, reduced: boolean) {
 		const key = `${current}:${state}:${reduced}`;
@@ -655,7 +613,7 @@
 			openingHover={chapter === 'opening' && openingHolding && phase === 'enter' && !reducedMotion}
 			chapter={phase === 'overview' || phase === 'ending' || chapter === 'opening' ? undefined : phase === 'continue' && chapter !== 'chapter2' ? nextChapter(chapter) ?? chapter : chapter}
 			ending={phase === 'ending'}
-			narrativePhase={networkPhase} {reducedMotion} demoActive={networkDemoActive} onInteract={noteNetworkInteraction} />
+			narrativePhase={networkPhase} {reducedMotion} />
 		{#if phase === 'ending'}
 			<p class="ending-future-label">An imagined future, not a Census record</p>
 		{/if}
@@ -681,7 +639,6 @@
 			}}>
 			<p>Chapter {chapterCopy.chapter3.number}. {chapterCopy.chapter3.title}</p>
 			<h1>{chapterCopy.chapter3.line}</h1>
-			{#if networkHintVisible && !chapterThreeTitleRetiring}{@render networkHint()}{/if}
 			{#if phase === 'explore' && !chapterThreeTitleRetiring}
 				<button class="evidence-toggle quiet-action" onclick={() => reopenEvidence()}>Evidence + Sources</button>
 			{/if}
@@ -721,7 +678,6 @@
 	{:else if chapter === 'opening' && phase === 'explore'}
 		{#if !selectedEdgeId}
 		<aside class="chapter-menu chapter-menu-exploring" aria-label="Explore and chapter navigation">
-			{#if networkHintVisible}{@render networkHint()}{/if}
 			<p class="network-provenance">The network has been adjusted for this version. See Sources &amp; Method.</p>
 			<div class="chapter-menu-actions">
 				<button aria-expanded={showProcess} aria-controls="network-process" onclick={() => (showProcess = !showProcess)}>{showProcess ? 'Close Sources & Method' : 'Sources & Method'}</button>
@@ -798,8 +754,7 @@
 			</div>
 		</div>
 		<div class="narrative-caption ending-caption">
-			<button class="return-action directional-action ending-explore" aria-describedby={phoneEnding ? undefined : 'ending-explore-note'} onclick={exploreFullNetwork}>Explore Full Network {@render chevron()}</button>
-			{#if !phoneEnding}<p class="ending-explore-note" id="ending-explore-note">Every category and census year in one network · {touchHint ? 'tap' : 'hover or click'} any line</p>{/if}
+			<button class="return-action directional-action ending-explore" onclick={exploreFullNetwork}>Explore Full Network {@render chevron()}</button>
 			<button class="return-action quiet-action" aria-expanded={showProcess} aria-controls="network-process" onclick={() => (showProcess = !showProcess)}>{showProcess ? 'Close Sources & Method' : 'Read Sources & Method'}</button>
 			<button class="return-action quiet-action" bind:this={continueButton} onclick={replay}>Replay the Work</button>
 		</div>
@@ -814,7 +769,6 @@
 			<div class="narrative-caption chapter-live">
 				<p>Chapter {copy.number}. {copy.title}</p>
 				<h2>{copy.line}</h2>
-				{#if networkHintVisible}{@render networkHint()}{/if}
 				<button class="evidence-toggle quiet-action" onclick={() => reopenEvidence()}>Evidence + Sources</button>
 			</div>
 		{/if}
@@ -837,10 +791,6 @@
 		</dialog>
 	{/if}
 </div>
-
-{#snippet networkHint()}
-	<p class="network-hint" transition:fade={{ duration: reducedMotion ? 0 : 400 }}>{networkHintText}</p>
-{/snippet}
 
 {#snippet chevron(back = false, opening = false)}
 	<svg class="control-chevron" class:chevron-back={back} class:chevron-opening={opening} aria-hidden="true" width="16" height="22" viewBox="0 0 16 22" fill="none">
@@ -1010,12 +960,8 @@
 	@keyframes chapter-three-fade { from { opacity: 0; } to { opacity: 1; } }
 	.chapter-enter { pointer-events: none; animation: chapter-title var(--chapter-title-duration, var(--chapter-enter)) ease both; }
 	.chapter-live { pointer-events: none; }
-	/* Same caption type as the chapter label, a step quieter; it sits under the chapter question. */
-	.narrative-caption .network-hint, .chapter-menu > .network-hint { margin: 6px 0 0; color: #9aa59f; font: 400 12px/1.4 "Helvetica Neue", Helvetica, Arial, sans-serif; letter-spacing: 0.01em; }
-	.chapter-menu-exploring > .network-hint { margin: 0 0 4px; }
 	/* Phones keep the drawn network behind the ending (no finale fade), so the actions need a dark edge to stay legible. */
 	.lightweight-mobile-graphics .ending-caption .return-action { text-shadow: 0 0 6px #000, 0 0 12px #000, 0 1px 2px #000; }
-	.ending-caption .ending-explore-note { grid-column: 1 / -1; margin: -2px 0 6px; padding-inline: 5px; color: #b8c2bd; font: 400 12px/1.4 "Helvetica Neue", Helvetica, Arial, sans-serif; }
 	.opening-network-question {
 		position: absolute;
 		z-index: 3;
@@ -1474,7 +1420,7 @@
 		.ending-card { top: max(24px, env(safe-area-inset-top)); left: 5%; width: 90%; padding: 18px 20px; }
 		.ending-title h1 { font-size: clamp(27px, 8vw, 38px); }
 		.narrative-stage[data-narrative-phase="ending"] .ending-caption { top: auto; bottom: max(24px, env(safe-area-inset-bottom)); left: 5%; right: auto; width: 90%; height: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 22px; }
-		.ending-caption :is(.ending-explore, .ending-explore-note) { flex-basis: 100%; }
+		.ending-caption .ending-explore { flex-basis: 100%; }
 	}
 	.reading-note { margin-block: 14px; padding-inline-start: 9px; border-inline-start: 1px solid #938566; font-size: 12px; }
 	.reading-note a { color: var(--accent); }

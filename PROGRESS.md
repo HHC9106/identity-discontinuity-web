@@ -26,6 +26,10 @@ Known intended or accepted differences:
 - Preloaded photo scans are downscaled slightly differently (not visible at normal size).
 - Landscape Ch3 "1900" card: it fits its text almost exactly and now settles **without** the scroll hint (before: hint shown, 30px scroll). Needs a real-phone check.
 
+Later on 2026-12-01 (test branch, not yet on `main`):
+- **Focus rings:** arrow-key, tap and click navigation no longer show the focus outline or the accent box on the next button; Tab brings them back. No grey tap highlight on iPhone.
+- **Phone ending:** iPhone Safari crashed during the full-screen fade at the end. On phones the ending card now appears once the last 2050 line is drawn, and the drawn network stays as the final look (as in reduced motion). The ending buttons get a dark text shadow. Desktop is unchanged.
+
 ## 3. What we learned (root causes)
 
 1. **Headless Chrome is misleading for visual problems.** With no GPU it rasterises on the CPU, so tile-redraw "flicker" appears even on the live build. Judge flicker only with a **real-GPU, headful** screencast (`QC_HEADFUL=1`, see §6). Headless is fine for DOM, style and timing logic.
@@ -97,7 +101,10 @@ Next steps:
 - **Ch4 entry looked like a glitch rather than a move to 1990.** Improved by the no-rebuild change; still needs re-checking by eye.
 - **Ch3 Next has small stutters** (flicker is gone).
 
-### C. Hints for interaction (approved by user 2026-12-01; build after A)
+### C. Hints for interaction: **deferred to a later round (user, 2026-12-01)**
+Built once in `74e7d65` (instruction line, 4s-idle demonstration via a `demoActive` prop on `NetworkStage`, Explore Full Network description), then removed in the next commits at the user's request ("that's next time problem"). The user reported Ch2 flicker right after; the likely cause was the demonstration, which dims every other line and redraws the glow. If it is rebuilt: highlight the one line only, without dimming the rest or opening the panel, and re-check Ch2 on the real GPU. On phones the ending description overlapped the held 2050 network, so leave it out there.
+
+Original plan, for reference:
 Chapters 1–3, before moving on (lines can already be hovered and clicked). **Approved: options 1 and 2 only** (user correction, 2026-12-01):
 1. **Instruction line** under the chapter question, in the existing caption style: "Hover a line to see its census year · click to read its context" ("Tap a line…" on touch screens).
    - It appears once the chapter's card sequence is finished and the network is free to explore.
