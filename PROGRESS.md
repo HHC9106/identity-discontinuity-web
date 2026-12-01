@@ -41,6 +41,7 @@ Known intended or accepted differences:
 8. **Things that did not help (reverted):**
    - Computing per-line state in one plain pass (`computeEdgeViews`): it runs only 2–3 times per transition.
    - Batching the scroll measurement to `requestAnimationFrame`: it delayed the hint a frame and **caused** a flicker.
+10. **Check the browser's CPU architecture before timing anything.** Chrome launched from the x86-64 project Node runs under Rosetta and is about 6–20× slower. Use `scripts/qc/perf/chrome-arm64.sh` via `QC_CHROME` (see §4 A).
 9. **Svelte CSS pruning:** selectors on attributes set from JavaScript (`data-has-overflow`) are dropped as "unused" unless wrapped in `:global(...)`.
 
 ## 4. Remaining to do (priority order)
@@ -48,7 +49,33 @@ Known intended or accepted differences:
 ### A. Freeze when an evidence card opens (main remaining issue)
 
 **Decision (user, 2026-12-01):** first pin down the forced layout and the slow card creation (steps 1–2), then the runes rewrite (step 3). Merge to `main` only after all of A is done (option B).
-Real GPU, traced, Ch1 → card 1: one task of **about 0.95–1.3s** (with tracing overhead).
+
+#### A1–A2 results (2026-12-01): the earlier numbers were inflated by a measurement error
+- **The test Chrome was running under Rosetta.** The project's Node (`node_modules/.bin/node`) is x86-64. macOS starts child processes with the parent's architecture, so every Chrome launched by the QC scripts was the x86-64 build, translated. Benchmark: JS loop **177ms vs 29ms native**, DOM build **179ms vs 8ms native**. Every freeze in the table below was measured that way. The user's own Chrome runs natively (checked).
+  - Fix for tooling: `QC_CHROME=scripts/qc/perf/chrome-arm64.sh` launches native Chrome (supported by `frames.mjs` and `gpu-trace-card.mjs`). **Use it for every timing measurement from now on.**
+- **Native Chrome, this M4 Pro, worst frame per phase** (`perf/frames.mjs`):
+
+  | Moment | Unthrottled | 4× CPU slowdown |
+  | --- | --- | --- |
+  | Opening | 392ms (one hitch) | 20ms |
+  | Ch1 entry | 444ms (one hitch) | 75ms |
+  | Ch1 pan start | 4 frames of 50–109ms | 40ms |
+  | **Card opens (Ch1 → card 1)** | **28ms, smooth** | 46ms |
+  | Ch1 → Ch2 continue | 144ms | 69ms |
+  | Ch2 entry | 103ms | 66ms |
+  | Ch2 camera / 1930 card | 33ms / 26ms | 40ms / 18ms |
+
+  The large one-off hitches vary between runs (the throttled run was smoother than the unthrottled one), so they look like cold-start costs (first compile, font, GPU shader setup), not steady work.
+- **What the (Rosetta) traces still taught us, valid in proportion:**
+  - No meaningful forced layout: the only forced layout is about 5ms (the card's scroll-hint `ResizeObserver`). The big layout is the normal frame layout.
+  - Each camera transform change marks all ~900 SVG elements "SVG changed", but that costs only 1–6ms (measured). Not a problem.
+  - `.narrative-stage { container-type: size }` makes the card's style resolution run inside layout (326 style resolutions there). Normal, not extra work.
+  - `:has()` rules make DOM insertion of the card slower (about 40% of insertion time). Minor.
+  - Card images are small (17KB and 57KB) and preloaded; not a factor. Warming the card fonts beforehand did not help.
+  - Of the JS, about half is creating the card (`evidenceBlock`) and half `NetworkStage` effects (legacy `deep_read_state`), as before.
+- **Consequence for the plan:** on native desktop Chrome the card-open freeze is gone. The runes rewrite (step 3) would only matter on much slower devices. **Next:** confirm where the user still sees stutter (which browser, which device), measure there or with native Chrome plus a 4–6× slowdown, and target the chapter-entry and pan-start hitches first. Decide on the runes rewrite after that.
+
+Old measurement (Rosetta, kept for reference): Ch1 → card 1 was one task of **about 0.95–1.3s**.
 
 | Part | Time | Where |
 | --- | --- | --- |
@@ -126,5 +153,7 @@ When A is done and reviewed on `/test/`: merge `test/creator-review-5218` → `m
 | `perf/opening-timeline.mjs URL [headful]` | Opening: image opacity vs camera scale over time. |
 | `perf/panel-mutations.mjs` | DOM mutations inside the card after it opens. |
 | `perf/contact-sheet.mjs DIR OUT.png [cols]` | Contact sheet of extracted frames. |
+| `perf/frames.mjs [URL]` | Worst frame and long-frame counts per chapter:phase (Opening → Ch1 cards → Ch2 first card). Env `QC_CHROME`, `QC_THROTTLE`. |
+| `perf/chrome-arm64.sh` | Launches native arm64 Chrome; pass as `QC_CHROME`. **Always use it for timing.** |
 
 The baseline captures and screencasts from this session live in the session scratchpad and are not committed. Regenerate them from the commit before a change when needed.
