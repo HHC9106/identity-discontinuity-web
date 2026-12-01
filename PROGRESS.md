@@ -71,13 +71,13 @@ Next steps:
 - **Ch3 Next has small stutters** (flicker is gone).
 
 ### C. Hints for interaction (approved by user 2026-12-01; build after A)
-Chapters 1–3, before moving on (lines can already be hovered and clicked). **All three are approved:**
+Chapters 1–3, before moving on (lines can already be hovered and clicked). **Approved: options 1 and 2 only** (user correction, 2026-12-01):
 1. **Instruction line** under the chapter question, in the existing caption style: "Hover a line to see its census year · click to read its context" ("Tap a line…" on touch screens).
    - It appears once the chapter's card sequence is finished and the network is free to explore.
    - It fades after the visitor's first interaction.
    - It is **remembered** (e.g. `localStorage`) so it doesn't repeat on every chapter.
 2. **Gentle demonstration**, together with 1. If there's no interaction for a few seconds, one relevant line briefly shows its **existing** hover highlight and label (e.g. Mexican–1930 in Ch2), then returns to rest. No new visual language.
-3. **Cue on the next-chapter arrow:** a short "or explore the lines first" label beside it, so visitors know they needn't move on yet.
+3. ~~Cue on the next-chapter arrow ("or explore the lines first" label).~~ **Not wanted: do not build.** The next-chapter arrow stays as it is.
 
 Ending (plan, details to confirm when building): make "Explore Full Network" the clear primary action with a one-line description (e.g. "Every category and year, 1790–2020 · hover or tap any line"), and show the same instruction line inside explore mode.
 
