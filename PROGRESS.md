@@ -93,6 +93,13 @@ Still to settle when building:
 - Ch3 island label overlap ("Other Pacific" / "Hawaii"): **left as is by the user for now**.
 - Content nuance: Lange "described" vs "the caption describes" (QC.md).
 
+### D2. Close (×) button on the category/line focus panel (user report 2026-12-01; do after A)
+Button: `.clear-network-focus` ([src/style.css](src/style.css) line 45, markup in `NetworkStage.svelte` `focusPanel` snippet).
+- The × is **not centred** in the circle. It's a text glyph (`font: 20px/1 Helvetica Neue`) in a 32px grid, so the font's metrics push it off centre. Fix: draw the × as two CSS/SVG strokes (or an inline SVG) so it is centred exactly.
+- The **circle outline is too faint** (`1px solid #596161` on `#111315`). Raise the contrast (e.g. the panel's text grey or the category colour), keeping the quiet style.
+- The button **sits too far from the card**: it floats right in a panel up to 740px wide (410px / 45% in explore mode), so it can end up far from the text. Place it at the panel's top-right corner, close to the card content, so it clearly belongs to the card.
+- Check desktop, landscape phone and portrait, plus the 24px minimum touch target. Run the gate afterwards (the change is intended, so expect pixel diffs only on panel steps).
+
 ### E. Cleanup plan
 `CLEANUP_PLAN.md` phases 1–5 are not started. Phase 0 is done (tooling and baseline). Do them after A, using the same gate.
 
