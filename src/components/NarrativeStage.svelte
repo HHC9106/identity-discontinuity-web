@@ -798,8 +798,8 @@
 			</div>
 		</div>
 		<div class="narrative-caption ending-caption">
-			<button class="return-action directional-action ending-explore" aria-describedby="ending-explore-note" onclick={exploreFullNetwork}>Explore Full Network {@render chevron()}</button>
-			<p class="ending-explore-note" id="ending-explore-note">Every category and census year in one network · {touchHint ? 'tap' : 'hover or click'} any line</p>
+			<button class="return-action directional-action ending-explore" aria-describedby={phoneEnding ? undefined : 'ending-explore-note'} onclick={exploreFullNetwork}>Explore Full Network {@render chevron()}</button>
+			{#if !phoneEnding}<p class="ending-explore-note" id="ending-explore-note">Every category and census year in one network · {touchHint ? 'tap' : 'hover or click'} any line</p>{/if}
 			<button class="return-action quiet-action" aria-expanded={showProcess} aria-controls="network-process" onclick={() => (showProcess = !showProcess)}>{showProcess ? 'Close Sources & Method' : 'Read Sources & Method'}</button>
 			<button class="return-action quiet-action" bind:this={continueButton} onclick={replay}>Replay the Work</button>
 		</div>
@@ -1013,6 +1013,8 @@
 	/* Same caption type as the chapter label, a step quieter; it sits under the chapter question. */
 	.narrative-caption .network-hint, .chapter-menu > .network-hint { margin: 6px 0 0; color: #9aa59f; font: 400 12px/1.4 "Helvetica Neue", Helvetica, Arial, sans-serif; letter-spacing: 0.01em; }
 	.chapter-menu-exploring > .network-hint { margin: 0 0 4px; }
+	/* Phones keep the drawn network behind the ending (no finale fade), so the actions need a dark edge to stay legible. */
+	.lightweight-mobile-graphics .ending-caption .return-action { text-shadow: 0 0 6px #000, 0 0 12px #000, 0 1px 2px #000; }
 	.ending-caption .ending-explore-note { grid-column: 1 / -1; margin: -2px 0 6px; padding-inline: 5px; color: #b8c2bd; font: 400 12px/1.4 "Helvetica Neue", Helvetica, Arial, sans-serif; }
 	.opening-network-question {
 		position: absolute;
