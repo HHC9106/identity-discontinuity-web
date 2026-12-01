@@ -1,0 +1,10 @@
+import { chromium } from 'playwright-core';
+import { readdirSync, readFileSync } from 'node:fs';
+const [, , dir, out, cols = '7', filter = ''] = process.argv;
+const files = readdirSync(dir).filter((f) => f.endsWith('.jpg') && f.includes(filter)).sort();
+const browser = await chromium.launch({ channel: 'chrome', headless: true });
+const page = await browser.newPage({ viewport: { width: 1800, height: 1000 } });
+const imgs = files.map((f) => `<figure><img src="data:image/jpeg;base64,${readFileSync(`${dir}/${f}`).toString('base64')}"><figcaption>${f.split('_')[1].replace('.jpg','s')}</figcaption></figure>`).join('');
+await page.setContent(`<style>body{margin:0;background:#fff;display:grid;grid-template-columns:repeat(${cols},1fr);gap:4px;font:14px sans-serif}figure{margin:0}img{width:100%}figcaption{text-align:center}</style>${imgs}`);
+await page.screenshot({ path: out, fullPage: true });
+await browser.close();

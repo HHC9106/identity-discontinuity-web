@@ -1,0 +1,114 @@
+# Progress: Performance, Flicker and Cleanup
+
+**Updated:** 2026-12-01 · **Branch:** `test/creator-review-5218` @ `fc1fec7` (plus this doc) · **Live site:** `main` @ `39d076c` (unchanged by this work)
+
+Companion docs: [CLEANUP_PLAN.md](CLEANUP_PLAN.md) (phased cleanup), [CARD_THEMES.md](CARD_THEMES.md) (19 card themes), [QC.md](QC.md) (content and layout QC).
+
+## 1. Hosting state
+
+- GitHub Pages publishes from **`main`** (`.github/workflows/pages.yml`, push to `main`). `develop-framework` no longer deploys.
+- `main` also builds the test branch into `/test/`. That step is **non-blocking** (`continue-on-error`), so a broken test branch can never stop `main` from publishing.
+- Pushing to `test/creator-review-5218` runs `test-preview.yml`, which rebuilds root from `main` plus `/test/` from the branch. The root page stays byte-identical to `main`.
+- `main` docs: only the public `README.md` and the font license. Internal docs live on the test branch.
+- **Not yet merged to `main`:** the three test-branch commits below. The user chose to finish step 2 first, then merge everything together.
+
+## 2. Done on the test branch
+
+| Commit | What | Effect |
+| --- | --- | --- |
+| `7c72284` | The Opening camera runs on the archive images' CSS animation clock. The network stays mounted across chapter entries (no `{#key}` rebuild; entrance animations replayed via `getAnimations()`). | The Opening zoom no longer starts while images are still showing. Chapter-entry flicker is gone (confirmed by user). |
+| `6d0da3b` | QC tooling (`scripts/qc/`), `CARD_THEMES.md`, `verify-original-network` reads `ID_2024_REF_DIR`. | Baseline and compare gate. |
+| `fc1fec7` | The camera keeps the layer transform after each pan (no `viewBox` swap). Evidence images and the card font are preloaded. The scroll hint is set before first paint via `{@attach}` + ResizeObserver + footer attributes. The card has its own compositing layer (`will-change: transform`). The letterbox matches the artwork (black at the ending). | Lines no longer drop out at the end of pans; the card is complete on its first frame; no frame on wide windows. User: "有比較好". |
+
+Verification for these: the reduced-motion walkthrough (desktop and landscape) is pixel and style identical to the original apart from the intended letterbox. Network SVG attributes are identical, ignoring attribute order and empty `class=""` / `style=""`.
+
+Known intended or accepted differences:
+- Preloaded photo scans are downscaled slightly differently (not visible at normal size).
+- Landscape Ch3 "1900" card: it fits its text almost exactly and now settles **without** the scroll hint (before: hint shown, 30px scroll). Needs a real-phone check.
+
+## 3. What we learned (root causes)
+
+1. **Headless Chrome is misleading for visual problems.** With no GPU it rasterises on the CPU, so tile-redraw "flicker" appears even on the live build. Judge flicker only with a **real-GPU, headful** screencast (`QC_HEADFUL=1`, see §6). Headless is fine for DOM, style and timing logic.
+2. **Opening zoom too early:** the camera used `performance.now()` and `setTimeout`, but the images and lines use CSS animations that start after the startup freeze (up to about 10s headless). The clocks drifted about 4.5s apart. Fix: derive the camera clock from the portrait image's animation `currentTime`.
+3. **Chapter-entry flicker:** `{#key chapterVisualKey}` destroyed and rebuilt about 900 SVG elements on every chapter entry. It was not the main JS cost, but it made the lines vanish and redraw.
+4. **End-of-pan flicker:** switching from the layer transform back to `viewBox` makes the browser discard every network tile and redraw them; with glow filters that redraw is slow and visible. Keeping the transform avoids discarding tiles.
+5. **Card flash (Ch1 → first card):** three separate causes.
+   - The card was drawn **twice**: the scroll hint was added one frame late, because Svelte `use:` actions run after the first paint.
+   - The document scans decoded after the first paint.
+   - The network's glow redraw (about 280 lines dim when the card opens) blanked the card's background.
+6. **Glow filters are not the JavaScript cost.** With `?diagnosticFilters=off` the freezes barely change. They are expensive to *draw*, which matters for flicker, not for freezes.
+7. **`:has()` rules are a minor factor.** Removing all of them cut the card-open freeze only about 10–25%.
+8. **Things that did not help (reverted):**
+   - Computing per-line state in one plain pass (`computeEdgeViews`): it runs only 2–3 times per transition.
+   - Batching the scroll measurement to `requestAnimationFrame`: it delayed the hint a frame and **caused** a flicker.
+9. **Svelte CSS pruning:** selectors on attributes set from JavaScript (`data-has-overflow`) are dropped as "unused" unless wrapped in `:global(...)`.
+
+## 4. Remaining to do (priority order)
+
+### A. Freeze when an evidence card opens (main remaining issue)
+
+**Decision (user, 2026-12-01):** first pin down the forced layout and the slow card creation (steps 1–2), then the runes rewrite (step 3). Merge to `main` only after all of A is done (option B).
+Real GPU, traced, Ch1 → card 1: one task of **about 0.95–1.3s** (with tracing overhead).
+
+| Part | Time | Where |
+| --- | --- | --- |
+| JavaScript | ~570–740ms | about half creating the card (`NarrativeStage` evidence branch, `evidenceBlock`, `create_fragment_from_html`); about half `NetworkStage` effects (the root `<svg>` class/attribute effect, per-line effects, legacy `deep_read_state`) |
+| Layout | ~250–400ms | partly forced; source not yet identified |
+| Paint + commit | ~170ms | |
+
+Next steps:
+1. Trace with layout invalidation stack traces (`disabled-by-default-devtools.timeline.invalidationTracking`) to find what forces layout.
+2. Find why creating the card takes about 280ms. Suspects: `ArchiveArtifact` builds its `<dialog>` with the full-size image eagerly; template HTML parsing.
+3. Then **step 2: rewrite `NetworkStage` in Svelte 5 runes** (41 `export let`, 41 `$:`). Expected to cut the network share (up to about 0.4s). Care points:
+   - Side-effect `$:` statements must use `$effect.pre` with explicit `untrack` (`moveCamera`, `runOpeningCamera`/`stopOpeningCamera`, `watchOpeningHandoff`, `replayNetworkEntrance`, `clear()` on interaction disable, `selectedCategoryId` reset).
+   - `svg` and `cameraWorld` (`bind:this`) must be `$state`.
+   - No parent `bind:` props.
+4. Verify every step with the gate (§6). The freeze is judged by a GPU trace before and after.
+
+### B. Other transitions the user reported
+- **Ch2 → 1930 Mexican line transition stutters.** Same family as A; re-check after A.
+- **Ch4 entry looked like a glitch rather than a move to 1990.** Improved by the no-rebuild change; still needs re-checking by eye.
+- **Ch3 Next has small stutters** (flicker is gone).
+
+### C. Hints for interaction (planned, not built; needs user choices)
+- Chapters 1–3, before moving on (lines can be hovered and clicked):
+  - (1) One line of instruction text under the chapter question, e.g. "Hover a line to see its census year · click to read its context" ("Tap…" on touch). It appears when free exploration starts and fades after the first interaction.
+  - (2) Optional: an idle demonstration where one relevant line briefly shows its existing hover state.
+  - (3) Optional: an "or explore the lines first" label beside the next-chapter arrow.
+- Ending: make "Explore Full Network" the clear primary action with a one-line description, and show the same line hint inside explore mode.
+- Open questions for the user: which options; first time only or every chapter; preferred wording.
+
+### D. Design track (needs approval per item)
+- Two-theme card system: 5 colour deviations in [CARD_THEMES.md](CARD_THEMES.md) (Wong cards' warm variant, card 1.1 and 2.1/2.3 captions).
+- Panel geometry differs by chapter (desktop and portrait); title scale 22/30/32px. See `QC.md` A2, B1, F2.
+- Ch3 island label overlap ("Other Pacific" / "Hawaii"): **left as is by the user for now**.
+- Content nuance: Lange "described" vs "the caption describes" (QC.md).
+
+### E. Cleanup plan
+`CLEANUP_PLAN.md` phases 1–5 are not started. Phase 0 is done (tooling and baseline). Do them after A, using the same gate.
+
+### F. Merge
+When A is done and reviewed on `/test/`: merge `test/creator-review-5218` → `main`. `main` deleted the internal `.md` files, so keep them deleted during the merge (`git rm` on conflict).
+
+## 5. Environment notes (this machine)
+
+- **Node:** the system Node is 18; the project needs 22. Use `node_modules/.bin/node` (from the `node` devDependency). `node_modules/.bin/vite` uses the system Node and fails, so run `node_modules/.bin/node node_modules/vite/bin/vite.js …`.
+- **Missing native build packages:** the lockfile lacks the Intel-Mac native packages. After `npm ci`, run `npm i --no-save @rollup/rollup-darwin-x64@4.68.3 @esbuild/darwin-x64@0.28.2 playwright-core`, all in **one** command (installing separately removes the others). `--no-save` keeps `package.json` and the lockfile unchanged.
+- **Browser:** QC scripts use the installed Google Chrome (`channel: 'chrome'`). Playwright's video recording needs an ffmpeg that isn't installed, so use the CDP screencast scripts instead.
+- **Private reference:** `ID_2024_REF_DIR="/Users/haoche/Documents/Project/2026 ID web/identity-discontinuity-web/2024 ref"` enables `verify-original-network.mjs`.
+- **Local preview:** `node_modules/.bin/node node_modules/vite/bin/vite.js build && … vite.js preview --host 127.0.0.1 --port 4199` → <http://127.0.0.1:4199/identity-discontinuity-web/>.
+
+## 6. Tooling (`scripts/qc/`)
+
+| Script | Use |
+| --- | --- |
+| `capture.mjs --out DIR [--viewports desktop,land,port] [--motion reduced,animated]` | Walkthrough of all 19 cards. Writes screenshots, `styles.json`, `network.json` (every SVG attribute) and `motion.json` (timer and animation fingerprints). Runs sequentially. |
+| `compare.mjs BASE CAND [--pixel-tolerance 0.002]` | Gate: styles, pixels, network attributes (order-insensitive), motion fingerprint. Exit 1 on difference. |
+| `themes.mjs DIR/<viewport>-reduced` | Light/Dark card theme report. |
+| `perf/screencast-ch1.mjs OUTDIR [URL]` | Frame-by-frame screencast of Ch1 → card 1 with event log (camera, `viewBox`, card insert, phase). Use `QC_HEADFUL=1` for the real GPU. |
+| `perf/gpu-trace-card.mjs OUT.json [nohas]` + `perf/longtask.py OUT.json label` | Real-GPU trace of the card-open moment; breakdown of the longest task. |
+| `perf/opening-timeline.mjs URL [headful]` | Opening: image opacity vs camera scale over time. |
+| `perf/panel-mutations.mjs` | DOM mutations inside the card after it opens. |
+| `perf/contact-sheet.mjs DIR OUT.png [cols]` | Contact sheet of extracted frames. |
+
+The baseline captures and screencasts from this session live in the session scratchpad and are not committed. Regenerate them from the commit before a change when needed.

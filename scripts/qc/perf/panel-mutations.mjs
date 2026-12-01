@@ -1,0 +1,23 @@
+import { chromium } from 'playwright-core';
+const browser = await chromium.launch({ channel: 'chrome', headless: process.env.QC_HEADFUL !== '1', args: ['--window-size=1440,960'] });
+const page = await (await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'no-preference' })).newPage();
+await page.goto('http://127.0.0.1:4199/identity-discontinuity-web/', { waitUntil: 'load' });
+if (await page.locator('.opening-skip').isVisible().catch(() => false)) await page.locator('.opening-skip').click();
+await page.waitForTimeout(4000);
+await page.evaluate(() => { window.__m = []; const t0 = { v: 0 };
+	new MutationObserver((list) => { for (const m of list) {
+		const inPanel = m.target.closest?.('.located-evidence') || [...m.addedNodes, ...m.removedNodes].some((n) => n.nodeType === 1 && (n.matches?.('.located-evidence') || n.closest?.('.located-evidence')));
+		if (!inPanel) continue;
+		if (!t0.v) t0.v = performance.now();
+		const t = Math.round(performance.now() - t0.v);
+		if (m.type === 'attributes') window.__m.push(`${t} attr ${m.attributeName} on ${m.target.tagName}.${[...m.target.classList].filter((c) => !c.startsWith('svelte')).join('.')} = ${String(m.target.getAttribute(m.attributeName)).slice(0, 50)}`);
+		else window.__m.push(`${t} child +${[...m.addedNodes].filter((n) => n.nodeType === 1).map((n) => n.tagName + '.' + [...n.classList].filter((c) => !c.startsWith('svelte')).join('.')).join(',')} -${[...m.removedNodes].filter((n) => n.nodeType === 1).map((n) => n.tagName + '.' + [...n.classList].filter((c) => !c.startsWith('svelte')).join('.')).join(',')} in ${m.target.tagName}.${[...(m.target.classList ?? [])].filter((c) => !c.startsWith('svelte')).join('.')}`);
+	} }).observe(document.body, { subtree: true, childList: true, attributes: true });
+});
+await page.locator('.opening-next').first().click();
+await page.waitForFunction(() => document.querySelector('.located-evidence'), null, { timeout: 30000, polling: 50 });
+await page.waitForTimeout(2500);
+const log = await page.evaluate(() => window.__m);
+await browser.close();
+console.log(log.slice(0, 60).join('\n'));
+console.log('total mutations in panel:', log.length);
