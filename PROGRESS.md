@@ -30,6 +30,13 @@ Later on 2026-12-01 (test branch, not yet on `main`):
 - **Focus rings:** arrow-key, tap and click navigation no longer show the focus outline or the accent box on the next button; Tab brings them back. No grey tap highlight on iPhone.
 - **Phone ending:** iPhone Safari crashed during the full-screen fade at the end. On phones the ending card now appears once the last 2050 line is drawn, and the drawn network stays as the final look (as in reduced motion). The ending buttons get a dark text shadow. Desktop is unchanged.
 
+**Merged to `main` on 2026-12-01** (`8d926ab`, live). `main` = test branch `2215060` site code; internal docs stay on the test branch. The phone ending is now **static** (final 2050 network at once, card after 500ms) because iPhone Safari still crashed with the animated lines. Not yet confirmed on a real iPhone.
+
+**Next session, start here:**
+1. **Ch2 still flickers on desktop** (user, after the merge and after the hint was removed). Not investigated yet. Record a real-GPU screencast of Ch2 (`QC_HEADFUL=1`, native Chrome via `QC_CHROME`) and find the moment; compare with `7c72284`/`fc1fec7` builds. Suspects: the focus-ring `quiet-focus` class on the stage root (toggles on first click/Tab), the Ch2 card transitions.
+2. Confirm the static phone ending on the user's iPhone.
+3. Then the remaining items below (close button D2, hints C, design D, cleanup E).
+
 ## 3. What we learned (root causes)
 
 1. **Headless Chrome is misleading for visual problems.** With no GPU it rasterises on the CPU, so tile-redraw "flicker" appears even on the live build. Judge flicker only with a **real-GPU, headful** screencast (`QC_HEADFUL=1`, see §6). Headless is fine for DOM, style and timing logic.
