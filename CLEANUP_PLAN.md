@@ -57,6 +57,7 @@ This is the safety net that keeps the cleanup from degrading the work.
 
 - For each selector redefined many times, collapse the chain into one base rule plus one rule per breakpoint, so that it produces the **same computed values**. The Phase 0 style diff proves it.
 - Introduce CSS custom properties for the values already in use: the type sizes (11/12/13/15/22px…), panel colours, panel geometry and accent colours. Use them **with today's values**. This makes later design fixes such as `QC.md` A1 one-line token changes, without performing those fixes here.
+- **Two card themes.** Define exactly two token sets, Light and Dark, and make all 19 archive cards (and the image dialog) use them. Remove per-card colour rules such as `.wong-annotation` overrides and the Ch2 instruction-caption colour. Current values and the 5 deviations are recorded in [CARD_THEMES.md](CARD_THEMES.md). Aligning those deviations is the only intended visible change in this phase, it needs approval, and the compare report must show differences only in those elements.
 - Move the 5 `NarrativeStage` selectors that reach into `ArchiveArtifact` into `ArchiveArtifact` itself (or into an explicit `:global`), then confirm the specificity is unchanged.
 
 ## Phase 4: Motion timing (medium risk)
