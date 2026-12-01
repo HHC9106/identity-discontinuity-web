@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { access, readFile } from 'node:fs/promises';
+import { pathToFileURL } from 'node:url';
 import { runInContext, createContext } from 'node:vm';
 import {
 	rawDrawRecords,
@@ -13,7 +14,16 @@ import {
 	sourceIslandCategoryLinks,
 } from '../src/data/sourceDerived2024.ts';
 
-const originalPath = new URL('../2024 ref/pacific-islands-4k.js', import.meta.url);
+// The 2024 p5 source is private research and is gitignored. Point ID_2024_REF_DIR at a local copy
+// (for example the main checkout's `2024 ref/`); without it this check is skipped, not failed.
+const refDir = process.env.ID_2024_REF_DIR ? pathToFileURL(`${process.env.ID_2024_REF_DIR.replace(/\/$/, '')}/`) : new URL('../2024 ref/', import.meta.url);
+const originalPath = new URL('pacific-islands-4k.js', refDir);
+try {
+	await access(originalPath);
+} catch {
+	console.log(JSON.stringify({ skipped: true, reason: `2024 reference not found at ${originalPath.pathname}; set ID_2024_REF_DIR to run this check` }));
+	process.exit(0);
+}
 const originalSource = await readFile(originalPath, 'utf8');
 
 function p5Color(value, green = 0, blue = 0) {

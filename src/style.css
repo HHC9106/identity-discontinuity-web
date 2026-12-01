@@ -19,6 +19,8 @@ body { margin: 0; min-width: 320px; }
 button, select { font: inherit; }
 button { color: inherit; }
 a:not(.wordmark) { text-decoration-thickness: 1px; text-underline-offset: var(--text-underline-gap); }
+/* iPhone draws a grey box on every tapped control; the controls have their own pressed states. */
+button, a, summary, [role="button"] { -webkit-tap-highlight-color: transparent; }
 button:focus-visible, select:focus-visible, a:focus-visible, .edge-hit:focus-visible {
 	outline: 2px solid var(--accent);
 	outline-offset: 4px;
@@ -31,6 +33,9 @@ button:focus-visible, select:focus-visible, a:focus-visible, .edge-hit:focus-vis
 	background-size: 40px 40px;
 }
 .app-shell.artwork-mode { display: grid; place-items: center; width: 100vw; height: 100vh; min-height: 0; overflow: hidden; }
+/* Letterbox around the 16:9 artwork: match the artwork's base so wide or tall windows show no frame. */
+.app-shell.artwork-mode { background-color: #121617; background-image: none; }
+.app-shell.artwork-mode:has(.narrative-stage[data-narrative-phase="ending"]) { background-color: #000; }
 main.artwork-viewport { position: relative; width: min(100vw, 177.7778vh); height: min(100vh, 56.25vw); aspect-ratio: 16 / 9; margin: 0; overflow: hidden; background: #111315; }
 @media (orientation: landscape) and (max-height: 500px) {
 	.app-shell.artwork-mode { height: 100dvh; }
@@ -264,6 +269,11 @@ main, .topbar { width: min(1480px, 100% - 96px); margin-inline: auto; }
 	stroke-width: 3.4;
 	opacity: .3;
 }
+/* Phones: the imagined future is static (iPhone Safari crashed while it animated). Same final look as reduced motion. */
+.lightweight-mobile-graphics :is(.imagined-origin circle, .imagined-origin line, .imagined-growth, .final-future-point, .imagined-branch-glow.imagined-direct, .imagined-branch-glow.imagined-direct line) { animation: none !important; }
+.lightweight-mobile-graphics .imagined-origin circle { opacity: .85; }
+.lightweight-mobile-graphics .imagined-branch-glow.imagined-direct { stroke-dashoffset: 0; opacity: .66; }
+.lightweight-mobile-graphics .imagined-branch-glow.imagined-direct line { stroke-dasharray: none; stroke-dashoffset: 0; }
 @keyframes imagined-branch-mobile {
 	0% { stroke-dashoffset: 1; opacity: .66; }
 	68% { opacity: 1; }

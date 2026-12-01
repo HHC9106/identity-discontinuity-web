@@ -1,7 +1,7 @@
 <script lang="ts">
 	import OpeningWorld from './OpeningWorld.svelte';
 	import { openingCamera, openingLineTiming } from '../config/openingCamera';
-	import { onDestroy } from 'svelte';
+	import { onDestroy, tick } from 'svelte';
 	import {
 		categories,
 		edges as sourceScriptEdges,
@@ -13,7 +13,7 @@
 	} from '../data/sourceDerived2024';
 	import { createNetworkLayout, type LayoutPresetId } from '../layout';
 	import { motion, visual } from '../config/phase1';
-	import { chapterOneEmphasis, chapterTwoMotion, endingMotion, narrativeMotion, narrativeVisual, revealRole, type Chapter } from '../config/narrative';
+	import { chapterOneEmphasis, chapterTwoMotion, endingMotion, mobileEndingMotion, narrativeMotion, narrativeVisual, revealRole, type Chapter } from '../config/narrative';
 	import { territorialArcTimings } from '../config/territorialMotion';
 	import { chapterThreeEvidenceRoutes } from '../config/chapterThreeEvidenceCues';
 	import { censusYearContext } from '../data/censusYearContext';
@@ -121,6 +121,18 @@
 		const started = performance.now();
 		let start: CameraBox;
 		let end: CameraBox;
+		// Run the camera on the same clock as the archive images and line growth (their CSS animations),
+		// not on wall time: a slow startup delays the CSS animations, and a wall-clock camera then pulled
+		// back while the images were still showing. The portrait's animation starts with OpeningWorld.
+		// The portrait animation ends at 9.1 s, before the pull-back, so it only fixes where the shared timeline began.
+		let timelineStart: number | undefined;
+		function elapsedNow() {
+			if (timelineStart === undefined) {
+				const time = element.querySelector('.opening-world [data-detail="portrait"]')?.getAnimations()[0]?.currentTime;
+				if (typeof time === 'number' && time > 0) timelineStart = performance.now() - time;
+			}
+			return performance.now() - (timelineStart ?? started);
+		}
 
 		function renderAt(elapsed: number) {
 			const progress = Math.min(1, Math.max(0, (elapsed - openingCamera.pullbackStartMs) / (openingCamera.pullbackEndMs - openingCamera.pullbackStartMs)));
@@ -139,11 +151,15 @@
 			start = [openingCamera.centerX - openingCamera.closeWidth / 2, openingCamera.centerY - closeHeight / 2, openingCamera.closeWidth, closeHeight];
 			end = openingWideViewport(width, height);
 			openingDisplayedViewport = start;
-			renderAt(performance.now() - started);
+			renderAt(elapsedNow());
 		}
 
-		function pullback(now: number) {
-			const elapsed = now - started;
+		function pullback() {
+			const elapsed = elapsedNow();
+			if (elapsed < openingCamera.pullbackStartMs) {
+				openingRequest = requestAnimationFrame(pullback);
+				return;
+			}
 			renderAt(elapsed);
 			if (elapsed < openingCamera.pullbackEndMs) {
 				openingRequest = requestAnimationFrame(pullback);
@@ -158,9 +174,7 @@
 		fit();
 		openingResize = new ResizeObserver(fit);
 		openingResize.observe(element);
-		openingTimer = setTimeout(() => {
-			openingRequest = requestAnimationFrame(pullback);
-		}, openingCamera.pullbackStartMs);
+		openingRequest = requestAnimationFrame(pullback);
 	}
 
 	export let evidenceAssociation: EvidenceAssociation | undefined = undefined;
@@ -229,9 +243,23 @@
 		cameraTargetKey = key;
 		cancelAnimationFrame(cameraRequest);
 		clearTimeout(cameraSettleTimer);
-		// A new move can interrupt a pan. Preserve its actual current position.
-		displayedCameraBox = cameraBox;
-		panTransform = 'none';
+		const start = [...cameraBox];
+		// A direct entry to 1980 can follow its own line into the shared frame.
+		const targetLine = chapterTwoFocusEdge(cameraFrame?.chapterTwoShot ?? frame?.chapterTwoShot);
+		const lineEntry = direct ? undefined : edgeId ? chapterOneLineCamera(layout, edgeId, 0.02) : targetLine ? chapterTwoLineCamera(layout, targetLine, desktopTarget) : undefined;
+		const sameScale = [target, ...(lineEntry ? [lineEntry] : [])].every(box =>
+			Math.abs(box[2] - start[2]) < 0.01 && Math.abs(box[3] - start[3]) < 0.01);
+		// Move the SVG world as one layer. On iOS, retain the established viewBox
+		// path for zooms, but use the layer for fixed-scale pans as well.
+		const layerCamera = !reduced && !openingCameraActive && !openingHandoffActive && (useLayerCamera || sameScale);
+		// A layer move keeps the current viewBox as its base and only changes the transform, before, during
+		// and after the move. Changing the viewBox makes the browser discard and redraw every network tile,
+		// which showed as lines and the card flickering at the end of each pan. Other moves (reduced motion,
+		// iOS zooms) still set the viewBox directly, starting from the actual current position.
+		if (!layerCamera) {
+			displayedCameraBox = cameraBox;
+			panTransform = 'none';
+		}
 		chapterTwoAbsenceSettled = false;
 		if (reduced) {
 			cameraBox = target;
@@ -240,12 +268,8 @@
 			queueMicrotask(onCameraSettled);
 			return;
 		}
-		const start = [...cameraBox];
 		const chineseJourney = edgeId === chapterOneEmphasis.archiveEdgeId;
 		const categoryHoldEnd = chapterOneEmphasis.archiveCategoryApproachMs + chapterOneEmphasis.archiveCategoryHoldMs;
-		// A direct entry to 1980 can follow its own line into the shared frame.
-		const targetLine = chapterTwoFocusEdge(cameraFrame?.chapterTwoShot ?? frame?.chapterTwoShot);
-		const lineEntry = direct ? undefined : edgeId ? chapterOneLineCamera(layout, edgeId, 0.02) : targetLine ? chapterTwoLineCamera(layout, targetLine, desktopTarget) : undefined;
 		const chapterTwoJourney = Boolean(targetLine && lineEntry);
 		const approachMs = chapterTwoJourney ? chapterTwoMotion.categoryApproachMs : chapterOneEmphasis.archiveCategoryApproachMs;
 		const holdEnd = chapterTwoJourney ? approachMs + chapterTwoMotion.categoryHoldMs : categoryHoldEnd;
@@ -253,26 +277,22 @@
 		const samePosition = frame?.chapterTwoShot && start.every((value, index) => Math.abs(value - target[index]) < 0.01);
 		if (frame?.chapterTwoShot === 'absence') chapterTwoAbsenceCameraDelay = samePosition ? 0 : chapterTwoMotion.cameraMs;
 		const duration = chineseJourney ? categoryHoldEnd + chapterOneEmphasis.archiveCameraMs : chapterTwoJourney ? holdEnd + chapterTwoMotion.cameraMs : samePosition ? 0 : frame?.chapterTwoShot ? chapterTwoMotion.cameraMs : lineEntry ? chapterOneEmphasis.archiveCameraMs : shot === 'origins' ? 0 : shot === 'incoming' ? 2400 : shot === 'network' ? 1500 : evidenceCameraDuration(frame);
-		const sameScale = [target, ...(lineEntry ? [lineEntry] : [])].every(box =>
-			Math.abs(box[2] - start[2]) < 0.01 && Math.abs(box[3] - start[3]) < 0.01);
-		// Move the SVG world as one layer. On iOS, retain the established viewBox
-		// path for zooms, but use the layer for fixed-scale pans as well.
-		const layerCamera = !openingCameraActive && !openingHandoffActive && (useLayerCamera || sameScale);
 		function displayCamera() {
 			if (layerCamera) {
-				const scale = start[2] / cameraBox[2];
-				panTransform = `translate(${start[0] - cameraBox[0] * scale}px, ${start[1] - cameraBox[1] * scale}px) scale(${scale})`;
+				const base = displayedCameraBox;
+				const scale = base[2] / cameraBox[2];
+				panTransform = `translate(${base[0] - cameraBox[0] * scale}px, ${base[1] - cameraBox[1] * scale}px) scale(${scale})`;
 			} else displayedCameraBox = cameraBox;
 		}
 		if (samePosition) {
 			cameraBox = target;
-			displayedCameraBox = target;
+			if (layerCamera) displayCamera(); else displayedCameraBox = target;
 			if (frame?.chapterTwoShot === 'absence') { chapterTwoAbsenceSettled = true; cameraSettleTimer = setTimeout(onCameraSettled, chapterTwoMotion.absenceDecayMs + chapterTwoMotion.absenceHoldMs); }
 			else if (frame?.chapterTwoShot === 'community') cameraSettleTimer = setTimeout(onCameraSettled, chapterTwoMotion.communityContextMs);
 			else queueMicrotask(onCameraSettled);
 			return;
 		}
-		if (duration === 0) { cameraBox = target; displayedCameraBox = target; return; }
+		if (duration === 0) { cameraBox = target; if (layerCamera) displayCamera(); else displayedCameraBox = target; return; }
 		function step(now: number) {
 			const elapsed = now - started;
 			const progress = Math.min(1, elapsed / duration);
@@ -298,8 +318,11 @@
 				return;
 			}
 			cameraBox = target;
-			displayedCameraBox = target;
-			panTransform = 'none';
+			if (layerCamera) displayCamera();
+			else {
+				displayedCameraBox = target;
+				panTransform = 'none';
+			}
 			if (frame?.chapterTwoShot === 'absence') { chapterTwoAbsenceSettled = true; cameraSettleTimer = setTimeout(onCameraSettled, chapterTwoMotion.absenceDecayMs + chapterTwoMotion.absenceHoldMs); }
 			else if (lineEntry) cameraSettleTimer = setTimeout(onCameraSettled, chapterTwoJourney ? chapterTwoMotion.raceSettleMs : chapterOneEmphasis.archiveSettleMs);
 			else onCameraSettled();
@@ -344,14 +367,14 @@
 			islandArrivalByEdgeId.set(edgeId, territorialArcTimings[index].arrival);
 		}
 	});
-	const imaginedCategoryCount = 64;
+	const imaginedCategoryCount = mobileEndingMotion.branchCount;
 	const imaginedBranchStaggerMs = endingMotion.branchStaggerMs;
 	const imaginedBranchDrawMs = endingMotion.branchDrawMs;
 	// On small screens, let the camera settle before the speculative strokes begin.
 	// A shorter draw and wider stagger keep fewer strokes repainting at once.
-	const mobileFutureStartMs = 1200;
-	const mobileBranchStaggerMs = 90;
-	const mobileBranchDrawMs = 650;
+	const mobileFutureStartMs = mobileEndingMotion.futureStartMs;
+	const mobileBranchStaggerMs = mobileEndingMotion.branchStaggerMs;
+	const mobileBranchDrawMs = mobileEndingMotion.branchDrawMs;
 	$: futureRevealMs = lightweightEnding && !reducedMotion ? mobileFutureStartMs : 0;
 	const imaginedCategories = Array.from({ length: imaginedCategoryCount }, (_, index) => index);
 	const diffuseGlowWidths = [8, 7, 6, 5, 4, 3, 2];
@@ -364,6 +387,24 @@
 	let svg: SVGSVGElement;
 	let selectedCategoryId = '';
 	let networkLayout = createNetworkLayout(categories.map(({ id }) => id), years, layoutPreset);
+	// Each new visual key (chapter, or Opening state) used to remount the whole network inside {#key}, which
+	// rebuilt ~900 SVG elements and froze the screen for over a second on every chapter entry. The network now
+	// stays mounted; replayNetworkEntrance gives the same visual reset a remount gave: CSS animations restart
+	// from time 0 and transitions triggered by the switch finish instantly, as they would on fresh elements.
+	let replayedVisualKey: string | undefined;
+	$: replayNetworkEntrance(chapterVisualKey);
+	async function replayNetworkEntrance(key: string) {
+		const first = replayedVisualKey === undefined;
+		if (key === replayedVisualKey) return;
+		replayedVisualKey = key;
+		if (first) return;
+		await tick();
+		if (!cameraWorld || replayedVisualKey !== key) return;
+		for (const animation of cameraWorld.getAnimations({ subtree: true })) {
+			if (animation instanceof CSSTransition) animation.finish();
+			else if (animation instanceof CSSAnimation) animation.currentTime = 0;
+		}
+	}
 	$: chapterVisualKey = chapter === 'chapter2' && narrativePhase === 'continue' ? 'chapter2:continue' : chapter && chapter !== 'opening' ? chapter : `${chapter ?? 'network'}:${narrativePhase ?? 'review'}:${openingActive}:${openingCameraActive}`;
 	$: activeInteractionEnabled = narrativePhase ? narrativePhase === 'explore' || narrativePhase === 'line-focus' || narrativePhase === 'ending' : interactionEnabled;
 	$: activeChapterEntering = narrativePhase ? narrativePhase === 'enter' : chapterEntering;
@@ -542,7 +583,7 @@
 			{/each}
 		{/if}
 	</defs>
-	<g bind:this={cameraWorld} class="camera-world" style:transform={openingDisplayedViewport ? openingTransform : panTransform}>
+	<g bind:this={cameraWorld} class="camera-world" style:transform={openingDisplayedViewport ? openingTransform : handoffViewport ? 'none' : panTransform}>
 
 	{#if networkLayout.frame}
 		<rect class="reference-frame" x={networkLayout.frame.left * networkLayout.stage.width} y={networkLayout.frame.top * networkLayout.stage.height} width={networkLayout.frame.width * networkLayout.stage.width} height={networkLayout.frame.height * networkLayout.stage.height} />
@@ -694,7 +735,6 @@
 	</g>
 	{/snippet}
 
-	{#key chapterVisualKey}
 		{@render edgeLayer(false)}
 		{#if openingCameraActive}
 			<OpeningWorld onAssetError={onOpeningAssetError} />
@@ -805,7 +845,6 @@
 			{/each}
 		</g>
 	{/if}
-	{/key}
 	</g>
 </svg>
 
