@@ -70,13 +70,22 @@ Next steps:
 - **Ch4 entry looked like a glitch rather than a move to 1990.** Improved by the no-rebuild change; still needs re-checking by eye.
 - **Ch3 Next has small stutters** (flicker is gone).
 
-### C. Hints for interaction (planned, not built; needs user choices)
-- Chapters 1–3, before moving on (lines can be hovered and clicked):
-  - (1) One line of instruction text under the chapter question, e.g. "Hover a line to see its census year · click to read its context" ("Tap…" on touch). It appears when free exploration starts and fades after the first interaction.
-  - (2) Optional: an idle demonstration where one relevant line briefly shows its existing hover state.
-  - (3) Optional: an "or explore the lines first" label beside the next-chapter arrow.
-- Ending: make "Explore Full Network" the clear primary action with a one-line description, and show the same line hint inside explore mode.
-- Open questions for the user: which options; first time only or every chapter; preferred wording.
+### C. Hints for interaction (approved by user 2026-12-01; build after A)
+Chapters 1–3, before moving on (lines can already be hovered and clicked). **All three are approved:**
+1. **Instruction line** under the chapter question, in the existing caption style: "Hover a line to see its census year · click to read its context" ("Tap a line…" on touch screens).
+   - It appears once the chapter's card sequence is finished and the network is free to explore.
+   - It fades after the visitor's first interaction.
+   - It is **remembered** (e.g. `localStorage`) so it doesn't repeat on every chapter.
+2. **Gentle demonstration**, together with 1. If there's no interaction for a few seconds, one relevant line briefly shows its **existing** hover highlight and label (e.g. Mexican–1930 in Ch2), then returns to rest. No new visual language.
+3. **Cue on the next-chapter arrow:** a short "or explore the lines first" label beside it, so visitors know they needn't move on yet.
+
+Ending (plan, details to confirm when building): make "Explore Full Network" the clear primary action with a one-line description (e.g. "Every category and year, 1790–2020 · hover or tap any line"), and show the same instruction line inside explore mode.
+
+Still to settle when building:
+- the demonstration line for Ch1 and Ch3;
+- the idle delay (a few seconds);
+- whether the "remembered" state also covers the ending's explore mode;
+- final wording for the ending description.
 
 ### D. Design track (needs approval per item)
 - Two-theme card system: 5 colour deviations in [CARD_THEMES.md](CARD_THEMES.md) (Wong cards' warm variant, card 1.1 and 2.1/2.3 captions).
