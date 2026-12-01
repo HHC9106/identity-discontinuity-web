@@ -37,19 +37,6 @@ Archival material is presented as historical evidence. It is not used to assign 
 - Varisa Tanti: research and concept development
 - HaoLun Hung: original p5.js prototype
 
-## Running locally
-
-Built with [Svelte](https://svelte.dev/) and [Vite](https://vite.dev/). Requires Node 22 (see `.nvmrc`).
-
-```sh
-npm ci
-npm run dev      # http://127.0.0.1:5173/identity-discontinuity-web/
-npm run check    # type check
-npm run build    # production build in dist/
-```
-
-The site is published to GitHub Pages from the `main` branch.
-
 ## License
 
 The source code is released under the [MIT License](LICENSE). The license does not cover the archival images in `public/archives/`, which keep the terms stated by their holding institutions (see above). The Source Serif 4 typeface is used under the [SIL Open Font License](public/licenses/SourceSerif4-OFL.md).
