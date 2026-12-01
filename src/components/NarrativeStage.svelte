@@ -66,8 +66,6 @@
 	$: focusedEvidenceLabel = focusedEvidenceEdge ? `${categories.find((item) => item.id === focusedEvidenceEdge.categoryId)?.label} · ${years.find((item) => item.id === focusedEvidenceEdge.yearId)?.year}` : '';
 	let openingSkipButton: HTMLButtonElement;
 	let endingComplete = false;
-	let evidenceCanScroll = false;
-	let evidenceHasOverflow = false;
 	let indianNamingCueActive = false;
 	let indianNamingCueTimer: ReturnType<typeof setTimeout>;
 	let indianNamingCueKey = '';
@@ -190,6 +188,27 @@
 		];
 	}
 	$: frames = evidenceFrames[chapter] ?? [];
+	// Decode each chapter's evidence images while the chapter enters, so a card's first paint already
+	// includes its scans. Otherwise the card painted without them, then redrew blank once they decoded.
+	const decodedEvidenceImages = new Map<string, HTMLImageElement>();
+	// Load the evidence text face up front. It is first used by the first card, and with font-display: swap
+	// the card used to paint in the fallback face, then reflow (and gain its scroll hint) when it arrived.
+	if (typeof document !== 'undefined') void document.fonts?.load("380 15px 'Source Serif 4'").catch(() => {});
+	$: preloadEvidenceImages(frames);
+	function preloadEvidenceImages(list: typeof frames) {
+		if (typeof Image === 'undefined') return;
+		const urls = list.flatMap((item) => [
+			...(item.showImage ? [archiveAssets[item.archivalItemId].imageUrl] : []),
+			...(item.documentImages ?? []).map((document) => `${import.meta.env.BASE_URL}archives/${document.file}`),
+		]);
+		for (const url of urls) {
+			if (decodedEvidenceImages.has(url)) continue;
+			const image = new Image();
+			image.src = url;
+			image.decode().catch(() => {});
+			decodedEvidenceImages.set(url, image);
+		}
+	}
 	$: frame = frames[evidenceIndex];
 	$: scheduleIndianNamingCue(chapter, phase, frame?.frameId, reducedMotion);
 	function scheduleIndianNamingCue(current: Chapter, state: Phase, frameId: string | undefined, reduced: boolean) {
@@ -415,36 +434,38 @@
 		if (state === 'camera' || state === 'return' || state === 'guide-return') finishCamera();
 	}
 
-	function watchEvidenceScroll(element: HTMLElement, initialFrameId: string) {
-		let frameId = initialFrameId;
-		element.scrollTop = evidenceScroll.get(frameId) ?? 0;
-		const update = () => {
-			if (element.clientHeight) evidenceScroll.set(frameId, element.scrollTop);
-			const scrollDistance = element.scrollHeight - element.clientHeight;
-			evidenceHasOverflow = scrollDistance > 5;
-			evidenceCanScroll = scrollDistance - element.scrollTop > 5;
-		};
-		const observer = new ResizeObserver(update);
-		observer.observe(element);
-		element.addEventListener('scroll', update, { passive: true });
-		element.addEventListener('load', update, true);
-		element.addEventListener('toggle', update, true);
-		update();
-		return {
-			update(nextFrameId: string) {
-				if (nextFrameId === frameId) return;
-				evidenceScroll.set(frameId, element.scrollTop);
-				frameId = nextFrameId;
-				element.querySelectorAll('details[open]').forEach((details) => { (details as HTMLDetailsElement).open = false; });
-				element.scrollTop = evidenceScroll.get(frameId) ?? 0;
-				void tick().then(update);
-			},
-			destroy() {
+	// Watches a card's scroll state. Created with the card element ({@attach}) so its ResizeObserver reports the
+	// card's size after the first layout and before the first paint: the scroll hint is then correct on the
+	// card's first frame. (As a use: action it ran a frame late, and the card was drawn twice.) When the card
+	// changes, the attachment is re-created: the old card's scroll position is saved and the new one restored.
+	function evidenceScrollWatcher(frameId: string) {
+		return (element: HTMLElement) => {
+			let restored = false;
+			element.querySelectorAll('details[open]').forEach((details) => { (details as HTMLDetailsElement).open = false; });
+			const update = () => {
+				if (!restored) {
+					restored = true;
+					element.scrollTop = evidenceScroll.get(frameId) ?? 0;
+				}
+				if (element.clientHeight) evidenceScroll.set(frameId, element.scrollTop);
+				const scrollDistance = element.scrollHeight - element.clientHeight;
+				// Set on the footer directly (not component state), so it applies before this frame is painted.
+				const footer = element.closest('.located-evidence')?.querySelector('.evidence-footer');
+				footer?.toggleAttribute('data-has-overflow', scrollDistance > 5);
+				footer?.toggleAttribute('data-can-scroll', scrollDistance - element.scrollTop > 5);
+			};
+			const observer = new ResizeObserver(update);
+			observer.observe(element);
+			element.addEventListener('scroll', update, { passive: true });
+			element.addEventListener('load', update, true);
+			element.addEventListener('toggle', update, true);
+			return () => {
+				if (restored && element.clientHeight) evidenceScroll.set(frameId, element.scrollTop);
 				observer.disconnect();
 				element.removeEventListener('scroll', update);
 				element.removeEventListener('load', update, true);
 				element.removeEventListener('toggle', update, true);
-			},
+			};
 		};
 	}
 
@@ -678,9 +699,7 @@
 				{/key}
 			{/if}
 			<footer class="evidence-footer">
-				{#if evidenceHasOverflow}
-					<p class="evidence-scroll-hint" class:scroll-hint-hidden={!evidenceCanScroll}>Scroll to read <span class="scroll-chevron" aria-hidden="true">{@render chevron()}</span></p>
-				{/if}
+				<p class="evidence-scroll-hint">Scroll to read <span class="scroll-chevron" aria-hidden="true">{@render chevron()}</span></p>
 				<nav class="evidence-actions" aria-label="Evidence sequence">
 				{#if evidenceFromFullNetwork}
 					<span>{focusedEvidenceLabel}</span>
@@ -775,7 +794,7 @@
 		{@const shot = frame.chapterTwoShot}
 		{@const selectedMexicanContext = evidenceFromFullNetwork && frame.frameId === mexican1930Context.frameId}
 		{@const asset = archiveAssets[frame.archivalItemId]}
-		<section use:watchEvidenceScroll={frame.frameId} class="chapter-evidence chapter-two-reading" data-chapter-two-shot={shot} aria-label={frame.label}>
+		<section {@attach evidenceScrollWatcher(frame.frameId)} class="chapter-evidence chapter-two-reading" data-chapter-two-shot={shot} aria-label={frame.label}>
 			<p class="selected-edge-note">{evidenceEyebrow[frame.frameId]}</p>
 			<p class="perspective-label">{shot === 'community' ? 'A Person and Place' : 'How the Institution Classified People'}</p>
 			{#if shot === 'community'}
@@ -825,7 +844,7 @@
 {#snippet evidenceBlock(copy: ChapterEditorial)}
 	{@const asset = archiveAssets[frame.archivalItemId]}
 	{@const paperAnnotation = chapter === 'chapter1'}
-	<section use:watchEvidenceScroll={frame.frameId} class="chapter-evidence" data-chapter-one-frame={paperAnnotation ? frame.frameId : undefined} aria-label={`${copy.title}: historical evidence, editorial context, and sources`}>
+	<section {@attach evidenceScrollWatcher(frame.frameId)} class="chapter-evidence" data-chapter-one-frame={paperAnnotation ? frame.frameId : undefined} aria-label={`${copy.title}: historical evidence, editorial context, and sources`}>
 		<p class="selected-edge-note">{evidenceEyebrow[frame.frameId]}</p>
 		<p class="perspective-label">{frame.perspective === 'institutional' ? 'How the Institution Classified People' : frame.perspective === 'testimony' ? 'A Named Account' : frame.perspective === 'collective' ? 'Collective Political Experience' : 'A Person and Place'}</p>
 		{#if association}<p class="association-label">{association.associationType === 'directEvidence' ? 'From the document' : 'Historical context'}: {association.label}</p>{/if}
@@ -1038,6 +1057,9 @@
 	@keyframes finale-black { from { opacity: 1; } to { opacity: 0; } }
 	.evidence-toggle { margin-top: 8px; border: 0; border-bottom: 1px solid #879191; padding: 5px 0; background: transparent; color: var(--paper); font-size: 10px; cursor: pointer; pointer-events: auto; }
 	.located-evidence { position: absolute; z-index: 5; right: 4%; top: 18%; width: min(460px, 30%); height: 72%; max-height: 72%; display: grid; grid-template-rows: minmax(0, 1fr) auto; overflow: hidden; pointer-events: auto; background: #1a1c1b; padding: 12px; }
+	/* The card is its own compositing layer, so the network's redraw (its lines dim as the card opens) cannot
+	   blank the card's background for a frame. */
+	.located-evidence { will-change: transform; }
 	.located-evidence.direct-outgoing { opacity: 0; transition: opacity 220ms ease-out; pointer-events: none; }
 	.located-evidence.chapter-one-annotation { top: 12%; right: 3%; width: min(470px, 30%); height: 76%; max-height: 76%; padding: 16px 18px; border-left: 2px solid #9a8d70; background: #e9e2d2; color: #29271f; }
 	.chapter-one-annotation .selected-edge-note { margin: 0 0 7px; color: #6b6048; font: 8px/1.4 "Helvetica Neue", Helvetica, Arial, sans-serif; }
@@ -1282,11 +1304,12 @@
 	@keyframes combined-opening-title { 0%, 100% { opacity: 0; } 9%, 84% { opacity: 1; } }
 	@keyframes opening-title { 0%, 100% { opacity: 0; } 20%, 63% { opacity: 1; } }
 	.located-evidence { grid-template-rows: minmax(0, 1fr) auto; }
-	.located-evidence:has(.evidence-scroll-hint) { row-gap: 6px; }
+	.located-evidence:has(:global(.evidence-footer[data-has-overflow])) { row-gap: 6px; }
+	.evidence-footer:global(:not([data-has-overflow])) .evidence-scroll-hint { display: none; }
 	.evidence-scroll-hint { display: flex; align-items: center; gap: 7px; margin: 0; padding-top: 5px; border-top: 1px solid currentColor; color: #c2cbc5; font: 400 13px/1.4 "Helvetica Neue", Helvetica, Arial, sans-serif; letter-spacing: .045em; }
 	.scroll-chevron { display: inline-flex; align-items: center; }
 	.scroll-chevron .control-chevron { width: 12px; height: 16px; transform: rotate(90deg); }
-	.scroll-hint-hidden { visibility: hidden; }
+	.evidence-footer:global([data-has-overflow]:not([data-can-scroll])) .evidence-scroll-hint { visibility: hidden; }
 	[data-evidence-frame="1930-enumerator-rules"] .chapter-evidence :is(.evidence-copy, .source-provenance) { border: 0; }
 	[data-evidence-frame="1930-enumerator-rules"] .source-provenance summary { text-decoration: underline; text-underline-offset: var(--text-underline-gap); }
 	[data-evidence-frame="1930-enumerator-rules"] .evidence-scroll-hint { border: 0; }

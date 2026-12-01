@@ -31,6 +31,9 @@ button:focus-visible, select:focus-visible, a:focus-visible, .edge-hit:focus-vis
 	background-size: 40px 40px;
 }
 .app-shell.artwork-mode { display: grid; place-items: center; width: 100vw; height: 100vh; min-height: 0; overflow: hidden; }
+/* Letterbox around the 16:9 artwork: match the artwork's base so wide or tall windows show no frame. */
+.app-shell.artwork-mode { background-color: #121617; background-image: none; }
+.app-shell.artwork-mode:has(.narrative-stage[data-narrative-phase="ending"]) { background-color: #000; }
 main.artwork-viewport { position: relative; width: min(100vw, 177.7778vh); height: min(100vh, 56.25vw); aspect-ratio: 16 / 9; margin: 0; overflow: hidden; background: #111315; }
 @media (orientation: landscape) and (max-height: 500px) {
 	.app-shell.artwork-mode { height: 100dvh; }

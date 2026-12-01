@@ -243,9 +243,23 @@
 		cameraTargetKey = key;
 		cancelAnimationFrame(cameraRequest);
 		clearTimeout(cameraSettleTimer);
-		// A new move can interrupt a pan. Preserve its actual current position.
-		displayedCameraBox = cameraBox;
-		panTransform = 'none';
+		const start = [...cameraBox];
+		// A direct entry to 1980 can follow its own line into the shared frame.
+		const targetLine = chapterTwoFocusEdge(cameraFrame?.chapterTwoShot ?? frame?.chapterTwoShot);
+		const lineEntry = direct ? undefined : edgeId ? chapterOneLineCamera(layout, edgeId, 0.02) : targetLine ? chapterTwoLineCamera(layout, targetLine, desktopTarget) : undefined;
+		const sameScale = [target, ...(lineEntry ? [lineEntry] : [])].every(box =>
+			Math.abs(box[2] - start[2]) < 0.01 && Math.abs(box[3] - start[3]) < 0.01);
+		// Move the SVG world as one layer. On iOS, retain the established viewBox
+		// path for zooms, but use the layer for fixed-scale pans as well.
+		const layerCamera = !reduced && !openingCameraActive && !openingHandoffActive && (useLayerCamera || sameScale);
+		// A layer move keeps the current viewBox as its base and only changes the transform, before, during
+		// and after the move. Changing the viewBox makes the browser discard and redraw every network tile,
+		// which showed as lines and the card flickering at the end of each pan. Other moves (reduced motion,
+		// iOS zooms) still set the viewBox directly, starting from the actual current position.
+		if (!layerCamera) {
+			displayedCameraBox = cameraBox;
+			panTransform = 'none';
+		}
 		chapterTwoAbsenceSettled = false;
 		if (reduced) {
 			cameraBox = target;
@@ -254,12 +268,8 @@
 			queueMicrotask(onCameraSettled);
 			return;
 		}
-		const start = [...cameraBox];
 		const chineseJourney = edgeId === chapterOneEmphasis.archiveEdgeId;
 		const categoryHoldEnd = chapterOneEmphasis.archiveCategoryApproachMs + chapterOneEmphasis.archiveCategoryHoldMs;
-		// A direct entry to 1980 can follow its own line into the shared frame.
-		const targetLine = chapterTwoFocusEdge(cameraFrame?.chapterTwoShot ?? frame?.chapterTwoShot);
-		const lineEntry = direct ? undefined : edgeId ? chapterOneLineCamera(layout, edgeId, 0.02) : targetLine ? chapterTwoLineCamera(layout, targetLine, desktopTarget) : undefined;
 		const chapterTwoJourney = Boolean(targetLine && lineEntry);
 		const approachMs = chapterTwoJourney ? chapterTwoMotion.categoryApproachMs : chapterOneEmphasis.archiveCategoryApproachMs;
 		const holdEnd = chapterTwoJourney ? approachMs + chapterTwoMotion.categoryHoldMs : categoryHoldEnd;
@@ -267,26 +277,22 @@
 		const samePosition = frame?.chapterTwoShot && start.every((value, index) => Math.abs(value - target[index]) < 0.01);
 		if (frame?.chapterTwoShot === 'absence') chapterTwoAbsenceCameraDelay = samePosition ? 0 : chapterTwoMotion.cameraMs;
 		const duration = chineseJourney ? categoryHoldEnd + chapterOneEmphasis.archiveCameraMs : chapterTwoJourney ? holdEnd + chapterTwoMotion.cameraMs : samePosition ? 0 : frame?.chapterTwoShot ? chapterTwoMotion.cameraMs : lineEntry ? chapterOneEmphasis.archiveCameraMs : shot === 'origins' ? 0 : shot === 'incoming' ? 2400 : shot === 'network' ? 1500 : evidenceCameraDuration(frame);
-		const sameScale = [target, ...(lineEntry ? [lineEntry] : [])].every(box =>
-			Math.abs(box[2] - start[2]) < 0.01 && Math.abs(box[3] - start[3]) < 0.01);
-		// Move the SVG world as one layer. On iOS, retain the established viewBox
-		// path for zooms, but use the layer for fixed-scale pans as well.
-		const layerCamera = !openingCameraActive && !openingHandoffActive && (useLayerCamera || sameScale);
 		function displayCamera() {
 			if (layerCamera) {
-				const scale = start[2] / cameraBox[2];
-				panTransform = `translate(${start[0] - cameraBox[0] * scale}px, ${start[1] - cameraBox[1] * scale}px) scale(${scale})`;
+				const base = displayedCameraBox;
+				const scale = base[2] / cameraBox[2];
+				panTransform = `translate(${base[0] - cameraBox[0] * scale}px, ${base[1] - cameraBox[1] * scale}px) scale(${scale})`;
 			} else displayedCameraBox = cameraBox;
 		}
 		if (samePosition) {
 			cameraBox = target;
-			displayedCameraBox = target;
+			if (layerCamera) displayCamera(); else displayedCameraBox = target;
 			if (frame?.chapterTwoShot === 'absence') { chapterTwoAbsenceSettled = true; cameraSettleTimer = setTimeout(onCameraSettled, chapterTwoMotion.absenceDecayMs + chapterTwoMotion.absenceHoldMs); }
 			else if (frame?.chapterTwoShot === 'community') cameraSettleTimer = setTimeout(onCameraSettled, chapterTwoMotion.communityContextMs);
 			else queueMicrotask(onCameraSettled);
 			return;
 		}
-		if (duration === 0) { cameraBox = target; displayedCameraBox = target; return; }
+		if (duration === 0) { cameraBox = target; if (layerCamera) displayCamera(); else displayedCameraBox = target; return; }
 		function step(now: number) {
 			const elapsed = now - started;
 			const progress = Math.min(1, elapsed / duration);
@@ -312,8 +318,11 @@
 				return;
 			}
 			cameraBox = target;
-			displayedCameraBox = target;
-			panTransform = 'none';
+			if (layerCamera) displayCamera();
+			else {
+				displayedCameraBox = target;
+				panTransform = 'none';
+			}
 			if (frame?.chapterTwoShot === 'absence') { chapterTwoAbsenceSettled = true; cameraSettleTimer = setTimeout(onCameraSettled, chapterTwoMotion.absenceDecayMs + chapterTwoMotion.absenceHoldMs); }
 			else if (lineEntry) cameraSettleTimer = setTimeout(onCameraSettled, chapterTwoJourney ? chapterTwoMotion.raceSettleMs : chapterOneEmphasis.archiveSettleMs);
 			else onCameraSettled();
@@ -574,7 +583,7 @@
 			{/each}
 		{/if}
 	</defs>
-	<g bind:this={cameraWorld} class="camera-world" style:transform={openingDisplayedViewport ? openingTransform : panTransform}>
+	<g bind:this={cameraWorld} class="camera-world" style:transform={openingDisplayedViewport ? openingTransform : handoffViewport ? 'none' : panTransform}>
 
 	{#if networkLayout.frame}
 		<rect class="reference-frame" x={networkLayout.frame.left * networkLayout.stage.width} y={networkLayout.frame.top * networkLayout.stage.height} width={networkLayout.frame.width * networkLayout.stage.width} height={networkLayout.frame.height * networkLayout.stage.height} />
