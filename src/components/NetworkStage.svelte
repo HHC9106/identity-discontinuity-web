@@ -215,6 +215,11 @@
 	$: readingEdge = cameraEdgeId ? displayEdges.find(({ id }) => id === cameraEdgeId) : undefined;
 	export let islandShot: 'origins' | 'incoming' | 'network' | undefined = undefined;
 	export let onCameraSettled: () => void = () => {};
+	// Interaction hint: while demoActive, one line of the current chapter shows its normal hover look
+	// (lowest priority, below any real hover, focus or selection). onInteract fires on the visitor's first real
+	// hover, keyboard focus or selection so the hint can retire.
+	export let demoActive = false;
+	export let onInteract: () => void = () => {};
 	let cameraBox: CameraBox = [0, 0, 1920, 1080];
 	// Hold the SVG viewport steady for pans. Moving the world as one layer avoids
 	// asking the browser to rasterize every line against a new viewBox each frame.
@@ -418,7 +423,14 @@
 	$: originFocus = originReading ? edges.find(edge => edge.id === chapterTwoFocusEdge(readingFrame?.chapterTwoShot)) : undefined;
 	$: if (selectedEdgeId) selectedCategoryId = '';
 	$: selection = selectedEdgeId ? { kind: 'edge', id: selectedEdgeId } : selectedCategoryId ? { kind: 'category', id: selectedCategoryId } : undefined;
-	$: inspected = cameraEdgeId ? { kind: 'edge' as const, id: cameraEdgeId } : selection ?? pointerPreview ?? keyboardPreview;
+	const demoEdgePreference: Partial<Record<Chapter, string>> = { chapter1: chapterOneEmphasis.archiveEdgeId, chapter2: 'edge-mexican-year-1930', chapter3: 'edge-hawaiian-year-1900' };
+	$: demoEdgeId = demoActive && activeInteractionEnabled && chapter && chapter !== 'opening' ? demoEdgeFor(chapter) : undefined;
+	function demoEdgeFor(current: Chapter) {
+		const preferred = demoEdgePreference[current];
+		if (preferred && chapterEdges[current].has(preferred) && edgeById.has(preferred)) return preferred;
+		return [...chapterEdges[current]].find((id) => edgeById.has(id) && chapterRole(rolesForEdge(id), current) === 'current');
+	}
+	$: inspected = cameraEdgeId ? { kind: 'edge' as const, id: cameraEdgeId } : selection ?? pointerPreview ?? keyboardPreview ?? (demoEdgeId ? { kind: 'edge' as const, id: demoEdgeId } : undefined);
 	$: visualFocusLocked = Boolean(selection || cameraEdgeId);
 	$: inspectedEdge = inspected?.kind === 'edge' ? edgeById.get(inspected.id) : undefined;
 	$: inspectedCategoryId = inspected?.kind === 'category' ? inspected.id : '';
@@ -490,6 +502,7 @@
 		if (event.pointerType === 'touch') return;
 		const next = targetAt(event, true);
 		if (next?.id !== pointerPreview?.id || next?.kind !== pointerPreview?.kind) pointerPreview = next;
+		if (next) onInteract();
 	}
 
 	function selectNearbyPointer(event: PointerEvent) {
@@ -502,11 +515,13 @@
 		if (event.currentTarget instanceof Element && event.currentTarget.matches(':focus-visible')) {
 			pointerPreview = undefined;
 			keyboardPreview = target;
+			onInteract();
 		}
 	}
 
 	function lock(target: Target) {
 		if (!activeInteractionEnabled) return;
+		onInteract();
 		pointerPreview = undefined;
 		keyboardPreview = undefined;
 		selectedCategoryId = target.kind === 'category' ? target.id : '';

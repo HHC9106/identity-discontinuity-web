@@ -19,6 +19,8 @@ body { margin: 0; min-width: 320px; }
 button, select { font: inherit; }
 button { color: inherit; }
 a:not(.wordmark) { text-decoration-thickness: 1px; text-underline-offset: var(--text-underline-gap); }
+/* iPhone draws a grey box on every tapped control; the controls have their own pressed states. */
+button, a, summary, [role="button"] { -webkit-tap-highlight-color: transparent; }
 button:focus-visible, select:focus-visible, a:focus-visible, .edge-hit:focus-visible {
 	outline: 2px solid var(--accent);
 	outline-offset: 4px;

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { evidenceReading, indianNamingContext, installationIntroduction, networkReading } from '../data/editorialPreview';
 	import { onDestroy, onMount, tick, type Snippet } from 'svelte';
+	import { fade } from 'svelte/transition';
 	import NetworkStage from './NetworkStage.svelte';
 	import ArchiveArtifact from './ArchiveArtifact.svelte';
 	import { chapterCopy, chapterFourWideHoldMs, chapterOneEmphasis, chapterQuestionHoldMs, chapterTiming, chapterTwoMotion, closingLine, endingMotion, narrativeMotion, nextChapter, processCopy, type Chapter, type ChapterEditorial } from '../config/narrative';
@@ -158,6 +159,48 @@
 	});
 	$: prepareIslandShots(chapter, phase, reducedMotion);
 	onDestroy(() => islandTimers.forEach(clearTimeout));
+
+	// Interaction hint for the explorable network (Chapters 1–3 and Explore Full Network). An instruction line
+	// shows until the visitor's first hover, focus or selection, which is remembered across chapters and visits.
+	// If the visitor stays idle, one line briefly shows its normal hover look. Not in reduced motion.
+	const networkHintStorageKey = 'identity-network-hint-seen';
+	const networkHintIdleMs = 4000;
+	const networkHintDemoMs = 2600;
+	let networkHintSeen = true;
+	let touchHint = false;
+	let networkDemoActive = false;
+	let networkDemoKey = '';
+	let networkHintTimers: ReturnType<typeof setTimeout>[] = [];
+	onMount(() => {
+		try { networkHintSeen = window.localStorage.getItem(networkHintStorageKey) === '1'; } catch { networkHintSeen = false; }
+		touchHint = window.matchMedia('(hover: none)').matches;
+	});
+	$: networkHintVisible = !networkHintSeen && phase === 'explore' && (chapter === 'chapter1' || chapter === 'chapter2' || chapter === 'chapter3' || chapter === 'opening');
+	$: networkHintText = touchHint ? 'Tap a line to see its census year and context' : 'Hover a line to see its census year · click to read its context';
+	$: scheduleNetworkDemo(networkHintVisible && !reducedMotion && chapter !== 'opening' ? chapter : '');
+	function clearNetworkHintTimers() {
+		networkHintTimers.forEach(clearTimeout);
+		networkHintTimers = [];
+	}
+	function scheduleNetworkDemo(key: string) {
+		if (key === networkDemoKey) return;
+		networkDemoKey = key;
+		clearNetworkHintTimers();
+		networkDemoActive = false;
+		if (!key) return;
+		networkHintTimers.push(setTimeout(() => {
+			networkDemoActive = true;
+			networkHintTimers.push(setTimeout(() => (networkDemoActive = false), networkHintDemoMs));
+		}, networkHintIdleMs));
+	}
+	function noteNetworkInteraction() {
+		if (networkHintSeen) return;
+		networkHintSeen = true;
+		networkDemoActive = false;
+		clearNetworkHintTimers();
+		try { window.localStorage.setItem(networkHintStorageKey, '1'); } catch { /* Storage can be unavailable in private browsing. */ }
+	}
+	onDestroy(clearNetworkHintTimers);
 
 	function prepareChapterFourEntry(current: Chapter, state: Phase, reduced: boolean) {
 		const key = `${current}:${state}:${reduced}`;
@@ -397,7 +440,11 @@
 		}
 	}
 
+	// Focus rings are for Tab navigation. When the visitor steps with the arrow keys, taps or clicks, focus still
+	// moves to the next control (so Tab continues from there) but the ring and its accent box stay hidden.
+	let quietFocus = false;
 	function handleStepKeys(event: KeyboardEvent) {
+		if (event.key === 'Tab') quietFocus = false;
 		if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || showOrientationPrompt || (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight')) return;
 		const target = event.target;
 		if (target instanceof Element && target.closest('input, textarea, select, [contenteditable="true"], details')) return;
@@ -410,6 +457,7 @@
 		} else if (forward && phase === 'overview' && openingControlsReady) selectChapter('chapter1', keyboardClick);
 		else if (forward && (phase === 'explore' || phase === 'line-focus') && chapter !== 'opening') advance(keyboardClick);
 		else return;
+		quietFocus = true;
 		event.preventDefault();
 	}
 
@@ -568,7 +616,7 @@
 	}
 </script>
 
-<svelte:window onkeydown={handleStepKeys} />
+<svelte:window onkeydown={handleStepKeys} onpointerdown={() => (quietFocus = true)} />
 
 <div class="narrative-stage" data-chapter={chapter} data-narrative-phase={phase} data-evidence-frame={cameraFrame?.frameId}
 	class:motion-reduced={reducedMotion}
@@ -578,6 +626,7 @@
 	class:full-explore={chapter === 'opening' && phase === 'explore'}
 	class:combined-opening={useCombinedOpening && chapter === 'opening' && (phase === 'enter' || phase === 'overview')}
 	class:chapter-one-annotation-open={chapter === 'chapter1' && (phase === 'evidence' || keepReadingDuringReturn)}
+	class:quiet-focus={quietFocus}
 	onkeydowncapture={trapOrientationPrompt}
 	style={`--chapter-enter:${activeTiming?.enter ?? narrativeMotion.enter}ms;--chapter-memory:${narrativeMotion.memory}ms;--red-start:${narrativeMotion.redStart}ms;--blue-start:${narrativeMotion.blueStart}ms;--line-growth:${narrativeMotion.lineGrowth}ms;--speculative-draw:${narrativeMotion.speculativeDraw}ms;--evidence-duration:${narrativeMotion.evidenceDuration}ms`}>
 	<div class="narrative-network" class:finale={phase === 'ending'} style={`--ending-fade-start:${endingMotion.fadeStartMs}ms;--ending-fade:${endingMotion.fadeMs}ms`} onanimationend={finishEnding} inert={phase !== 'explore' && !(chapter === 'opening' && openingHolding && phase === 'enter')}>
@@ -593,7 +642,7 @@
 			openingHover={chapter === 'opening' && openingHolding && phase === 'enter' && !reducedMotion}
 			chapter={phase === 'overview' || phase === 'ending' || chapter === 'opening' ? undefined : phase === 'continue' && chapter !== 'chapter2' ? nextChapter(chapter) ?? chapter : chapter}
 			ending={phase === 'ending'}
-			narrativePhase={networkPhase} {reducedMotion} />
+			narrativePhase={networkPhase} {reducedMotion} demoActive={networkDemoActive} onInteract={noteNetworkInteraction} />
 		{#if phase === 'ending'}
 			<p class="ending-future-label">An imagined future, not a Census record</p>
 		{/if}
@@ -619,6 +668,7 @@
 			}}>
 			<p>Chapter {chapterCopy.chapter3.number}. {chapterCopy.chapter3.title}</p>
 			<h1>{chapterCopy.chapter3.line}</h1>
+			{#if networkHintVisible && !chapterThreeTitleRetiring}{@render networkHint()}{/if}
 			{#if phase === 'explore' && !chapterThreeTitleRetiring}
 				<button class="evidence-toggle quiet-action" onclick={() => reopenEvidence()}>Evidence + Sources</button>
 			{/if}
@@ -658,6 +708,7 @@
 	{:else if chapter === 'opening' && phase === 'explore'}
 		{#if !selectedEdgeId}
 		<aside class="chapter-menu chapter-menu-exploring" aria-label="Explore and chapter navigation">
+			{#if networkHintVisible}{@render networkHint()}{/if}
 			<p class="network-provenance">The network has been adjusted for this version. See Sources &amp; Method.</p>
 			<div class="chapter-menu-actions">
 				<button aria-expanded={showProcess} aria-controls="network-process" onclick={() => (showProcess = !showProcess)}>{showProcess ? 'Close Sources & Method' : 'Sources & Method'}</button>
@@ -734,7 +785,8 @@
 			</div>
 		</div>
 		<div class="narrative-caption ending-caption">
-			<button class="return-action directional-action ending-explore" onclick={exploreFullNetwork}>Explore Full Network {@render chevron()}</button>
+			<button class="return-action directional-action ending-explore" aria-describedby="ending-explore-note" onclick={exploreFullNetwork}>Explore Full Network {@render chevron()}</button>
+			<p class="ending-explore-note" id="ending-explore-note">Every category and census year in one network · {touchHint ? 'tap' : 'hover or click'} any line</p>
 			<button class="return-action quiet-action" aria-expanded={showProcess} aria-controls="network-process" onclick={() => (showProcess = !showProcess)}>{showProcess ? 'Close Sources & Method' : 'Read Sources & Method'}</button>
 			<button class="return-action quiet-action" bind:this={continueButton} onclick={replay}>Replay the Work</button>
 		</div>
@@ -749,6 +801,7 @@
 			<div class="narrative-caption chapter-live">
 				<p>Chapter {copy.number}. {copy.title}</p>
 				<h2>{copy.line}</h2>
+				{#if networkHintVisible}{@render networkHint()}{/if}
 				<button class="evidence-toggle quiet-action" onclick={() => reopenEvidence()}>Evidence + Sources</button>
 			</div>
 		{/if}
@@ -771,6 +824,10 @@
 		</dialog>
 	{/if}
 </div>
+
+{#snippet networkHint()}
+	<p class="network-hint" transition:fade={{ duration: reducedMotion ? 0 : 400 }}>{networkHintText}</p>
+{/snippet}
 
 {#snippet chevron(back = false, opening = false)}
 	<svg class="control-chevron" class:chevron-back={back} class:chevron-opening={opening} aria-hidden="true" width="16" height="22" viewBox="0 0 16 22" fill="none">
@@ -940,6 +997,10 @@
 	@keyframes chapter-three-fade { from { opacity: 0; } to { opacity: 1; } }
 	.chapter-enter { pointer-events: none; animation: chapter-title var(--chapter-title-duration, var(--chapter-enter)) ease both; }
 	.chapter-live { pointer-events: none; }
+	/* Same caption type as the chapter label, a step quieter; it sits under the chapter question. */
+	.narrative-caption .network-hint, .chapter-menu > .network-hint { margin: 6px 0 0; color: #9aa59f; font: 400 12px/1.4 "Helvetica Neue", Helvetica, Arial, sans-serif; letter-spacing: 0.01em; }
+	.chapter-menu-exploring > .network-hint { margin: 0 0 4px; }
+	.ending-caption .ending-explore-note { grid-column: 1 / -1; margin: -2px 0 6px; padding-inline: 5px; color: #b8c2bd; font: 400 12px/1.4 "Helvetica Neue", Helvetica, Arial, sans-serif; }
 	.opening-network-question {
 		position: absolute;
 		z-index: 3;
@@ -1276,6 +1337,12 @@
 	.evidence-toggle:is(:active, :focus-visible)::after {
 		background: var(--control-accent, var(--accent));
 	}
+	.quiet-focus :is(button, summary, a):focus-visible { outline: none; }
+	.quiet-focus .nga-navigation:focus-visible { box-shadow: none; }
+	.quiet-focus :is(.chapter-selection, .chapter-menu-actions, .evidence-actions, .ending-caption, .line-focus-actions) button:focus-visible:not(:active, :hover)::before,
+	.quiet-focus .evidence-toggle:focus-visible:not(:active, :hover)::before { opacity: .58; border-color: currentColor; border-width: 1px; }
+	.quiet-focus :is(.chapter-selection, .chapter-menu-actions, .evidence-actions, .ending-caption, .line-focus-actions) button:focus-visible:not(:active, :hover)::after,
+	.quiet-focus .evidence-toggle:focus-visible:not(:active, :hover)::after { background: transparent; }
 	@media (hover: hover) {
 		:is(.chapter-selection, .chapter-menu-actions, .evidence-actions, .ending-caption, .line-focus-actions) button:not(:disabled):hover::before,
 		.evidence-toggle:hover::before { opacity: 1; border-color: var(--control-accent, var(--accent)); }
@@ -1392,7 +1459,7 @@
 		.ending-card { top: max(24px, env(safe-area-inset-top)); left: 5%; width: 90%; padding: 18px 20px; }
 		.ending-title h1 { font-size: clamp(27px, 8vw, 38px); }
 		.narrative-stage[data-narrative-phase="ending"] .ending-caption { top: auto; bottom: max(24px, env(safe-area-inset-bottom)); left: 5%; right: auto; width: 90%; height: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 22px; }
-		.ending-caption .ending-explore { flex-basis: 100%; }
+		.ending-caption :is(.ending-explore, .ending-explore-note) { flex-basis: 100%; }
 	}
 	.reading-note { margin-block: 14px; padding-inline-start: 9px; border-inline-start: 1px solid #938566; font-size: 12px; }
 	.reading-note a { color: var(--accent); }
