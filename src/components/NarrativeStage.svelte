@@ -4,7 +4,7 @@
 	import { fade } from 'svelte/transition';
 	import NetworkStage from './NetworkStage.svelte';
 	import ArchiveArtifact from './ArchiveArtifact.svelte';
-	import { chapterCopy, chapterFourWideHoldMs, chapterOneEmphasis, chapterQuestionHoldMs, chapterTiming, chapterTwoMotion, closingLine, endingMotion, narrativeMotion, nextChapter, processCopy, type Chapter, type ChapterEditorial } from '../config/narrative';
+	import { chapterCopy, chapterFourWideHoldMs, chapterOneEmphasis, chapterQuestionHoldMs, chapterTiming, chapterTwoMotion, closingLine, endingMotion, mobileEndingMotion, narrativeMotion, nextChapter, processCopy, type Chapter, type ChapterEditorial } from '../config/narrative';
 	import { territorialRelaySettledMs } from '../config/territorialMotion';
 	import { archiveAssets } from '../data/archiveAssets';
 	import type { LayoutPresetId } from '../layout';
@@ -597,6 +597,19 @@
 	}
 
 	$: if (phase === 'ending' && reducedMotion) finishEnding();
+	// Phones skip the full-screen finale fade: once the last imagined 2050 line is drawn, the drawn network stays
+	// as the final look (as in reduced motion) and the ending card appears.
+	$: phoneEnding = compactLandscape || isPortrait;
+	let phoneEndingTimer: ReturnType<typeof setTimeout> | undefined;
+	$: schedulePhoneEnding(phase === 'ending' && phoneEnding && !reducedMotion);
+	function schedulePhoneEnding(active: boolean) {
+		clearTimeout(phoneEndingTimer);
+		phoneEndingTimer = undefined;
+		if (!active) return;
+		const { futureStartMs, branchStaggerMs, branchDrawMs, holdAfterDrawMs, branchCount } = mobileEndingMotion;
+		phoneEndingTimer = setTimeout(() => finishEnding(), futureStartMs + (branchCount - 1) * branchStaggerMs + branchDrawMs + holdAfterDrawMs);
+	}
+	onDestroy(() => clearTimeout(phoneEndingTimer));
 
 	function replay(event: MouseEvent) {
 		evidenceScroll.clear();
@@ -629,7 +642,7 @@
 	class:quiet-focus={quietFocus}
 	onkeydowncapture={trapOrientationPrompt}
 	style={`--chapter-enter:${activeTiming?.enter ?? narrativeMotion.enter}ms;--chapter-memory:${narrativeMotion.memory}ms;--red-start:${narrativeMotion.redStart}ms;--blue-start:${narrativeMotion.blueStart}ms;--line-growth:${narrativeMotion.lineGrowth}ms;--speculative-draw:${narrativeMotion.speculativeDraw}ms;--evidence-duration:${narrativeMotion.evidenceDuration}ms`}>
-	<div class="narrative-network" class:finale={phase === 'ending'} style={`--ending-fade-start:${endingMotion.fadeStartMs}ms;--ending-fade:${endingMotion.fadeMs}ms`} onanimationend={finishEnding} inert={phase !== 'explore' && !(chapter === 'opening' && openingHolding && phase === 'enter')}>
+	<div class="narrative-network" class:finale={phase === 'ending' && !phoneEnding} style={`--ending-fade-start:${endingMotion.fadeStartMs}ms;--ending-fade:${endingMotion.fadeMs}ms`} onanimationend={finishEnding} inert={phase !== 'explore' && !(chapter === 'opening' && openingHolding && phase === 'enter')}>
 		<NetworkStage {layoutPreset} artworkView={true} landscapeChapterOneReading={mobilePresentation === 'landscape-first'} {selectedEdgeId} onSelect={(id) => (selectedEdgeId = id)}
 			lightweightChapterTwo={compactLandscape || isPortrait}
 			lightweightEnding={compactLandscape || isPortrait}

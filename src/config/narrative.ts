@@ -129,6 +129,9 @@ export const chapterCopy: Record<Exclude<Chapter, 'opening'>, ChapterEditorial> 
 };
 
 export const endingMotion = { branchStaggerMs: 64, branchDrawMs: 1900, fadeStartMs: 8150, fadeMs: 1400 };
+// Phones (compact landscape and portrait): the camera settles first, strokes draw shorter and further apart, and
+// the ending holds its fully drawn network instead of the full-screen fade (iPhone Safari crashed during the fade).
+export const mobileEndingMotion = { futureStartMs: 1200, branchStaggerMs: 90, branchDrawMs: 650, holdAfterDrawMs: 500, branchCount: 64 };
 export const closingLine = 'The census can count us. Who gets to name us?';
 
 export const processCopy = {

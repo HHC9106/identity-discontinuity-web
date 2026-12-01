@@ -13,7 +13,7 @@
 	} from '../data/sourceDerived2024';
 	import { createNetworkLayout, type LayoutPresetId } from '../layout';
 	import { motion, visual } from '../config/phase1';
-	import { chapterOneEmphasis, chapterTwoMotion, endingMotion, narrativeMotion, narrativeVisual, revealRole, type Chapter } from '../config/narrative';
+	import { chapterOneEmphasis, chapterTwoMotion, endingMotion, mobileEndingMotion, narrativeMotion, narrativeVisual, revealRole, type Chapter } from '../config/narrative';
 	import { territorialArcTimings } from '../config/territorialMotion';
 	import { chapterThreeEvidenceRoutes } from '../config/chapterThreeEvidenceCues';
 	import { censusYearContext } from '../data/censusYearContext';
@@ -372,14 +372,14 @@
 			islandArrivalByEdgeId.set(edgeId, territorialArcTimings[index].arrival);
 		}
 	});
-	const imaginedCategoryCount = 64;
+	const imaginedCategoryCount = mobileEndingMotion.branchCount;
 	const imaginedBranchStaggerMs = endingMotion.branchStaggerMs;
 	const imaginedBranchDrawMs = endingMotion.branchDrawMs;
 	// On small screens, let the camera settle before the speculative strokes begin.
 	// A shorter draw and wider stagger keep fewer strokes repainting at once.
-	const mobileFutureStartMs = 1200;
-	const mobileBranchStaggerMs = 90;
-	const mobileBranchDrawMs = 650;
+	const mobileFutureStartMs = mobileEndingMotion.futureStartMs;
+	const mobileBranchStaggerMs = mobileEndingMotion.branchStaggerMs;
+	const mobileBranchDrawMs = mobileEndingMotion.branchDrawMs;
 	$: futureRevealMs = lightweightEnding && !reducedMotion ? mobileFutureStartMs : 0;
 	const imaginedCategories = Array.from({ length: imaginedCategoryCount }, (_, index) => index);
 	const diffuseGlowWidths = [8, 7, 6, 5, 4, 3, 2];
