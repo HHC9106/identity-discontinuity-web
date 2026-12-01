@@ -565,7 +565,9 @@
 		phoneEndingTimer = undefined;
 		if (!active) return;
 		const { futureStartMs, branchStaggerMs, branchDrawMs, holdAfterDrawMs, branchCount } = mobileEndingMotion;
-		phoneEndingTimer = setTimeout(() => finishEnding(), futureStartMs + (branchCount - 1) * branchStaggerMs + branchDrawMs + holdAfterDrawMs);
+		// The imagined lines are static on phones (style.css), so the card follows after a short hold.
+		void futureStartMs; void branchStaggerMs; void branchDrawMs; void branchCount;
+		phoneEndingTimer = setTimeout(() => finishEnding(), holdAfterDrawMs);
 	}
 	onDestroy(() => clearTimeout(phoneEndingTimer));
 

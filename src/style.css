@@ -269,6 +269,11 @@ main, .topbar { width: min(1480px, 100% - 96px); margin-inline: auto; }
 	stroke-width: 3.4;
 	opacity: .3;
 }
+/* Phones: the imagined future is static (iPhone Safari crashed while it animated). Same final look as reduced motion. */
+.lightweight-mobile-graphics :is(.imagined-origin circle, .imagined-origin line, .imagined-growth, .final-future-point, .imagined-branch-glow.imagined-direct, .imagined-branch-glow.imagined-direct line) { animation: none !important; }
+.lightweight-mobile-graphics .imagined-origin circle { opacity: .85; }
+.lightweight-mobile-graphics .imagined-branch-glow.imagined-direct { stroke-dashoffset: 0; opacity: .66; }
+.lightweight-mobile-graphics .imagined-branch-glow.imagined-direct line { stroke-dasharray: none; stroke-dashoffset: 0; }
 @keyframes imagined-branch-mobile {
 	0% { stroke-dashoffset: 1; opacity: .66; }
 	68% { opacity: 1; }
