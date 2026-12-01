@@ -25,7 +25,7 @@ The work can be watched with full motion or in a reduced-motion version, and it 
 
 ## Sources and image rights
 
-Every evidence frame links to its original source, and the site's **Sources & Method** panel describes how the network was adapted. Archival images come from the U.S. Census Bureau, the National Archives (including DocsTeach) and the Library of Congress. Credits and the rights basis for each image appear in the work itself and are recorded in [`src/data/archiveAssets.ts`](src/data/archiveAssets.ts) and [`ARCHIVE_PERMISSIONS.md`](ARCHIVE_PERMISSIONS.md).
+Every evidence frame links to its original source, and the site's **Sources & Method** panel describes how the network was adapted. Archival images come from the U.S. Census Bureau, the National Archives (including DocsTeach) and the Library of Congress. Credits and the rights basis for each image appear in the work itself and are recorded in [`src/data/archiveAssets.ts`](src/data/archiveAssets.ts).
 
 Archival material is presented as historical evidence. It is not used to assign anyone pictured or named to a Census category.
 
