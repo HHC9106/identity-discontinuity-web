@@ -1,7 +1,7 @@
 <script lang="ts">
 	import OpeningWorld from './OpeningWorld.svelte';
 	import { openingCamera, openingLineTiming } from '../config/openingCamera';
-	import { onDestroy } from 'svelte';
+	import { onDestroy, tick } from 'svelte';
 	import {
 		categories,
 		edges as sourceScriptEdges,
@@ -121,6 +121,18 @@
 		const started = performance.now();
 		let start: CameraBox;
 		let end: CameraBox;
+		// Run the camera on the same clock as the archive images and line growth (their CSS animations),
+		// not on wall time: a slow startup delays the CSS animations, and a wall-clock camera then pulled
+		// back while the images were still showing. The portrait's animation starts with OpeningWorld.
+		// The portrait animation ends at 9.1 s, before the pull-back, so it only fixes where the shared timeline began.
+		let timelineStart: number | undefined;
+		function elapsedNow() {
+			if (timelineStart === undefined) {
+				const time = element.querySelector('.opening-world [data-detail="portrait"]')?.getAnimations()[0]?.currentTime;
+				if (typeof time === 'number' && time > 0) timelineStart = performance.now() - time;
+			}
+			return performance.now() - (timelineStart ?? started);
+		}
 
 		function renderAt(elapsed: number) {
 			const progress = Math.min(1, Math.max(0, (elapsed - openingCamera.pullbackStartMs) / (openingCamera.pullbackEndMs - openingCamera.pullbackStartMs)));
@@ -139,11 +151,15 @@
 			start = [openingCamera.centerX - openingCamera.closeWidth / 2, openingCamera.centerY - closeHeight / 2, openingCamera.closeWidth, closeHeight];
 			end = openingWideViewport(width, height);
 			openingDisplayedViewport = start;
-			renderAt(performance.now() - started);
+			renderAt(elapsedNow());
 		}
 
-		function pullback(now: number) {
-			const elapsed = now - started;
+		function pullback() {
+			const elapsed = elapsedNow();
+			if (elapsed < openingCamera.pullbackStartMs) {
+				openingRequest = requestAnimationFrame(pullback);
+				return;
+			}
 			renderAt(elapsed);
 			if (elapsed < openingCamera.pullbackEndMs) {
 				openingRequest = requestAnimationFrame(pullback);
@@ -158,9 +174,7 @@
 		fit();
 		openingResize = new ResizeObserver(fit);
 		openingResize.observe(element);
-		openingTimer = setTimeout(() => {
-			openingRequest = requestAnimationFrame(pullback);
-		}, openingCamera.pullbackStartMs);
+		openingRequest = requestAnimationFrame(pullback);
 	}
 
 	export let evidenceAssociation: EvidenceAssociation | undefined = undefined;
@@ -364,6 +378,24 @@
 	let svg: SVGSVGElement;
 	let selectedCategoryId = '';
 	let networkLayout = createNetworkLayout(categories.map(({ id }) => id), years, layoutPreset);
+	// Each new visual key (chapter, or Opening state) used to remount the whole network inside {#key}, which
+	// rebuilt ~900 SVG elements and froze the screen for over a second on every chapter entry. The network now
+	// stays mounted; replayNetworkEntrance gives the same visual reset a remount gave: CSS animations restart
+	// from time 0 and transitions triggered by the switch finish instantly, as they would on fresh elements.
+	let replayedVisualKey: string | undefined;
+	$: replayNetworkEntrance(chapterVisualKey);
+	async function replayNetworkEntrance(key: string) {
+		const first = replayedVisualKey === undefined;
+		if (key === replayedVisualKey) return;
+		replayedVisualKey = key;
+		if (first) return;
+		await tick();
+		if (!cameraWorld || replayedVisualKey !== key) return;
+		for (const animation of cameraWorld.getAnimations({ subtree: true })) {
+			if (animation instanceof CSSTransition) animation.finish();
+			else if (animation instanceof CSSAnimation) animation.currentTime = 0;
+		}
+	}
 	$: chapterVisualKey = chapter === 'chapter2' && narrativePhase === 'continue' ? 'chapter2:continue' : chapter && chapter !== 'opening' ? chapter : `${chapter ?? 'network'}:${narrativePhase ?? 'review'}:${openingActive}:${openingCameraActive}`;
 	$: activeInteractionEnabled = narrativePhase ? narrativePhase === 'explore' || narrativePhase === 'line-focus' || narrativePhase === 'ending' : interactionEnabled;
 	$: activeChapterEntering = narrativePhase ? narrativePhase === 'enter' : chapterEntering;
@@ -694,7 +726,6 @@
 	</g>
 	{/snippet}
 
-	{#key chapterVisualKey}
 		{@render edgeLayer(false)}
 		{#if openingCameraActive}
 			<OpeningWorld onAssetError={onOpeningAssetError} />
@@ -805,7 +836,6 @@
 			{/each}
 		</g>
 	{/if}
-	{/key}
 	</g>
 </svg>
 
