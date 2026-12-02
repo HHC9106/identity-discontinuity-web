@@ -67,6 +67,9 @@
 	let openingSkipButton: HTMLButtonElement;
 	let endingComplete = false;
 	let indianNamingCueActive = false;
+	// On the 1930 card, Next waits until the Indian naming line has finished its animation (1.1s delay + 1.9s).
+	let evidenceNextLocked = false;
+	let evidenceNextUnlockTimer: ReturnType<typeof setTimeout>;
 	let indianNamingCueTimer: ReturnType<typeof setTimeout>;
 	let indianNamingCueKey = '';
 	let openingNextButton: HTMLButtonElement;
@@ -217,9 +220,15 @@
 		if (key === indianNamingCueKey) return;
 		indianNamingCueKey = key;
 		clearTimeout(indianNamingCueTimer);
+		clearTimeout(evidenceNextUnlockTimer);
 		indianNamingCueActive = false;
+		evidenceNextLocked = false;
 		if (current === 'chapter2' && state === 'evidence' && frameId === '1930-mexican-rule') {
 			indianNamingCueTimer = setTimeout(() => indianNamingCueActive = true, reduced ? 0 : 1100);
+			if (!reduced) {
+				evidenceNextLocked = true;
+				evidenceNextUnlockTimer = setTimeout(() => evidenceNextLocked = false, 1100 + 1900);
+			}
 		}
 	}
 	$: referenceFrames = chapter === 'chapter1' ? frames.filter((item) => item.associationType === 'directEvidence') : frames;
@@ -358,7 +367,7 @@
 
 	function changeEvidence(direction: number, event: MouseEvent) {
 		const now = performance.now();
-		if (phase !== 'evidence' || now - pageTurnAt < 240) return;
+		if (phase !== 'evidence' || now - pageTurnAt < 240 || (direction > 0 && evidenceNextLocked)) return;
 		const nextIndex = evidenceIndex + direction;
 		if (!frames[nextIndex]) return;
 		pageTurnAt = now;
@@ -732,7 +741,7 @@
 				{:else}
 					<button type="button" class="directional-action" bind:this={evidenceBack} onclick={(event) => changeEvidence(-1, event)} disabled={evidenceIndex === 0}>{@render chevron(true)} Back</button>
 					<span class="evidence-count" aria-live="polite" aria-atomic="true" aria-label={`Evidence ${evidenceIndex + 1} of ${frames.length}: ${frame.label}`}>{evidenceIndex + 1} / {frames.length}</span>
-					{#if evidenceIndex < frames.length - 1}<button class="directional-action evidence-primary" bind:this={evidenceAction} onclick={(event) => changeEvidence(1, event)}>Next {@render chevron()}</button>
+					{#if evidenceIndex < frames.length - 1}<button class="directional-action evidence-primary" bind:this={evidenceAction} onclick={(event) => changeEvidence(1, event)} disabled={evidenceNextLocked}>Next {@render chevron()}</button>
 					{:else if finalGuidedReading}<button class="directional-action evidence-primary" bind:this={evidenceAction} onclick={startEnding}>Next: Ending {@render chevron()}</button>
 					{:else}<button class="quiet-action evidence-primary" bind:this={evidenceAction} onclick={explore}>Return to Chapter Network</button>{/if}
 				{/if}

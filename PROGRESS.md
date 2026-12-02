@@ -32,8 +32,15 @@ Later on 2026-12-01 (test branch, not yet on `main`):
 
 **Merged to `main` on 2026-12-01** (`8d926ab`, live). `main` = test branch `2215060` site code; internal docs stay on the test branch. The phone ending is now **static** (final 2050 network at once, card after 500ms) because iPhone Safari still crashed with the animated lines. Not yet confirmed on a real iPhone.
 
+**Chrome/Safari flicker fix (2026-12-01, test branch, local commit, not pushed, not on `main`):**
+- **What the user saw:** during camera moves, every other frame the **whole page** went blank (background colour only), in Chrome **and Safari** on the MacBook Retina screen. Firefox fine. Found only in the user's own macOS screen recording (Cmd+Shift+5); frames extracted with a small Swift AVAssetReader script (no ffmpeg/cv2 here). **Chrome's CDP screencast never shows these frames**, so `screencast-walk.mjs` cannot judge this kind of flicker.
+- **Cause:** while the camera moved, the page layer was repainted every frame: the pan was a transform on an SVG `<g>` (not compositable), and network fades (line opacity, group/label transitions) overlapped the moves. Late repaints were shown as empty frames (tile engines: Chrome, Safari).
+- **Tested by the user with local URL switches (now removed):** glow off, clip, `viewBox` camera: partly better. GPU-layer camera: better. GPU camera + **no fades: no flicker**. Holding fades until after moves or finishing them at move start: still a little flicker (mass fades right after the move still repaint).
+- **Fix (user decisions):** (1) the pan is a CSS transform on an HTML wrapper `.camera-layer` around the `<svg>`, `will-change: transform` only while moving (desktop/landscape; iPhone keeps the `viewBox` path); (2) **no transitions** on network `line/path/g/text/circle/rect` (drawn animations stay); (3) **no glow**: halo lines and the `#diffuse-halo` blur removed; (4) Ch1 **Mixed Black** lines thicker (3.2) and more opaque (×1.35, max .95, still blend); **Black** stays thin (1.08) and as before; (5) Ch2 colour-change pulse softer (peak .72, colour glow halved); (6) Ch2 1930 card: **Next waits 3s** until the Indian naming line animation finishes (button and arrow key).
+- Still moving during camera moves by design: Ch3 island arcs drawing in, Ch4 ending lines. User has not reported flicker there yet.
+
 **Next session, start here:**
-1. **Ch2 and Ch3 flicker again on desktop** (user, after the merge and after the hint was removed; the user reported no flicker at `0c84f93`, and desktop code has not changed since (only phone-only ending CSS/JS and the merge), so it is probably **intermittent** (GPU memory or tile pressure after a long session, or live site vs local preview)). **No flicker in Firefox** (user), so it is Chrome-specific: Chrome GPU raster / tile invalidation, as with the earlier glow-filter redraws. First ask whether it reproduces after a fresh Chrome restart, on the live site and on the local preview. Not investigated yet. Record a real-GPU screencast of Ch2 (`QC_HEADFUL=1`, native Chrome via `QC_CHROME`) and find the moment; compare with `7c72284`/`fc1fec7` builds. Suspects: the focus-ring `quiet-focus` class on the stage root (toggles on first click/Tab), the Ch2 card transitions.
+1. User checks the fix on `/test/` (after push) in Chrome and Safari, Ch1–Ch4; then decide on merging to `main` (only when the user says so).
 2. Confirm the static phone ending on the user's iPhone.
 3. Then the remaining items below (close button D2, hints C, design D, cleanup E).
 
@@ -168,6 +175,8 @@ When A is done and reviewed on `/test/`: merge `test/creator-review-5218` → `m
 | `perf/panel-mutations.mjs` | DOM mutations inside the card after it opens. |
 | `perf/contact-sheet.mjs DIR OUT.png [cols]` | Contact sheet of extracted frames. |
 | `perf/frames.mjs [URL]` | Worst frame and long-frame counts per chapter:phase (Opening → Ch1 cards → Ch2 first card). Env `QC_CHROME`, `QC_THROTTLE`. |
+| `perf/screencast-walk.mjs OUTDIR [URL] [lastChapter]` | Screencast + event log of the walk through all cards. Env `QC_NATIVE=1` (real window, Retina), `QC_CSS`. Does **not** show the blank-frame flicker (see §2). |
+| `perf/camera-frames.mjs [URL]` | Page frame times per chapter:phase, Ch1 → Ch2. |
 | `perf/chrome-arm64.sh` | Launches native arm64 Chrome; pass as `QC_CHROME`. **Always use it for timing.** |
 
 The baseline captures and screencasts from this session live in the session scratchpad and are not committed. Regenerate them from the commit before a change when needed.

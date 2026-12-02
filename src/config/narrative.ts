@@ -152,7 +152,9 @@ export const chapterOneEmphasis = {
 	archiveContextOpacity: 0.13,
 	archiveRedCoreOpacity: 0.64,
 	archiveRedHaloOpacity: 0.84,
-	redCoreWidth: 1.08,
+	// Mixed Black lines: thick, no glow. Adjusted Black lines keep the original thin width.
+	redCoreWidth: 3.2,
+	blackCoreWidth: 1.08,
 	yearStepMs: 165,
 	lineLeadMs: 450,
 	scriptPhase: 2,
