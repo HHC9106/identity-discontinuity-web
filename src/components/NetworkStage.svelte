@@ -380,6 +380,7 @@
 	const imaginedCategoryCount = mobileEndingMotion.branchCount;
 	const imaginedBranchStaggerMs = endingMotion.branchStaggerMs;
 	const imaginedBranchDrawMs = endingMotion.branchDrawMs;
+	const imaginedFutureStartMs = endingMotion.futureStartMs;
 	// On small screens, let the camera settle before the speculative strokes begin.
 	// A shorter draw and wider stagger keep fewer strokes repainting at once.
 	const mobileFutureStartMs = mobileEndingMotion.futureStartMs;
@@ -778,20 +779,12 @@
 					{@const position = (index * 37 % imaginedCategoryCount) / (imaginedCategoryCount - 1)}
 					{@const x = networkLayout.stage.width * (slots.start + (slots.end - slots.start) * position)}
 					{@const y = networkLayout.categoryPoints.other.y}
-					{@const angle = Math.atan2(future.y - y, future.x - x) * 180 / Math.PI}
-					<g class="imagined-origin" style={`--branch-delay:${lightweightEnding ? mobileFutureStartMs + index * mobileBranchStaggerMs : index * imaginedBranchStaggerMs}ms;--branch-draw:${lightweightEnding ? mobileBranchDrawMs : imaginedBranchDrawMs}ms`}>
+					<!-- Each imagined line is a wide faint line under a thin brighter one (no blur), drawn by one dash animation. -->
+					<g class="imagined-origin" style={`--branch-delay:${lightweightEnding ? mobileFutureStartMs + index * mobileBranchStaggerMs : imaginedFutureStartMs + index * imaginedBranchStaggerMs}ms;--branch-draw:${lightweightEnding ? mobileBranchDrawMs : imaginedBranchDrawMs}ms`}>
 						<circle cx={x} cy={y} r="2.8" />
-						{#if !lightweightEnding}
-							<clipPath id={`imagined-growth-${index}`} transform={`translate(${x} ${y}) rotate(${angle})`}>
-								<rect class="imagined-growth" x="-4" y="-8" width={Math.hypot(future.x - x, future.y - y) + 8} height="16" />
-							</clipPath>
-						{/if}
-						<g class="imagined-branch-glow" class:imagined-direct={lightweightEnding}>
-							{#if lightweightEnding}
-								<line class="imagined-branch-halo" pathLength="1" x1={x} y1={y} x2={future.x} y2={future.y} aria-hidden="true" />
-							{/if}
-							<line data-speculative-destination="year-2050" pathLength="1" x1={x} y1={y} x2={future.x} y2={future.y}
-								clip-path={lightweightEnding ? undefined : `url(#imagined-growth-${index})`} />
+						<g class="imagined-branch-glow imagined-direct">
+							<line class="imagined-branch-halo" pathLength="1" x1={x} y1={y} x2={future.x} y2={future.y} aria-hidden="true" />
+							<line data-speculative-destination="year-2050" pathLength="1" x1={x} y1={y} x2={future.x} y2={future.y} />
 						</g>
 					</g>
 				{/each}
