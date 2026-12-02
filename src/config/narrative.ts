@@ -128,10 +128,12 @@ export const chapterCopy: Record<Exclude<Chapter, 'opening'>, ChapterEditorial> 
 	},
 };
 
-export const endingMotion = { branchStaggerMs: 64, branchDrawMs: 1900, fadeStartMs: 8150, fadeMs: 1400 };
+// Imagined 2050 lines start once the ending camera has settled and draw a few at a time (fewer lines moving at once
+// keeps Chrome and Safari from dropping frames).
+export const endingMotion = { futureStartMs: 1200, branchStaggerMs: 150, branchDrawMs: 900, fadeStartMs: 8150, fadeMs: 1400 };
 // Phones (compact landscape and portrait): the camera settles first, strokes draw shorter and further apart, and
 // the ending holds its fully drawn network instead of the full-screen fade (iPhone Safari crashed during the fade).
-export const mobileEndingMotion = { futureStartMs: 1200, branchStaggerMs: 90, branchDrawMs: 650, holdAfterDrawMs: 500, branchCount: 64 };
+export const mobileEndingMotion = { futureStartMs: 1200, branchStaggerMs: 90, branchDrawMs: 650, holdAfterDrawMs: 500, branchCount: 40 };
 export const closingLine = 'The census can count us. Who gets to name us?';
 
 export const processCopy = {
@@ -152,7 +154,9 @@ export const chapterOneEmphasis = {
 	archiveContextOpacity: 0.13,
 	archiveRedCoreOpacity: 0.64,
 	archiveRedHaloOpacity: 0.84,
-	redCoreWidth: 1.08,
+	// Mixed Black lines: thick, no glow. Adjusted Black lines keep the original thin width.
+	redCoreWidth: 4.7,
+	blackCoreWidth: 1.25,
 	yearStepMs: 165,
 	lineLeadMs: 450,
 	scriptPhase: 2,

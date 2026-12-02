@@ -116,6 +116,12 @@ main, .topbar { width: min(1480px, 100% - 96px); margin-inline: auto; }
 
 .network-frame { position: relative; overflow: hidden; background-color: #121617; background-image: linear-gradient(#b8c2c20a 1px, transparent 1px), linear-gradient(90deg, #b8c2c20a 1px, transparent 1px); background-size: 30px 30px; }
 .network-svg { display: block; width: 100%; height: auto; overflow: visible; }
+/* Carries the camera pan (see NetworkStage toLayerTransform). */
+.camera-layer { width: 100%; height: 100%; transform-origin: 0 0; }
+/* Network lines, labels and markers change in one step, never fade. In Chrome and Safari any fade repaints the whole
+   network every frame, and late repaints showed as blank frames (flicker). Drawn animations (lines growing, pulses,
+   arcs) are unaffected; they are animations, not transitions. */
+.network-svg :is(line, path, g, text, circle, rect) { transition: none !important; }
 .network-svg:focus, [data-category-id]:focus { outline: none; }
 [data-category-id]:focus-visible .category-hit { stroke: var(--accent); stroke-width: 1; }
 .orientation-note { display: none; }
@@ -274,6 +280,10 @@ main, .topbar { width: min(1480px, 100% - 96px); margin-inline: auto; }
 .lightweight-mobile-graphics .imagined-origin circle { opacity: .85; }
 .lightweight-mobile-graphics .imagined-branch-glow.imagined-direct { stroke-dashoffset: 0; opacity: .66; }
 .lightweight-mobile-graphics .imagined-branch-glow.imagined-direct line { stroke-dasharray: none; stroke-dashoffset: 0; }
+/* Phones: no blur filters anywhere in the network, and no faint island trace in the ending (a faded group of blurred
+   arcs needs large offscreen buffers; iPhone Safari crashed as the ending appeared). */
+.lightweight-mobile-graphics .network-svg :is(*, *::before) { filter: none !important; }
+.lightweight-mobile-graphics .territorial-layer.ending-trace { display: none; }
 @keyframes imagined-branch-mobile {
 	0% { stroke-dashoffset: 1; opacity: .66; }
 	68% { opacity: 1; }
