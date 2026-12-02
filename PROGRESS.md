@@ -1,6 +1,6 @@
 # Progress: Performance, Flicker and Cleanup
 
-**Updated:** 2026-12-01 · **Branch:** `test/creator-review-5218` @ `fc1fec7` (plus this doc) · **Live site:** `main` @ `39d076c` (unchanged by this work)
+**Updated:** 2026-12-02 · **Branch:** `test/creator-review-5218` @ `fc1fec7` (plus this doc) · **Live site:** `main` @ `39d076c` (unchanged by this work)
 
 Companion docs: [CLEANUP_PLAN.md](CLEANUP_PLAN.md) (phased cleanup), [CARD_THEMES.md](CARD_THEMES.md) (19 card themes), [QC.md](QC.md) (content and layout QC).
 
@@ -43,7 +43,7 @@ Later on 2026-12-01 (test branch, not yet on `main`):
 - `scripts/qc/perf/walk-check.mjs <chromium|webkit|firefox>` (env `QC_DEVICE="iPhone 15"` for a landscape phone): whole-story walk with errors, the 1930 lock, ending lines, frame stats. WebKit, Firefox 159 and phone emulation all pass (one harmless WebKit `ResizeObserver loop` warning, existing code).
 
 **Next session, start here:**
-1. All on `/test/` (pushed). User: flicker fixed (Chrome, Safari), iPhone ending no longer crashes. Next: merge `test/creator-review-5218` → `main` **only when the user says so** (keep internal docs off `main`).
+1. **Merged to `main` on 2026-12-02** (`43089e6`, live; same JS bundle as `/test/`). Flicker fixed (Chrome, Safari), iPhone ending no longer crashes. Internal docs kept off `main`.
 2. Confirm the static phone ending on the user's iPhone.
 3. Then the remaining items below (close button D2, hints C, design D, cleanup E).
 
