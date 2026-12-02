@@ -280,6 +280,10 @@ main, .topbar { width: min(1480px, 100% - 96px); margin-inline: auto; }
 .lightweight-mobile-graphics .imagined-origin circle { opacity: .85; }
 .lightweight-mobile-graphics .imagined-branch-glow.imagined-direct { stroke-dashoffset: 0; opacity: .66; }
 .lightweight-mobile-graphics .imagined-branch-glow.imagined-direct line { stroke-dasharray: none; stroke-dashoffset: 0; }
+/* Phones: no blur filters anywhere in the network, and no faint island trace in the ending (a faded group of blurred
+   arcs needs large offscreen buffers; iPhone Safari crashed as the ending appeared). */
+.lightweight-mobile-graphics .network-svg :is(*, *::before) { filter: none !important; }
+.lightweight-mobile-graphics .territorial-layer.ending-trace { display: none; }
 @keyframes imagined-branch-mobile {
 	0% { stroke-dashoffset: 1; opacity: .66; }
 	68% { opacity: 1; }

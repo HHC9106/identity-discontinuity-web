@@ -269,7 +269,9 @@
 			pan = undefined;
 		}
 		chapterTwoAbsenceSettled = false;
-		if (reduced) {
+		// Phones jump straight to the ending view: an animated viewBox zoom redraws the whole network every frame, and
+		// iPhone Safari ran out of memory there.
+		if (reduced || (speculativeFuture && !frame && lightweightEnding)) {
 			cameraBox = target;
 			displayedCameraBox = target;
 			chapterTwoAbsenceSettled = frame?.chapterTwoShot === 'absence';
