@@ -394,7 +394,7 @@
 	let svg: SVGSVGElement;
 	// Ch1 Mixed Black lines carry the emphasis on their own (no glow): a little more opaque than before, but still below 1 so
 	// overlapping lines keep blending.
-	const redLineOpacity = (red: boolean, opacity: number) => red ? Math.min(.95, opacity * 1.35) : opacity;
+	const redLineOpacity = (red: boolean, opacity: number) => red ? Math.min(.98, opacity * 1.4) : opacity;
 	$: layerTransform = toLayerTransform(pan, displayedCameraBox, viewportSize);
 	// The pan in CSS pixels for the wrapper (transform-origin 0 0). The SVG draws user point p at k·(p − vb.xy) + L
 	// (preserveAspectRatio meet: k is the scale, L the letterbox offset); the pan draws it at k·(s·p + t − vb.xy) + L.
