@@ -393,9 +393,10 @@
 	let touchEdge: Target | undefined;
 	let keyboardPreview: Target | undefined;
 	let svg: SVGSVGElement;
-	// Ch1 Mixed Black lines carry the emphasis on their own (no glow): a little more opaque than before, but still below 1 so
-	// overlapping lines keep blending.
-	const redLineOpacity = (red: boolean, opacity: number) => red ? Math.min(.85, opacity * 1.4) : opacity;
+	// Ch1 red lines (no glow). Mixed Black carries the emphasis: thick, more opaque than before but at most .75 so
+	// overlapping lines keep blending. Adjusted Black stays thin and is at least .4 so it stays visible.
+	const redLineOpacity = (categoryId: string | undefined, opacity: number) =>
+		categoryId === 'mixed-black' ? Math.min(.75, opacity * 1.4) : categoryId === 'black' ? Math.max(.4, opacity) : opacity;
 	$: layerTransform = toLayerTransform(pan, displayedCameraBox, viewportSize);
 	// The pan in CSS pixels for the wrapper (transform-origin 0 0). The SVG draws user point p at k·(p − vb.xy) + L
 	// (preserveAspectRatio meet: k is the scale, L the letterbox offset); the pan draws it at k·(s·p + t − vb.xy) + L.
@@ -712,7 +713,7 @@
 						y2={end.y}
 						stroke={color}
 						stroke-width={indianNamingLine || (lineFocusEdge || categoryFocusEdge) && visualFocusLocked || chapterTwoFocus || chapterTwoDisappearing || chapterTwoContextLine || originComparison ? visual.selectedLineWidth : diffuse && chapter === 'chapter1' ? (edge.categoryId === 'mixed-black' ? chapterOneEmphasis.redCoreWidth : chapterOneEmphasis.blackCoreWidth) : role === 'current' && chapter !== 'chapter1' ? 1.17 : visual.dataLineWidth}
-						opacity={redLineOpacity(diffuse && chapter === 'chapter1' && edge.categoryId === 'mixed-black', chapter === 'chapter1' && evidenceExamining && evidenceAssociation?.relatedCategoryIds.includes('mixed-black') ? (edge.categoryId === 'mixed-black' ? Math.max(baseOpacity * .88, .38) : baseOpacity * (chapter1ExhibitionBlack ? .52 : chapterOneGuideReturning && role === 'current' ? .49 : .19)) :
+						opacity={redLineOpacity(diffuse && chapter === 'chapter1' ? edge.categoryId : undefined, chapter === 'chapter1' && evidenceExamining && evidenceAssociation?.relatedCategoryIds.includes('mixed-black') ? (edge.categoryId === 'mixed-black' ? Math.max(baseOpacity * .88, .38) : baseOpacity * (chapter1ExhibitionBlack ? .52 : chapterOneGuideReturning && role === 'current' ? .49 : .19)) :
 						territorialRoutes.length ? (territorialEdge ? Math.max(baseOpacity, .82) : baseOpacity * .23) :
 						chapterFourReading ? (evidenceRelevant ? Math.max(baseOpacity, .81) : exhibitSupplement ? baseOpacity * .5 : baseOpacity * .18) :
 						chapterTwoShot ? (chapterTwoShot === 'race' && edge.id === 'edge-hindu-year-1930' ? 0 : indianNamingLine ? indianNamingRest : chapterTwoFocus ? 1 : originComparison ? .22 : chapterTwoDisappearing ? 0 : chapterTwoContextLine ? 1 : chapterTwoShot === 'absence' ? role === 'current' ? baseOpacity * 0.28 : Math.max(baseOpacity * 0.5, 0.045) : baseOpacity * (role === 'current' ? 0.28 : 0.12)) : cameraEdgeId ? edgeOpacity : evidenceExamining && evidenceRelevant ? Math.max(edgeOpacity, baseOpacity) : evidenceExamining && !chapter1FocusEdge ? edgeOpacity * 0.35 : edgeOpacity)}
